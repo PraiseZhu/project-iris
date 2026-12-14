@@ -171,9 +171,24 @@ export async function runPrecheck({
   const wakeReasons = [];
   const actions = [];
 
+  // Mint PraiseBuild App token once for headless git pull / gh api / push
+  let appToken = null;
+  if (!skipPull || !skipPush) {
+    try {
+      appToken = getIrisAppToken({ owner: 'PraiseZhu', repo: 'project-iris' });
+      process.env.GH_TOKEN = appToken;
+    } catch (e) {
+      wakeReasons.push(`PraiseBuild App 令牌获取失败：${e.message.slice(0, 160)}`);
+    }
+  }
+
   // 1. ff-only pull
-  if (!skipPull) {
-    const pull = runGit(['pull', '--ff-only', 'origin', 'main'], { cwd: rootDir });
+  if (!skipPull && appToken) {
+    const authHeader = `AUTHORIZATION: basic ${Buffer.from(`x-access-token:${appToken}`).toString('base64')}`;
+    const pull = runGit(
+      ['-c', `http.https://github.com/.extraheader=${authHeader}`, 'pull', '--ff-only', 'origin', 'main'],
+      { cwd: rootDir },
+    );
     if (pull.status !== 0) {
       wakeReasons.push(`git pull --ff-only 失败：${(pull.stderr || '').trim().slice(0, 160)}`);
     } else {
