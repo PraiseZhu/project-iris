@@ -39,25 +39,29 @@ export function checkDailyUpstreamChanges({ rootDir = ROOT_DIR } = {}) {
     try {
       const branch = s.default_branch || 'main';
       const prevSha = state.sources?.[s.id]?.sha || null;
-      const prefixes = [...new Set(s.include.map(includePathPrefix).filter(Boolean))];
-      let latestSha = null;
+      const ref = ghApiJson(`repos/${s.repo}/git/ref/heads/${branch}`);
+      const headSha = ref?.object?.sha || null;
+      if (!headSha || headSha === prevSha) continue;
 
-      if (prefixes.length === 0) {
-        const ref = ghApiJson(`repos/${s.repo}/git/ref/heads/${branch}`);
-        latestSha = ref?.object?.sha || null;
-      } else {
-        for (const p of prefixes) {
-          const commits = ghApiJson(`repos/${s.repo}/commits?sha=${encodeURIComponent(branch)}&path=${encodeURIComponent(p)}&per_page=1`);
-          const sha = commits?.[0]?.sha || null;
-          if (sha && sha !== prevSha) {
-            latestSha = sha;
-            break;
-          }
-        }
+      const prefixes = [...new Set(s.include.map(includePathPrefix).filter(Boolean))];
+      if (!prevSha || prefixes.length === 0) {
+        changed.push({ id: s.id, repo: s.repo, prevSha, latestSha: headSha });
+        continue;
       }
 
-      if (latestSha && latestSha !== prevSha) {
-        changed.push({ id: s.id, repo: s.repo, prevSha, latestSha });
+      // Compare prevSha...headSha and only trigger when files under include prefixes changed
+      let touched = true;
+      try {
+        const cmp = ghApiJson(`repos/${s.repo}/compare/${prevSha}...${headSha}`);
+        const files = (cmp.files || []).map((f) => f.filename || '');
+        touched = files.some((f) => prefixes.some((p) => f === p || f.startsWith(`${p}/`)));
+      } catch {
+        // Fallback: if compare fails (force-push / huge diff), treat as changed
+        touched = true;
+      }
+
+      if (touched) {
+        changed.push({ id: s.id, repo: s.repo, prevSha, latestSha: headSha });
       }
     } catch (e) {
       errors.push(`检查上游 ${s.id} 失败：${e.message.slice(0, 140)}`);
