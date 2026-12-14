@@ -1556,6 +1556,7 @@ test('#22 round-4 P2: catches promisify(execFile) and child_process alias bypass
 });
 
 const MIVO_ABILITY_FIXTURE_PATH = join(ROOT_DIR, 'tests/fixtures/mivo-mj-ability-2026-12-14.json');
+const MIVO_ABILITY_WRAPPED_FIXTURE_PATH = join(ROOT_DIR, 'tests/fixtures/mivo-mj-ability-2026-12-14.wrapped.json');
 
 test('preflight mivo: sv4 block, 8.2 pass, V9 block, deny params, invalid ratio, URL sref, --repeat, --sv 4, CLI round-trip', () => {
   const rules = extractMjRules();
@@ -1717,6 +1718,77 @@ test('preflight mivo bad ability: missing file, invalid JSON, wrong capability i
     assert.equal(noVariantsRes.ok, false);
     assert.equal(noVariantsRes.exitCode, 2);
     assert.ok(noVariantsRes.errors.some((e) => e.includes('variants')));
+
+    // 3 accepted shapes: bare schema, {id, schema}, and {ok:true, result:{id, schema}}
+    const cardsIndex = buildCardsSrefIndex([
+      { id: 'jf-sref-10000', type: 'sref', params: '--sref 10000 --v 8.2', sref_version: '8.2' },
+    ]);
+    const bareOk = preflightForMivo('a lighthouse --sref 10000 --ar 2:3', { ability, cardsIndex });
+    assert.equal(bareOk.ok, true);
+
+    const toolWrapped = { id: 'mivo.image.midjourney', schema: ability };
+    const toolWrappedOk = preflightForMivo('a lighthouse --sref 10000 --ar 2:3', { ability: toolWrapped, cardsIndex });
+    assert.equal(toolWrappedOk.ok, true);
+    assert.equal(toolWrappedOk.mivo_call.args.capability, 'mivo.image.midjourney');
+
+    const ghostWrapped = JSON.parse(readFileSync(MIVO_ABILITY_WRAPPED_FIXTURE_PATH, 'utf8'));
+    const ghostWrappedOk = preflightForMivo('a lighthouse --sref 10000 --ar 2:3', { ability: ghostWrapped, cardsIndex });
+    assert.equal(ghostWrappedOk.ok, true);
+    assert.equal(ghostWrappedOk.mivo_call.args.capability, 'mivo.image.midjourney');
+
+    const cliWrappedPass = spawnSync('node', [
+      join(ROOT_DIR, 'scripts/preflight.mjs'),
+      '--target', 'mivo',
+      '--ability', MIVO_ABILITY_WRAPPED_FIXTURE_PATH,
+      '--json',
+      'a lighthouse at dusk --sref 10000 --ar 2:3',
+    ], { encoding: 'utf8' });
+    assert.equal(cliWrappedPass.status, 0);
+    assert.equal(JSON.parse(cliWrappedPass.stdout).ok, true);
+
+    // Rejected envelope cases MUST exit 2: ok:false, wrong outer id in both envelopes, wrong inner schema.id, unrecognized shape
+    const okFalsePath = join(tmp, 'ok-false.json');
+    writeFileSync(okFalsePath, JSON.stringify({
+      ok: false,
+      result: { id: 'mivo.image.midjourney', schema: ability },
+    }), 'utf8');
+    const okFalseCli = spawnSync('node', [
+      join(ROOT_DIR, 'scripts/preflight.mjs'),
+      '--target', 'mivo',
+      '--ability', okFalsePath,
+      '--json',
+      'a cat',
+    ], { encoding: 'utf8' });
+    assert.equal(okFalseCli.status, 2);
+
+    const badOuterToolId = preflightForMivo('a cat', {
+      ability: { id: 'mivo.video.seedance', schema: ability },
+      cardsIndex,
+    });
+    assert.equal(badOuterToolId.exitCode, 2);
+
+    const badOuterResultIdPath = join(tmp, 'bad-outer-result-id.json');
+    writeFileSync(badOuterResultIdPath, JSON.stringify({
+      ok: true,
+      result: { id: 'mivo.video.seedance', schema: ability },
+    }), 'utf8');
+    const badOuterResultCli = spawnSync('node', [
+      join(ROOT_DIR, 'scripts/preflight.mjs'),
+      '--target', 'mivo',
+      '--ability', badOuterResultIdPath,
+      '--json',
+      'a cat',
+    ], { encoding: 'utf8' });
+    assert.equal(badOuterResultCli.status, 2);
+
+    const badInnerSchemaId = preflightForMivo('a cat', {
+      ability: { ok: true, result: { id: 'mivo.image.midjourney', schema: { ...ability, id: 'mivo.other' } } },
+      cardsIndex,
+    });
+    assert.equal(badInnerSchemaId.exitCode, 2);
+
+    const unknownShape = preflightForMivo('a cat', { ability: { foo: 'bar' }, cardsIndex });
+    assert.equal(unknownShape.exitCode, 2);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -1866,6 +1938,36 @@ test('intake mivo: records mivo metadata fields, infers model_version, and rejec
       channel: 'mivo',
       engine: '8.2',
     }, { rootDir: tmp }), /--mivo-task/);
+
+    // Invalid --engine formats (v8.2, --v 8.2, niji 8) MUST exit 1 with pure-version guidance
+    for (const badEngine of ['v8.2', '--v 8.2', 'niji 8', 'V8.2']) {
+      assert.throws(() => createInboxEntry({
+        prompt: 'a lighthouse',
+        channel: 'mivo',
+        engine: badEngine,
+        mivoTask: taskUuid,
+      }, { rootDir: tmp }), /填纯版本号，如 8\.2/);
+
+      const badEngineCli = spawnSync('node', [
+        join(ROOT_DIR, 'scripts/intake.mjs'),
+        '--prompt', 'a lighthouse',
+        '--channel', 'mivo',
+        '--engine', badEngine,
+        '--mivo-task', taskUuid,
+      ], { encoding: 'utf8' });
+      assert.equal(badEngineCli.status, 1);
+      assert.ok(badEngineCli.stderr.includes('填纯版本号，如 8.2'));
+    }
+
+    // Valid niji8 pure version passes
+    const nijiEntry = createInboxEntry({
+      prompt: 'anime girl',
+      channel: 'mivo',
+      engine: 'niji8',
+      mivoTask: taskUuid,
+    }, { rootDir: tmp });
+    assert.equal(nijiEntry.entry.engine_version, 'niji8');
+    assert.equal(nijiEntry.entry.model_version, 'niji8');
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

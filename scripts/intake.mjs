@@ -9,6 +9,7 @@ import {
 } from './lib/common.mjs';
 
 const VALID_CHANNELS = new Set(['mivo', 'mj-web']);
+const MIVO_ENGINE_RE = /^(?:\d+(?:\.\d+)?|niji\d+)$/;
 
 function inferModelFromEngine(engine, prompt) {
   const s = String(engine || '').trim().toLowerCase();
@@ -65,6 +66,9 @@ export function createInboxEntry(
 
   if (resolvedChannel === 'mivo') {
     if (!resolvedEngine) throw new Error('--channel mivo 时必须提供 --engine <版本>');
+    if (!MIVO_ENGINE_RE.test(resolvedEngine)) {
+      throw new Error(`--channel mivo 时 --engine 格式非法（收到「${resolvedEngine}」）：填纯版本号，如 8.2`);
+    }
     if (!resolvedMivoTask) throw new Error('--channel mivo 时必须提供 --mivo-task <uuid>');
   }
   if (resolvedCard) {

@@ -422,31 +422,91 @@ function mapEnabledVersionToRuleKey(enabledVersion) {
   return { ruleKey: null, displayVersion: norm };
 }
 
-function validateMivoAbility(ability, expectedCapability) {
-  if (!ability || typeof ability !== 'object' || Array.isArray(ability)) {
-    return '能力文件不是合法 JSON 对象';
+function isPlainObject(v) {
+  return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
+}
+
+function unwrapMivoAbility(rawAbility, expectedCapability) {
+  if (!isPlainObject(rawAbility)) {
+    return { schema: null, error: '能力文件不是合法 JSON 对象' };
   }
+
+  // Shape 1: bare schema ({ id, models, request, ... })
+  if ('id' in rawAbility && 'models' in rawAbility) {
+    return { schema: rawAbility, error: null };
+  }
+
+  // Shape 2: plugin tool envelope ({ id, schema })
+  if ('schema' in rawAbility && !('result' in rawAbility)) {
+    if (rawAbility.id !== expectedCapability) {
+      return {
+        schema: null,
+        error: `能力文件外层 id 不匹配：期望 ${expectedCapability}，实际 ${String(rawAbility.id ?? '(空)')}`,
+      };
+    }
+    if (!isPlainObject(rawAbility.schema)) {
+      return { schema: null, error: '能力文件缺少合法的 schema 对象' };
+    }
+    return { schema: rawAbility.schema, error: null };
+  }
+
+  // Shape 3: ghost_call envelope ({ ok, result: { id, schema } })
+  if ('ok' in rawAbility || 'result' in rawAbility) {
+    if (rawAbility.ok !== true) {
+      return {
+        schema: null,
+        error: `能力文件外层 ok 不为 true（ok=${String(rawAbility.ok)}）`,
+      };
+    }
+    if (!isPlainObject(rawAbility.result)) {
+      return { schema: null, error: '能力文件缺少合法的 result 对象' };
+    }
+    if (rawAbility.result.id !== expectedCapability) {
+      return {
+        schema: null,
+        error: `能力文件外层 result.id 不匹配：期望 ${expectedCapability}，实际 ${String(rawAbility.result.id ?? '(空)')}`,
+      };
+    }
+    if (!isPlainObject(rawAbility.result.schema)) {
+      return { schema: null, error: '能力文件缺少合法的 result.schema 对象' };
+    }
+    return { schema: rawAbility.result.schema, error: null };
+  }
+
+  return {
+    schema: null,
+    error: '能力文件结构无法识别（期望裸 schema、{id, schema} 或 {ok:true, result:{id, schema}}）',
+  };
+}
+
+function validateMivoAbility(rawAbility, expectedCapability) {
+  const { schema: ability, error: unwrapErr } = unwrapMivoAbility(rawAbility, expectedCapability);
+  if (unwrapErr) return { schema: null, error: unwrapErr };
+
   if (ability.id !== expectedCapability) {
-    return `能力文件 id 不匹配：期望 ${expectedCapability}，实际 ${String(ability.id ?? '(空)')}`;
+    return {
+      schema: null,
+      error: `能力文件 id 不匹配：期望 ${expectedCapability}，实际 ${String(ability.id ?? '(空)')}`,
+    };
   }
   if (!Array.isArray(ability.models) || ability.models.length === 0) {
-    return '能力文件缺少 models[0]';
+    return { schema: null, error: '能力文件缺少 models[0]' };
   }
   const enabledVersions = ability.models[0]?.enabledVersions;
   if (!Array.isArray(enabledVersions) || enabledVersions.length === 0) {
-    return '能力文件缺少 models[0].enabledVersions';
+    return { schema: null, error: '能力文件缺少 models[0].enabledVersions' };
   }
   if (!ability.request || typeof ability.request !== 'object') {
-    return '能力文件缺少 request 对象';
+    return { schema: null, error: '能力文件缺少 request 对象' };
   }
   if (!ability.request.variants || typeof ability.request.variants !== 'object' || Array.isArray(ability.request.variants)) {
-    return '能力文件缺少 request.variants';
+    return { schema: null, error: '能力文件缺少 request.variants' };
   }
   const ratioEnum = ability.request.parameters?.['/payload/imgRatio']?.enum;
   if (!Array.isArray(ratioEnum) || ratioEnum.length === 0) {
-    return '能力文件缺少 request.parameters["/payload/imgRatio"].enum';
+    return { schema: null, error: '能力文件缺少 request.parameters["/payload/imgRatio"].enum' };
   }
-  return null;
+  return { schema: ability, error: null };
 }
 
 function extractMivoCardsEntries(cardsIndex, code) {
@@ -467,7 +527,7 @@ function extractMivoCardsEntries(cardsIndex, code) {
 export function preflightForMivo(
   prompt,
   {
-    ability,
+    ability: rawAbility,
     rules = null,
     cardsIndex = null,
     rootDir = ROOT_DIR,
@@ -480,7 +540,7 @@ export function preflightForMivo(
   const ratioFlags = new Set((mivoCfg.ratio_flags || ['--ar', '--aspect']).map((f) => f.toLowerCase()));
   const versionFlags = new Set((mivoCfg.version_flags || ['--v', '--version', '--niji']).map((f) => f.toLowerCase()));
 
-  const abilityErr = validateMivoAbility(ability, expectedCapability);
+  const { schema: ability, error: abilityErr } = validateMivoAbility(rawAbility, expectedCapability);
   if (abilityErr) {
     return {
       ok: false,

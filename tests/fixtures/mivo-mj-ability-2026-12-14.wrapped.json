@@ -1,0 +1,404 @@
+{
+  "ok": true,
+  "result": {
+    "id": "mivo.image.midjourney",
+    "schema": {
+      "id": "mivo.image.midjourney",
+      "schemaVersion": 4,
+      "revision": "2026-11-25.fixed-fields.2",
+      "providerId": "mivo",
+      "name": "Midjourney",
+      "summary": "默认 MJ V8.2；支持 MJ/Niji 常规生成、混图、V8 多图编辑、风格/角色/全方位参考。人物或物体身份保持优先使用 V8 Edit。",
+      "mediaType": "image",
+      "models": [
+        {
+          "modelType": "MJ",
+          "enabledVersions": [
+            "--v 8.2",
+            "--niji 7",
+            "--niji 6"
+          ]
+        }
+      ],
+      "selection": {
+        "intro": "Midjourney · Mivo。仅开放已核对的模型版本和素材槽。",
+        "agentVisible": true
+      },
+      "request": {
+        "fixedFields": {
+          "/modelType": "MJ",
+          "/messageType": "image",
+          "/role": "cindy",
+          "/title": "生成图片"
+        },
+        "bodyTemplate": {
+          "chatSessionId": "",
+          "modelType": "MJ",
+          "role": "cindy",
+          "title": "生成图片",
+          "action": "imagine",
+          "projectName": "",
+          "messageType": "image",
+          "modelFormat": {
+            "v": "8.2"
+          },
+          "payload": {
+            "prompt": "",
+            "images": [],
+            "imgRatio": "1:1",
+            "smarted": true
+          }
+        },
+        "parameters": {
+          "/chatSessionId": {
+            "type": "string",
+            "required": true,
+            "source": "host"
+          },
+          "/modelFormat/v": {
+            "type": "string",
+            "enum": [
+              "8.2"
+            ],
+            "default": "8.2",
+            "rule": "MJ 版本使用 server 原生字段 v；不要传 version、--v 前缀或同时传 niji"
+          },
+          "/modelFormat/niji": {
+            "type": "string",
+            "enum": [
+              "6",
+              "7"
+            ],
+            "default": null,
+            "rule": "Niji 使用 server 原生字段 niji；使用时删除 modelFormat.v"
+          },
+          "/modelFormat/q": {
+            "type": "string",
+            "enum": [
+              "0.5",
+              "1",
+              "2",
+              "4"
+            ],
+            "default": null,
+            "enabledForVersions": [
+              "--v 7.0",
+              "--v 6.1"
+            ]
+          },
+          "/modelFormat/s": {
+            "type": "string",
+            "default": null,
+            "minimum": 0,
+            "maximum": 1000,
+            "rule": "风格化强度 s，范围 0-1000"
+          },
+          "/modelFormat/p": {
+            "type": "string",
+            "default": null,
+            "rule": "个性化 profile code，不带 --p 前缀"
+          },
+          "/modelFormat/seed": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 4294967295,
+            "default": null
+          },
+          "/modelFormat/extra_prompt": {
+            "type": "string",
+            "default": null,
+            "rule": "补充提示词，不作为 CLI 参数"
+          },
+          "/modelFormat/sref": {
+            "type": "string",
+            "default": null,
+            "rule": "风格参考远端 file ID"
+          },
+          "/modelFormat/sw": {
+            "type": "string",
+            "default": null,
+            "minimum": 0,
+            "maximum": 1000,
+            "rule": "风格参考权重，默认 100"
+          },
+          "/modelFormat/cref": {
+            "type": "string",
+            "default": null,
+            "enabledForVersions": [
+              "--v 6.1",
+              "--niji 6"
+            ]
+          },
+          "/modelFormat/cw": {
+            "type": "string",
+            "default": null,
+            "enabledForVersions": [
+              "--v 6.1",
+              "--niji 6"
+            ]
+          },
+          "/modelFormat/oref": {
+            "type": "string",
+            "default": null,
+            "enabledForVersions": [
+              "--v 7.0"
+            ]
+          },
+          "/modelFormat/ow": {
+            "type": "string",
+            "default": null,
+            "enabledForVersions": [
+              "--v 7.0"
+            ]
+          },
+          "/modelFormat/iws": {
+            "type": "string[]",
+            "default": null,
+            "minimum": 0,
+            "maximum": 3,
+            "rule": "普通参考图全局 --iw 权重，默认 1；Edit 不使用此字段"
+          },
+          "/modelFormat/no": {
+            "type": "string",
+            "default": null,
+            "rule": "负面提示词，后端映射为 --no"
+          },
+          "/payload/prompt": {
+            "type": "string",
+            "default": "",
+            "requiredUnless": "/action=blend"
+          },
+          "/payload/images": {
+            "type": "string[]",
+            "default": [],
+            "maxItems": 5,
+            "limitsByMode": {
+              "blend": {
+                "min": 2,
+                "max": 5
+              },
+              "edit": {
+                "min": 1,
+                "max": 4
+              },
+              "imagine": {
+                "min": 0,
+                "max": 1
+              }
+            }
+          },
+          "/payload/imgRatio": {
+            "type": "string",
+            "enum": [
+              "1:1",
+              "2:3",
+              "3:2",
+              "3:4",
+              "4:3",
+              "9:16",
+              "16:9",
+              "21:9"
+            ],
+            "default": "1:1"
+          },
+          "/payload/resolution": {
+            "type": "string",
+            "enum": [
+              "1K",
+              "2K"
+            ],
+            "default": null,
+            "enabledForVersions": [
+              "--v 8.2",
+              "--v 8.1"
+            ]
+          },
+          "/payload/smarted": {
+            "type": "boolean",
+            "default": true
+          },
+          "/payload/mjEdit": {
+            "type": "boolean",
+            "default": false,
+            "enabledForVersions": [
+              "--v 8.2",
+              "--v 8.1"
+            ]
+          },
+          "/payload/systemPrompt": {
+            "type": "string",
+            "default": null
+          },
+          "/action": {
+            "type": "string",
+            "enum": [
+              "imagine",
+              "blend",
+              "imgPrompt"
+            ]
+          }
+        },
+        "resources": [
+          {
+            "id": "images",
+            "target": "/payload/images",
+            "mode": "array",
+            "accepts": "image",
+            "delivery": "fileId",
+            "uploadProfile": "original",
+            "minItems": 0,
+            "maxItems": 5
+          }
+        ],
+        "rules": [
+          "MJ 与 Niji 版本字段不能同时存在",
+          "MJ imagine 需要 0-1 张图片；mjEdit=true 时 1-4 张；blend 2-5 张",
+          "风格参考使用 sref/sw，角色参考使用 cref/cw，全方位参考使用 oref/ow",
+          "sref/cref/oref 为单值远端 file ID；宿主资源引用使用 mode=scalar",
+          "结构化参数优先于提示词中的同名 CLI 参数，避免重复追加",
+          "仅使用列出的模型版本及素材槽；素材必须通过 resources 选择，不直接填写 ID 或资源 URL"
+        ],
+        "variants": {
+          "--v 8.2": {
+            "bodyPatch": {
+              "modelFormat": {
+                "v": "8.2"
+              }
+            },
+            "allow": [
+              "/modelFormat/extra_prompt",
+              "/modelFormat/iws",
+              "/modelFormat/no",
+              "/modelFormat/p",
+              "/modelFormat/s",
+              "/modelFormat/seed",
+              "/modelFormat/sref",
+              "/modelFormat/sw",
+              "/payload/mjEdit",
+              "/payload/resolution"
+            ],
+            "deny": [
+              "/modelFormat/cref",
+              "/modelFormat/cw",
+              "/modelFormat/oref",
+              "/modelFormat/ow",
+              "/modelFormat/q"
+            ]
+          },
+          "--niji 7": {
+            "bodyPatch": {
+              "modelFormat": {
+                "niji": "7"
+              }
+            },
+            "allow": [
+              "/modelFormat/extra_prompt",
+              "/modelFormat/iws",
+              "/modelFormat/no",
+              "/modelFormat/p",
+              "/modelFormat/s",
+              "/modelFormat/seed",
+              "/modelFormat/sref",
+              "/modelFormat/sw"
+            ],
+            "deny": [
+              "/modelFormat/cref",
+              "/modelFormat/cw",
+              "/modelFormat/oref",
+              "/modelFormat/ow",
+              "/modelFormat/q",
+              "/payload/mjEdit",
+              "/payload/resolution"
+            ]
+          },
+          "--niji 6": {
+            "bodyPatch": {
+              "modelFormat": {
+                "niji": "6"
+              }
+            }
+          }
+        }
+      },
+      "execution": {
+        "mode": "async",
+        "prepare": [
+          {
+            "id": "chat",
+            "request": {
+              "method": "POST",
+              "path": "/message/chat",
+              "capture": {
+                "chatId": {
+                  "from": "json",
+                  "pointer": "/_id"
+                }
+              }
+            }
+          }
+        ],
+        "submit": {
+          "id": "submit",
+          "request": {
+            "method": "POST",
+            "path": "/message",
+            "body": {
+              "ref": "params",
+              "pointer": "/body"
+            }
+          },
+          "capture": {
+            "taskId": {
+              "from": "json",
+              "pointer": "/id"
+            }
+          }
+        },
+        "poll": {
+          "request": {
+            "method": "GET",
+            "path": "/message/{taskId}"
+          },
+          "statusPointer": "/content/status",
+          "pendingStates": [
+            "queued",
+            "pending",
+            "processing",
+            "checking",
+            "retry",
+            "unknown"
+          ],
+          "successStates": [
+            "completed",
+            "success"
+          ],
+          "failureStates": [
+            "failed",
+            "failure",
+            "error"
+          ],
+          "intervalSeconds": 4,
+          "errorPointer": "/content/error"
+        },
+        "waitBudgetSeconds": 600
+      },
+      "result": {
+        "extract": [
+          {
+            "source": "poll",
+            "kind": "image",
+            "encoding": "fileId",
+            "path": "/content/images/*",
+            "valueFormat": "path",
+            "resolveRequest": {
+              "method": "GET",
+              "path": "/file/signUrl/{fileId}"
+            }
+          }
+        ],
+        "guide": "通过 Mivo 文件 ID 取回原件；交付保存后的媒体，不展示签名链接。"
+      },
+      "_note": "完整原始返回以本文件为准；以上为 aigc_ability(action=get, capability=mivo.image.midjourney) 返回的 schema 内容。"
+    }
+  }
+}
