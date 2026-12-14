@@ -864,7 +864,7 @@ export function verifyCardsAndGallerySync(rootDir = ROOT_DIR, mediaManifest = nu
 
   // 5. Reverse orphan check (#10): files on disk under media/ MUST be registered & referenced by a card
   // Only primary media/manifest.json and shards explicitly listed in its `shards` array are exempt.
-  const activeManifestShards = new Set(Array.isArray(mediaManifest?.shards) ? mediaManifest.shards : []);
+  const activeManifestShards = new Set(Array.isArray(mm?.shards) ? mm.shards : []);
   const mediaDir = join(rootDir, 'media');
   if (existsSync(mediaDir) && errors.length < 20) {
     for (const absFile of walkFiles(mediaDir)) {

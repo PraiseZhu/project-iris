@@ -3098,3 +3098,9 @@ test('SC12 受管文件 ≤1,000,000 B: all managed data/** and media/**/*.json 
   const cons = verifyGalleryConsistency(ROOT_DIR, { checkHashes: false });
   assert.equal(cons.ok, true, `real repo gallery consistency failed: ${cons.errors.join('; ')}`);
 });
+
+test('r3 P2: verifyCardsAndGallerySync(rootDir) 1-arg call passes on sharded repo', () => {
+  const realSync = verifyCardsAndGallerySync(ROOT_DIR);
+  assert.equal(realSync.ok, true, `1-arg verifyCardsAndGallerySync(ROOT_DIR) failed: ${realSync.errors.join('; ')}`);
+  assert.deepEqual(realSync.errors, []);
+});
