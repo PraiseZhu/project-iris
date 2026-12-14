@@ -4,7 +4,7 @@ import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ROOT_DIR, hasMediaManifestFiles, isAllowedAssetUrl, isAllowedOfficialDocsUrl,
-  isBlockedMjHost, isMediaManifestFile, loadManifest, loadMediaManifest, walkFiles,
+  isBlockedMjHost, isMediaManifestFile, loadManifest, loadMediaManifest, loadPreviewQueue, walkFiles,
 } from './lib/common.mjs';
 
 const UNIFIED_NET_OWNER = 'scripts/lib/common.mjs';
@@ -761,7 +761,7 @@ export function scanScriptContentForMjViolations(rel, content) {
   return errors;
 }
 
-export function checkNoMjViolations(rootDir = ROOT_DIR) {
+export function checkNoMjViolations(rootDir = ROOT_DIR, { allowPendingQueuedMedia = false } = {}) {
   const errors = [];
   const manifestPath = join(rootDir, 'upstream/manifest.json');
   const manifest = existsSync(manifestPath) ? loadManifest(manifestPath) : { sources: [] };
@@ -815,8 +815,34 @@ export function checkNoMjViolations(rootDir = ROOT_DIR) {
     }
   }
 
+  let pendingQueuedByRel = null;
+  if (allowPendingQueuedMedia) {
+    pendingQueuedByRel = new Map();
+    try {
+      const q = loadPreviewQueue(rootDir);
+      for (const it of q.items || []) {
+        if (it?.bucket && it?.filename) {
+          pendingQueuedByRel.set(`media/${it.bucket}/${it.filename}`, it);
+        }
+      }
+    } catch (e) {
+      errors.push(e.message);
+    }
+  }
+
   for (const rel of mediaFiles) {
     if (!entries[rel]) {
+      if (allowPendingQueuedMedia && pendingQueuedByRel?.has(rel)) {
+        const qItem = pendingQueuedByRel.get(rel);
+        const qUrl = qItem?.source_url || '';
+        if (
+          qUrl
+          && !isBlockedMjHost(qUrl, { allowDocs: false })
+          && isAllowedAssetUrl(qUrl, manifest, { sourceId: qItem?.source_id || null })
+        ) {
+          continue;
+        }
+      }
       errors.push(`media 文件未登记来源：${rel}`);
     }
   }

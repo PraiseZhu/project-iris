@@ -1,5 +1,6 @@
 {
-  "updated_at": "2026-12-14T11:59:21.930Z",
+  "updated_at": "2026-12-14T12:28:31.128Z",
+  "shards": ["data/preview-queue.d/jokerfree-sref-p01-9992cd036b96.json","data/preview-queue.d/jokerfree-sref-p02-41348e510ffc.json","data/preview-queue.d/jokerfree-sref-p03-f61f690d0798.json"],
   "items": [
     {"source_id":"daiyixiang-video","source_sha":"3ebd79e66462909d4d084ab168fa3a94880341d5","card_id":"dyx-img-x-1592949889008533509","bucket":"styles","filename":"dyx-img-x-1592949889008533509.jpg","image_index":0,"source_url":"https://raw.githubusercontent.com/daiyixiang666/awesome-ai-video-prompts/3ebd79e66462909d4d084ab168fa3a94880341d5/docs/thumbs/img-x-1592949889008533509.jpg","priority":863,"note":"MJ 作品封面"},
     {"source_id":"daiyixiang-video","source_sha":"3ebd79e66462909d4d084ab168fa3a94880341d5","card_id":"dyx-img-x-1745381736811475159","bucket":"styles","filename":"dyx-img-x-1745381736811475159.jpg","image_index":0,"source_url":"https://raw.githubusercontent.com/daiyixiang666/awesome-ai-video-prompts/3ebd79e66462909d4d084ab168fa3a94880341d5/docs/thumbs/img-x-1745381736811475159.jpg","priority":862,"note":"MJ 作品封面"},

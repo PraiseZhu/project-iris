@@ -9,8 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import {
   DEFAULT_MANIFEST_SHARD_LIMIT, MEDIA_MAX_FILE_BYTES, MEDIA_MAX_TOTAL_BYTES, ROOT_DIR,
-  downloadFileSafeAsync, extractMjRules, hasMediaManifestFiles, isMediaManifestFile,
-  listJsonlFiles, loadManifest, loadMediaManifest, loadPreviewQueue,
+  cleanupMediaManifestGarbage, downloadFileSafeAsync, extractMjRules, hasMediaManifestFiles,
+  isMediaManifestFile, listJsonlFiles, loadManifest, loadMediaManifest, loadPreviewQueue,
   loadState, readJsonl, sha256File, todayShanghai, walkFiles, writeJsonl, writeMediaManifest,
 } from './lib/common.mjs';
 import { preflightPrompt } from './preflight.mjs';
@@ -244,17 +244,22 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
     && c.prompt_provenance !== 'inferred'
     && ['prompt', 'sref', 'combo', 'profile'].includes(c.type)
   ));
+  const WALL_TARGET_VERSION = '8.2';
   const verifiedMineCardIds = new Set(
     mineCards
-      .filter((m) => m.card_id && m.channel === 'mivo')
+      .filter((m) => (
+        m.card_id
+        && m.channel === 'mivo'
+        && String(m.engine_version || '') === WALL_TARGET_VERSION
+      ))
       .map((m) => m.card_id),
   );
   const catalogCards = cardsWithPreview.filter((c) => c.id.startsWith('seo-cat100-'));
   const jfGroupRank = (c) => {
+    if (c.sref_version === '4') return 3;
     if (verifiedMineCardIds.has(c.id)) return 0;
-    if (c.sref_version === '8.2') return 1;
-    if (c.sref_version !== '4') return 2;
-    return 3;
+    if (c.sref_version === WALL_TARGET_VERSION) return 1;
+    return 2;
   };
   const jfStyleCards = cardsWithPreview
     .filter((c) => c.id.startsWith('jf-sref-'))
@@ -423,7 +428,7 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
   }
   const featuredCatalog = catalogCards.filter((c) => !c.id.endsWith('-cover') && c.sref_version !== '4').slice(0, 8);
   const featuredSref = jfStyleCards
-    .filter((c) => c.sref_version === '8.2' || verifiedMineCardIds.has(c.id))
+    .filter((c) => c.sref_version !== '4' && (c.sref_version === WALL_TARGET_VERSION || verifiedMineCardIds.has(c.id)))
     .slice(0, 8);
   const featuredVideos = [
     ...videoCards.filter((c) => c.id.startsWith('split-')),
@@ -529,20 +534,7 @@ export async function buildGallery({
 } = {}) {
   const manifest = loadManifest(join(rootDir, 'upstream/manifest.json'));
   const queuePath = join(rootDir, 'data/preview-queue.json');
-  const queueShardDir = join(rootDir, 'data/preview-queue.d');
-  let mediaManifest;
-  let recoveredFromShardConflict = false;
-  try {
-    mediaManifest = loadMediaManifest(rootDir);
-  } catch (e) {
-    if (/键冲突/.test(String(e?.message || ''))) {
-      mediaManifest = loadMediaManifest(rootDir, { allowDuplicateForRecovery: true });
-      delete mediaManifest._recovered_duplicates;
-      recoveredFromShardConflict = true;
-    } else {
-      throw e;
-    }
-  }
+  const mediaManifest = loadMediaManifest(rootDir);
   if (!mediaManifest.files) mediaManifest.files = {};
 
   let downloaded = 0;
@@ -552,8 +544,7 @@ export async function buildGallery({
   const failedBySource = {};
   const pendingRetries = [];
 
-  const hasQueueSource = existsSync(queuePath) || existsSync(queueShardDir);
-  if (!skipDownload && hasQueueSource) {
+  if (!skipDownload && existsSync(queuePath)) {
     const queue = loadPreviewQueue(rootDir).items || [];
     const ordered = [...queue].sort((a, b) => (b.priority || 0) - (a.priority || 0));
     const items = limit ? ordered.slice(0, limit) : ordered;
@@ -657,11 +648,6 @@ export async function buildGallery({
     // Mark render_pending=true before patching cards/gallery/README; cleared ONLY after full sync verification (#10)
     mediaManifest.render_pending = true;
     writeMediaManifest(rootDir, mediaManifest, { shardLimit });
-  } else if (recoveredFromShardConflict) {
-    // Reconcile interrupted shard-before-primary write before rendering gallery/README
-    mediaManifest.updated_at = new Date().toISOString();
-    mediaManifest.render_pending = true;
-    writeMediaManifest(rootDir, mediaManifest, { shardLimit });
   }
 
   // Patch preview & previews (multi-image!) fields on cards from media/manifest.json (#18)
@@ -703,6 +689,9 @@ export async function buildGallery({
   if (mediaManifest.render_pending) {
     delete mediaManifest.render_pending;
     writeMediaManifest(rootDir, mediaManifest, { shardLimit });
+  } else if (hasMediaManifestFiles(rootDir)) {
+    // Sweep any unreferenced garbage shards / leftover tmp files from an earlier interrupted write
+    cleanupMediaManifestGarbage(rootDir, mediaManifest);
   }
 
   return { downloaded, skipped, failed, failedBySource, pendingRetries, failures: failures.slice(0, 20), ...stats };

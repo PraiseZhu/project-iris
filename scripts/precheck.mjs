@@ -771,14 +771,17 @@ export async function runPrecheck({
   reportPath = null,
   tokenProvider = () => getIrisAppToken({ owner: 'PraiseZhu', repo: 'project-iris' }),
   docsFetcher = undefined,
+  galleryBuilder = buildGallery,
+  testRunner = (cwd) => spawnSync('npm', ['test'], { cwd, encoding: 'utf8', timeout: 120_000 }),
 } = {}) {
   const startedAt = new Date().toISOString();
   const wakeReasons = [];
   const actions = [];
 
   // 0a. Run MJ compliance gate BEFORE any network fetch/download/sync (#22)
+  // Allow pending queued media from an interrupted prior write to self-heal in Step 5; Step 6 re-runs strict check!
   let networkBlockedByCompliance = false;
-  const preMjRes = checkNoMjViolations(rootDir);
+  const preMjRes = checkNoMjViolations(rootDir, { allowPendingQueuedMedia: true });
   if (preMjRes.errors.length > 0) {
     networkBlockedByCompliance = true;
     wakeReasons.push(`下载前 MJ 条款门禁失败，已中止全部联网同步：${preMjRes.errors[0]}`);
@@ -879,26 +882,30 @@ export async function runPrecheck({
         `检测到 ${pendingGallery.pendingItems.length} 项待补/未同步媒体、${pendingGallery.pendingRetries.length} 项待重试、renderPending=${pendingGallery.renderPending}、同步差异 ${pendingGallery.syncErrors?.length || 0} 项，独立触发画廊重建`,
       );
     }
-    const galRes = await buildGallery({ rootDir });
-    actions.push(`画廊刷新完成：新增下载 ${galRes.downloaded} 张，总计 ${galRes.totalMediaCount} 张（${galRes.totalMediaMB} MB）`);
-    if (galRes.failed > 0) {
-      galleryFailures = galRes.failures || [];
-      // Roll back state SHA for sources that had media failures so next run retries them (#10)
-      const curState = loadState(statePath);
-      const failedSources = Object.keys(galRes.failedBySource || {});
-      for (const sid of failedSources) {
-        if (prevStateSnapshot.sources?.[sid]) {
-          curState.sources[sid] = {
-            ...prevStateSnapshot.sources[sid],
-            pending_media_failures: galRes.failedBySource[sid],
-          };
-        } else if (curState.sources?.[sid]) {
-          curState.sources[sid].sha = null;
-          curState.sources[sid].pending_media_failures = galRes.failedBySource[sid];
+    try {
+      const galRes = await galleryBuilder({ rootDir });
+      actions.push(`画廊刷新完成：新增下载 ${galRes.downloaded} 张，总计 ${galRes.totalMediaCount} 张（${galRes.totalMediaMB} MB）`);
+      if (galRes.failed > 0) {
+        galleryFailures = galRes.failures || [];
+        // Roll back state SHA for sources that had media failures so next run retries them (#10)
+        const curState = loadState(statePath);
+        const failedSources = Object.keys(galRes.failedBySource || {});
+        for (const sid of failedSources) {
+          if (prevStateSnapshot.sources?.[sid]) {
+            curState.sources[sid] = {
+              ...prevStateSnapshot.sources[sid],
+              pending_media_failures: galRes.failedBySource[sid],
+            };
+          } else if (curState.sources?.[sid]) {
+            curState.sources[sid].sha = null;
+            curState.sources[sid].pending_media_failures = galRes.failedBySource[sid];
+          }
         }
+        saveState(curState, statePath);
+        wakeReasons.push(`画廊媒体有 ${galRes.failed} 项下载/压缩失败（已回退对应源版本并保留待重试）：${galleryFailures.slice(0, 3).join('；')}`);
       }
-      saveState(curState, statePath);
-      wakeReasons.push(`画廊媒体有 ${galRes.failed} 项下载/压缩失败（已回退对应源版本并保留待重试）：${galleryFailures.slice(0, 3).join('；')}`);
+    } catch (e) {
+      wakeReasons.push(`画廊重建异常中断（已停写保留现场）：${String(e?.message || e).slice(0, 200)}`);
     }
   }
 
@@ -917,7 +924,7 @@ export async function runPrecheck({
   if (!galConsistency.ok) wakeReasons.push(`画廊/队列/哈希一致性校验失败：${galConsistency.errors[0]}`);
 
   if (wakeReasons.length === 0) {
-    const testRes = spawnSync('npm', ['test'], { cwd: rootDir, encoding: 'utf8', timeout: 120_000 });
+    const testRes = testRunner(rootDir);
     if (testRes.status !== 0) {
       wakeReasons.push(`npm test 未通过：${(testRes.stderr || testRes.stdout || '').trim().slice(-240)}`);
     }

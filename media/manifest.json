@@ -1,7 +1,8 @@
 {
   "schema_version": 1,
-  "updated_at": "2026-12-14T11:59:21.992Z",
+  "updated_at": "2026-12-14T12:28:31.190Z",
   "pending_retries": [],
+  "shards": ["media/manifest.d/jokerfree-sref-p01-cae8994f2aa1.json","media/manifest.d/jokerfree-sref-p02-b4c8b9256db1.json","media/manifest.d/jokerfree-sref-p03-25f029bdaae0.json"],
   "files": {
     "media/frames/dyx-tt-7533490775435250974.jpg": {"source_id":"daiyixiang-video","card_id":"dyx-tt-7533490775435250974","source_url":"https://raw.githubusercontent.com/daiyixiang666/awesome-ai-video-prompts/3ebd79e66462909d4d084ab168fa3a94880341d5/docs/thumbs/tt-7533490775435250974.jpg","bytes":59050,"sha256":"3475ee6165e5036efd3b17e9d7b84455681aadaa49731c58adaabab4cb699173","updated_at":"2026-12-14T01:04:24.668Z","width":512,"height":512,"orig_width":512,"resize_mode":"width-512","source_sha":"3ebd79e66462909d4d084ab168fa3a94880341d5","image_index":0},
     "media/frames/dyx-tt-7541962635017784590.jpg": {"source_id":"daiyixiang-video","card_id":"dyx-tt-7541962635017784590","source_url":"https://raw.githubusercontent.com/daiyixiang666/awesome-ai-video-prompts/3ebd79e66462909d4d084ab168fa3a94880341d5/docs/thumbs/tt-7541962635017784590.jpg","bytes":61115,"sha256":"606828e7e046a429e8e13402c43b5f2af7d3ddb64fddd529aa602d67b9f6671f","updated_at":"2026-12-14T01:04:24.668Z","width":512,"height":512,"orig_width":512,"resize_mode":"width-512","source_sha":"3ebd79e66462909d4d084ab168fa3a94880341d5","image_index":0},

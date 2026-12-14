@@ -13,7 +13,7 @@ import {
   extractParamsFromPrompt, fetchTextSafeAsync, getIrisAppToken,
   isAllowedAssetUrl, isAllowedOfficialDocsUrl, isBlockedMjHost,
   loadAllCards, loadAllLexicon, loadMediaManifest, loadPreviewQueue,
-  matchIncludeGlob, sha256File, walkFiles, writeJsonl, writeMediaManifest, writePreviewQueue,
+  matchIncludeGlob, sha256File, sha256Text, walkFiles, writeJsonl, writeMediaManifest, writePreviewQueue,
 } from '../scripts/lib/common.mjs';
 import { validateManifestObject } from '../scripts/validate-manifest.mjs';
 import {
@@ -24,7 +24,7 @@ import { checkReadmeAndMedia } from '../scripts/check-readme.mjs';
 import {
   buildCardsSrefIndex, hasPermutationSyntax, preflightForMivo, preflightPrompt,
 } from '../scripts/preflight.mjs';
-import { queryResources } from '../scripts/query.mjs';
+import { parseTarget, queryResources } from '../scripts/query.mjs';
 import { createInboxEntry } from '../scripts/intake.mjs';
 import {
   buildGallery, findPendingGalleryItems, renderGalleryAndReadme,
@@ -2133,10 +2133,10 @@ test('jokerfree mapping: offline fixture verifies sref_version mapping, midlibra
   assert.ok(validateCardRecord(badFormatSrefVer, { checkPreviewExists: false }).some((e) => e.includes('sref_version')));
 });
 
-test('sharded manifest & preview-queue: >1000 threshold, deterministic sort, mine in primary, duplicate key error, and mid-write crash recovery', async () => {
+test('sharded manifest & preview-queue: content-addressed shards (>1000), stable names, hash/missing/duplicate guards, mechanical allowlist', () => {
   const tmp = makeTempDir();
   try {
-    // 1. Default >1000 threshold: 1001 entries for big-src shard into p01 (1000) + p02 (1); small-src & mine stay in primary
+    // 1. Default >1000 threshold: 1001 entries for big-src shard into p01-<sha12> (1000) + p02-<sha12> (1); small-src & mine stay in primary
     const filesObj = {
       'media/mine/my-shot.jpg': { source_id: 'mine', card_id: 'mine-1', source_url: 'local-inbox', bytes: 100 },
       'media/styles/small-1.jpg': { source_id: 'small-src', card_id: 'sm-1', source_url: 'https://raw.githubusercontent.com/o/r/main/s1.jpg', bytes: 100 },
@@ -2158,9 +2158,12 @@ test('sharded manifest & preview-queue: >1000 threshold, deterministic sort, min
     assert.deepEqual(Object.keys(primaryMm.files).sort(), ['media/mine/my-shot.jpg', 'media/styles/small-1.jpg']);
     assert.equal(primaryMm.schema_version, 1);
     assert.deepEqual(primaryMm.pending_retries, []);
+    assert.equal(primaryMm.shards.length, 2);
+    assert.match(primaryMm.shards[0], /^media\/manifest\.d\/big-src-p01-[0-9a-f]{12}\.json$/);
+    assert.match(primaryMm.shards[1], /^media\/manifest\.d\/big-src-p02-[0-9a-f]{12}\.json$/);
 
-    const mmP1 = JSON.parse(readFileSync(join(tmp, 'media/manifest.d/big-src-p01.json'), 'utf8'));
-    const mmP2 = JSON.parse(readFileSync(join(tmp, 'media/manifest.d/big-src-p02.json'), 'utf8'));
+    const mmP1 = JSON.parse(readFileSync(join(tmp, primaryMm.shards[0]), 'utf8'));
+    const mmP2 = JSON.parse(readFileSync(join(tmp, primaryMm.shards[1]), 'utf8'));
     assert.equal(Object.keys(mmP1.files).length, 1000);
     assert.equal(Object.keys(mmP2.files).length, 1);
     assert.equal(Object.keys(mmP1.files)[0], 'media/styles/big-0001.jpg');
@@ -2168,124 +2171,634 @@ test('sharded manifest & preview-queue: >1000 threshold, deterministic sort, min
 
     const primaryQ = JSON.parse(readFileSync(join(tmp, 'data/preview-queue.json'), 'utf8'));
     assert.equal(primaryQ.items.length, 1);
-    const qP1 = JSON.parse(readFileSync(join(tmp, 'data/preview-queue.d/big-src-p01.json'), 'utf8'));
-    const qP2 = JSON.parse(readFileSync(join(tmp, 'data/preview-queue.d/big-src-p02.json'), 'utf8'));
+    assert.equal(primaryQ.shards.length, 2);
+    assert.match(primaryQ.shards[0], /^data\/preview-queue\.d\/big-src-p01-[0-9a-f]{12}\.json$/);
+    assert.match(primaryQ.shards[1], /^data\/preview-queue\.d\/big-src-p02-[0-9a-f]{12}\.json$/);
+    const qP1 = JSON.parse(readFileSync(join(tmp, primaryQ.shards[0]), 'utf8'));
+    const qP2 = JSON.parse(readFileSync(join(tmp, primaryQ.shards[1]), 'utf8'));
     assert.equal(qP1.items.length, 1000);
     assert.equal(qP2.items.length, 1);
     assert.equal(qP1.items[0].filename, 'big-0001.jpg');
     assert.equal(qP2.items[0].filename, 'big-1001.jpg');
 
+    // Re-writing unchanged content keeps EXACT same shard filenames (no spurious renames)
+    writeMediaManifest(tmp, { schema_version: 1, updated_at: '2026-12-15T00:00:00.000Z', pending_retries: [], files: filesObj });
+    writePreviewQueue(tmp, [...queueItems].reverse(), { updatedAt: '2026-12-15T00:00:00.000Z' });
+    assert.deepEqual(JSON.parse(readFileSync(join(tmp, 'media/manifest.json'), 'utf8')).shards, primaryMm.shards);
+    assert.deepEqual(JSON.parse(readFileSync(join(tmp, 'data/preview-queue.json'), 'utf8')).shards, primaryQ.shards);
+
     // Merged loads equal full count
     assert.equal(Object.keys(loadMediaManifest(tmp).files).length, 1003);
     assert.equal(loadPreviewQueue(tmp).items.length, 1002);
 
-    // Duplicate key across primary & shard MUST throw (never silently overwrite)
-    primaryMm.files['media/styles/big-0001.jpg'] = mmP1.files['media/styles/big-0001.jpg'];
-    writeFileSync(join(tmp, 'media/manifest.json'), JSON.stringify(primaryMm, null, 2), 'utf8');
+    // Duplicate key across primary & listed shard MUST throw
+    const dupMm = structuredClone(primaryMm);
+    dupMm.files['media/styles/big-0001.jpg'] = mmP1.files['media/styles/big-0001.jpg'];
+    writeFileSync(join(tmp, 'media/manifest.json'), JSON.stringify(dupMm, null, 2), 'utf8');
     assert.throws(() => loadMediaManifest(tmp), /键冲突/);
+    writeFileSync(join(tmp, 'media/manifest.json'), JSON.stringify(primaryMm, null, 2), 'utf8');
 
-    primaryQ.items.push(qP1.items[0]);
-    writeFileSync(join(tmp, 'data/preview-queue.json'), JSON.stringify(primaryQ, null, 2), 'utf8');
+    const dupQ = structuredClone(primaryQ);
+    dupQ.items.push(qP1.items[0]);
+    writeFileSync(join(tmp, 'data/preview-queue.json'), JSON.stringify(dupQ, null, 2), 'utf8');
     assert.throws(() => loadPreviewQueue(tmp), /键冲突/);
+    writeFileSync(join(tmp, 'data/preview-queue.json'), JSON.stringify(primaryQ, null, 2), 'utf8');
 
-    // 2. Precheck mechanical allowlist accepts shard directories
-    assert.equal(isMechanicalAllowedPath('media/manifest.d/jokerfree-sref-p01.json'), true);
-    assert.equal(isMechanicalAllowedPath('data/preview-queue.d/jokerfree-sref-p01.json'), true);
+    // Tampered shard content (hash mismatch) and missing listed shard MUST throw explicit errors
+    const shard2Abs = join(tmp, primaryMm.shards[1]);
+    const shard2Orig = readFileSync(shard2Abs, 'utf8');
+    writeFileSync(shard2Abs, `${shard2Orig}\n`, 'utf8');
+    assert.throws(() => loadMediaManifest(tmp), /哈希校验失败/);
+    rmSync(shard2Abs, { force: true });
+    assert.throws(() => loadMediaManifest(tmp), /缺失分片文件/);
+
+    const qShard2Abs = join(tmp, primaryQ.shards[1]);
+    const qShard2Orig = readFileSync(qShard2Abs, 'utf8');
+    writeFileSync(qShard2Abs, `${qShard2Orig}\n`, 'utf8');
+    assert.throws(() => loadPreviewQueue(tmp), /哈希校验失败/);
+    rmSync(qShard2Abs, { force: true });
+    assert.throws(() => loadPreviewQueue(tmp), /缺失分片文件/);
+
+    // Precheck mechanical allowlist accepts shard directories
+    assert.equal(isMechanicalAllowedPath(primaryMm.shards[0]), true);
+    assert.equal(isMechanicalAllowedPath(primaryQ.shards[0]), true);
     assert.equal(isMechanicalAllowedPath('media/mine/my-shot.jpg'), false);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
 
-  // 3. Crash-recovery test: interrupted AFTER writing shards, BEFORE replacing primary media/manifest.json
-  const tmpCrash = makeTempDir();
+test('P1-1 preview-queue mid-write crash & sync-upstream write order: unreferenced shards ignored, zero uncaught crashes, garbage swept on next write', async () => {
+  const tmp = makeTempDir();
   try {
-    mkdirSync(join(tmpCrash, 'upstream'), { recursive: true });
-    mkdirSync(join(tmpCrash, 'data/cards'), { recursive: true });
-    mkdirSync(join(tmpCrash, 'media/styles'), { recursive: true });
-    const sha = 'a'.repeat(40);
-    writeFileSync(join(tmpCrash, 'upstream/manifest.json'), JSON.stringify({
-      sources: [{ id: 'demo', repo: 'o/r', kind: 'prompt', sync: 'daily', image_hosts: ['raw.githubusercontent.com'] }],
+    const { work } = initGitRepoWithBareOrigin(tmp);
+    const sha1 = 'a'.repeat(40);
+    const sha2 = 'b'.repeat(40);
+    mkdirSync(join(work, 'data/cards'), { recursive: true });
+    mkdirSync(join(work, 'media/styles'), { recursive: true });
+    mkdirSync(join(work, 'docs/official'), { recursive: true });
+    writeFileSync(join(work, 'docs/official/snapshot.json'), JSON.stringify({
+      schema_version: 1, fetched_at: new Date().toISOString(), status: 'ok', articles: [],
     }));
-    writeFileSync(join(tmpCrash, 'upstream/state.json'), JSON.stringify({
-      sources: { demo: { sha, cards: 3, lexicon: 0 } },
+    writeFileSync(join(work, 'upstream/manifest.json'), JSON.stringify({
+      sources: [{
+        id: 'demo', repo: 'o/r', include: ['a.json'], sync: 'once', pinned_sha: sha2,
+        license: 'MIT', private_only: false, kind: 'prompt',
+        image_hosts: ['raw.githubusercontent.com'], preview_quota: 10, notes: 'test',
+      }],
     }));
-    const mkCard = (id) => ({
+    writeFileSync(join(work, 'upstream/state.json'), JSON.stringify({
+      sources: { demo: { sha: sha1, cards: 2, lexicon: 0 } },
+    }));
+    const mkCard = (id, s = sha1) => ({
       id, title: `Card ${id}`, type: 'prompt', text: `portrait ${id}`, params: '--v 9',
       model_version: 'v9', prompt_provenance: 'verbatim',
       tags_zh: ['V9原生'], tags_en: ['v9'], use_cases: ['人像'],
-      source: { repo: 'o/r', path: 'a.json', sha, url: 'https://github.com/o/r/blob/main/a.json', license: 'MIT' },
+      source: { repo: 'o/r', path: 'a.json', sha: s, url: 'https://github.com/o/r/blob/main/a.json', license: 'MIT' },
       preview: null, preview_note: 'V9 样图', verified_at: '2026-12-14',
     });
-    writeJsonl(join(tmpCrash, 'data/cards/demo.jsonl'), [mkCard('c1'), mkCard('c2'), mkCard('c3')]);
-    writePreviewQueue(tmpCrash, [
-      { source_id: 'demo', source_sha: sha, card_id: 'c1', bucket: 'styles', filename: 'c1.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/r/main/c1.jpg', priority: 10 },
-      { source_id: 'demo', source_sha: sha, card_id: 'c2', bucket: 'styles', filename: 'c2.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/r/main/c2.jpg', priority: 10 },
-    ], { shardLimit: 2 });
+    const mkQ = (id, s = sha1) => ({
+      source_id: 'demo', source_sha: s, card_id: id, bucket: 'styles',
+      filename: `${id}.jpg`, image_index: 0,
+      source_url: `https://raw.githubusercontent.com/o/r/main/${id}.jpg`, priority: 10,
+    });
+    writeJsonl(join(work, 'data/cards/demo.jsonl'), [mkCard('c1'), mkCard('c2')]);
+    writePreviewQueue(work, [mkQ('c1'), mkQ('c2')], { shardLimit: 2 });
 
     const tinyJpg = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x02, 0x00, 0x02, 0x00, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9]);
-    await buildGallery({
-      rootDir: tmpCrash,
-      shardLimit: 2,
-      downloader: async (_u, dest) => { writeFileSync(dest, tinyJpg); return dest; },
-      compressor: async (_s, out) => { writeFileSync(out, tinyJpg); return { bytes: tinyJpg.length, width: 512, height: 512, origWidth: 512 }; },
-    });
-    assert.equal(verifyGalleryConsistency(tmpCrash).ok, true);
+    const dl = async (_u, dest) => { writeFileSync(dest, tinyJpg); return dest; };
+    const comp = async (_s, out) => { writeFileSync(out, tinyJpg); return { bytes: tinyJpg.length, width: 512, height: 512, origWidth: 512 }; };
+    await buildGallery({ rootDir: work, shardLimit: 2, downloader: dl, compressor: comp });
+    assert.equal(verifyGalleryConsistency(work).ok, true);
+    execFileSync('git', ['add', '-A'], { cwd: work, stdio: 'pipe' });
+    execFileSync('git', ['commit', '-m', 'seed baseline'], { cwd: work, stdio: 'pipe' });
+    execFileSync('git', ['push', 'origin', 'main'], { cwd: work, stdio: 'pipe' });
 
-    // Grow demo to 3 items (> shardLimit=2): write queue shards, c3.jpg, and manifest shards,
-    // but simulate crash BEFORE primary media/manifest.json is replaced!
-    const c3Abs = join(tmpCrash, 'media/styles/c3.jpg');
-    writeFileSync(c3Abs, tinyJpg);
-    writePreviewQueue(tmpCrash, [
-      { source_id: 'demo', source_sha: sha, card_id: 'c1', bucket: 'styles', filename: 'c1.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/r/main/c1.jpg', priority: 10 },
-      { source_id: 'demo', source_sha: sha, card_id: 'c2', bucket: 'styles', filename: 'c2.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/r/main/c2.jpg', priority: 10 },
-      { source_id: 'demo', source_sha: sha, card_id: 'c3', bucket: 'styles', filename: 'c3.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/r/main/c3.jpg', priority: 10 },
-    ], { shardLimit: 2 });
+    // Simulate crash during preview-queue expansion (2 -> 3 items): new content-addressed shards + .tmp written,
+    // BEFORE primary data/preview-queue.json is replaced!
+    mkdirSync(join(work, 'data/preview-queue.d'), { recursive: true });
+    const fakeP1 = JSON.stringify({ source_id: 'demo', part: 1, items: [mkQ('c1'), mkQ('c2')] });
+    const fakeP2 = JSON.stringify({ source_id: 'demo', part: 2, items: [mkQ('c3')] });
+    const garbage1 = `demo-p01-${sha256Text(fakeP1).slice(0, 12)}.json`;
+    const garbage2 = `demo-p02-${sha256Text(fakeP2).slice(0, 12)}.json`;
+    writeFileSync(join(work, 'data/preview-queue.d', garbage1), fakeP1, 'utf8');
+    writeFileSync(join(work, 'data/preview-queue.d', garbage2), fakeP2, 'utf8');
+    writeFileSync(join(work, 'data/preview-queue.d', '.leftover.tmp'), '{', 'utf8');
 
-    const oldPrimary = JSON.parse(readFileSync(join(tmpCrash, 'media/manifest.json'), 'utf8'));
-    mkdirSync(join(tmpCrash, 'media/manifest.d'), { recursive: true });
-    writeFileSync(join(tmpCrash, 'media/manifest.d/demo-p01.json'), JSON.stringify({
-      schema_version: 1,
-      source_id: 'demo',
-      part: 1,
-      files: oldPrimary.files,
-    }, null, 2), 'utf8');
-    writeFileSync(join(tmpCrash, 'media/manifest.d/demo-p02.json'), JSON.stringify({
-      schema_version: 1,
-      source_id: 'demo',
-      part: 2,
-      files: {
-        'media/styles/c3.jpg': {
-          source_id: 'demo', source_sha: sha, card_id: 'c3', image_index: 0,
-          source_url: 'https://raw.githubusercontent.com/o/r/main/c3.jpg',
-          bytes: tinyJpg.length, width: 512, height: 512, orig_width: 512,
-          resize_mode: 'width-512', sha256: sha256File(c3Abs), updated_at: new Date().toISOString(),
+    // Primary still points to shards:[] (2 items) — ZERO crashes across all readers & runners!
+    assert.equal(loadPreviewQueue(work).items.length, 2);
+    assert.equal(findPendingGalleryItems(work).needsRebuild, false);
+    assert.equal(verifyGalleryConsistency(work).ok, true);
+    await buildGallery({ rootDir: work, skipDownload: true, shardLimit: 2 });
+
+    // Write-order guard (withdraw-fix fails): if writePreviewQueue throws before commit, upstream/state.json MUST NOT advance to sha2
+    rmSync(join(work, 'data/preview-queue.d'), { recursive: true, force: true });
+    writeFileSync(join(work, 'data/preview-queue.d'), 'blocker-file', 'utf8');
+    await assert.rejects(
+      () => syncUpstreams({
+        rootDir: work,
+        force: true,
+        shardLimit: 2,
+        shaProvider: () => sha2,
+        parsers: {
+          demo: async () => ({
+            cards: [mkCard('c1', sha2), mkCard('c2', sha2), mkCard('c3', sha2)],
+            lexicon: [],
+            mediaQueue: [mkQ('c1', sha2), mkQ('c2', sha2), mkQ('c3', sha2)],
+          }),
         },
+      }),
+    );
+    assert.equal(
+      JSON.parse(readFileSync(join(work, 'upstream/state.json'), 'utf8')).sources.demo.sha,
+      sha1,
+      'state.json must not advance when writePreviewQueue fails',
+    );
+    // Restore garbage files in data/preview-queue.d and verify normal syncUpstreams succeeds & sweeps them
+    rmSync(join(work, 'data/preview-queue.d'), { force: true });
+    mkdirSync(join(work, 'data/preview-queue.d'), { recursive: true });
+    writeFileSync(join(work, 'data/preview-queue.d', garbage1), fakeP1, 'utf8');
+    writeFileSync(join(work, 'data/preview-queue.d', garbage2), fakeP2, 'utf8');
+    writeFileSync(join(work, 'data/preview-queue.d', '.leftover.tmp'), '{', 'utf8');
+
+    // syncUpstreams(--force) succeeds, writes new queue shards + commits primary, sweeps old garbage, and writes state.json AFTER queue
+    const syncRes = await syncUpstreams({
+      rootDir: work,
+      force: true,
+      shardLimit: 2,
+      shaProvider: () => sha2,
+      parsers: {
+        demo: async () => ({
+          cards: [mkCard('c1', sha2), mkCard('c2', sha2), mkCard('c3', sha2)],
+          lexicon: [],
+          mediaQueue: [mkQ('c1', sha2), mkQ('c2', sha2), mkQ('c3', sha2)],
+        }),
       },
-    }, null, 2), 'utf8');
-    // Note: primary media/manifest.json was NOT replaced yet!
+    });
+    assert.deepEqual(syncRes.errors, []);
+    assert.equal(loadPreviewQueue(work).items.length, 3);
+    const qDirFiles = readdirSync(join(work, 'data/preview-queue.d')).sort();
+    assert.equal(qDirFiles.includes('.leftover.tmp'), false);
+    assert.equal(qDirFiles.includes(garbage1), false);
+    assert.equal(qDirFiles.length, 2);
+    assert.equal(JSON.parse(readFileSync(join(work, 'upstream/state.json'), 'utf8')).sources.demo.sha, sha2);
 
-    // Detection: conflict MUST be caught by loader, pending detector, sync check, consistency check, check-no-mj, and check-readme
-    assert.throws(() => loadMediaManifest(tmpCrash), /键冲突/);
-    const pendingMidWrite = findPendingGalleryItems(tmpCrash);
-    assert.equal(pendingMidWrite.needsRebuild, true);
-    assert.ok(pendingMidWrite.syncErrors.some((e) => e.includes('键冲突')));
-    assert.equal(verifyCardsAndGallerySync(tmpCrash).ok, false);
-    assert.equal(verifyGalleryConsistency(tmpCrash).ok, false);
-    assert.ok(checkNoMjViolations(tmpCrash).errors.some((e) => e.includes('键冲突')));
-    assert.ok(checkReadmeAndMedia(tmpCrash).errors.some((e) => e.includes('键冲突')));
-
-    // Recovery: re-running buildGallery reconciles shards + primary, patches c3 card & gallery, and restores clean state
-    await buildGallery({ rootDir: tmpCrash, skipDownload: true, shardLimit: 2 });
-    const recoveredPrimary = JSON.parse(readFileSync(join(tmpCrash, 'media/manifest.json'), 'utf8'));
-    assert.deepEqual(Object.keys(recoveredPrimary.files), []);
-    assert.equal(Object.keys(loadMediaManifest(tmpCrash).files).length, 3);
-    assert.equal(findPendingGalleryItems(tmpCrash).needsRebuild, false);
-    assert.equal(verifyGalleryConsistency(tmpCrash).ok, true);
-    assert.deepEqual(checkReadmeAndMedia(tmpCrash).errors, []);
-    assert.deepEqual(checkNoMjViolations(tmpCrash).errors, []);
-    assert.equal(loadAllCards(tmpCrash).find((c) => c.id === 'c3')?.preview, 'media/styles/c3.jpg');
+    // runPrecheck completes cleanly without uncaught exception
+    const preRes = await runPrecheck({
+      rootDir: work,
+      skipPull: true,
+      skipRemoteInbox: true,
+      skipPush: true,
+      homeDir: tmp,
+      localInboxDir: null,
+      docsFetcher: () => '{"articles":[]}',
+      galleryBuilder: (opts) => buildGallery({ ...opts, shardLimit: 2, downloader: dl, compressor: comp }),
+      testRunner: () => ({ status: 0, stdout: '', stderr: '' }),
+    });
+    assert.equal(preRes.report.status, 'SILENT_OK', `unexpected wake: ${preRes.report.wake_reasons.join('; ')}`);
+    assert.equal(verifyGalleryConsistency(work).ok, true);
   } finally {
-    rmSync(tmpCrash, { recursive: true, force: true });
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('P1-2 manifest shrink, cross-shard reshuffle, and expansion runPrecheck self-healing without old-over-new overwrite', async () => {
+  const tinyJpg1 = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x02, 0x00, 0x02, 0x00, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9]);
+  const tinyJpg2 = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x02, 0x00, 0x02, 0x00, 0x01, 0x01, 0x22, 0x00, 0xff, 0xd9]);
+  const sha1 = 'a'.repeat(40);
+  const sha2 = 'b'.repeat(40);
+  const mkCard = (id, s = sha1) => ({
+    id, title: `Card ${id}`, type: 'prompt', text: `portrait ${id}`, params: '--v 9',
+    model_version: 'v9', prompt_provenance: 'verbatim',
+    tags_zh: ['V9原生'], tags_en: ['v9'], use_cases: ['人像'],
+    source: { repo: 'o/r', path: 'a.json', sha: s, url: 'https://github.com/o/r/blob/main/a.json', license: 'MIT' },
+    preview: null, preview_note: 'V9 样图', verified_at: '2026-12-14',
+  });
+  const mkQ = (id, s = sha1) => ({
+    source_id: 'demo', source_sha: s, card_id: id, bucket: 'styles',
+    filename: `${id}.jpg`, image_index: 0,
+    source_url: `https://raw.githubusercontent.com/o/r/main/${id}.jpg`, priority: 10,
+  });
+
+  // Case 1: Shrink crash (3 -> 2, primary already replaced with new sha2 & shards:[], old p01/p02 shards with sha1 + c3 left behind)
+  const tmpShrink = makeTempDir();
+  try {
+    mkdirSync(join(tmpShrink, 'upstream'), { recursive: true });
+    mkdirSync(join(tmpShrink, 'data/cards'), { recursive: true });
+    mkdirSync(join(tmpShrink, 'media/styles'), { recursive: true });
+    writeFileSync(join(tmpShrink, 'upstream/manifest.json'), JSON.stringify({
+      sources: [{ id: 'demo', repo: 'o/r', kind: 'prompt', sync: 'daily', image_hosts: ['raw.githubusercontent.com'] }],
+    }));
+    writeFileSync(join(tmpShrink, 'upstream/state.json'), JSON.stringify({
+      sources: { demo: { sha: sha1, cards: 3, lexicon: 0 } },
+    }));
+    writeJsonl(join(tmpShrink, 'data/cards/demo.jsonl'), [mkCard('c1'), mkCard('c2'), mkCard('c3')]);
+    writePreviewQueue(tmpShrink, [mkQ('c1'), mkQ('c2'), mkQ('c3')], { shardLimit: 2 });
+    await buildGallery({
+      rootDir: tmpShrink,
+      shardLimit: 2,
+      downloader: async (_u, dest) => { writeFileSync(dest, tinyJpg1); return dest; },
+      compressor: async (_s, out) => { writeFileSync(out, tinyJpg1); return { bytes: tinyJpg1.length, width: 512, height: 512, origWidth: 512 }; },
+    });
+    const oldShardFiles = readdirSync(join(tmpShrink, 'media/manifest.d')).map((f) => ({
+      name: f,
+      content: readFileSync(join(tmpShrink, 'media/manifest.d', f), 'utf8'),
+    }));
+    assert.equal(oldShardFiles.length, 2);
+
+    // Shrink to 2 items with sha2 + tinyJpg2 and delete c3.jpg, then re-plant old shards as crash garbage BEFORE Step 3 cleanup
+    writeFileSync(join(tmpShrink, 'upstream/state.json'), JSON.stringify({
+      sources: { demo: { sha: sha2, cards: 2, lexicon: 0 } },
+    }));
+    writeJsonl(join(tmpShrink, 'data/cards/demo.jsonl'), [mkCard('c1', sha2), mkCard('c2', sha2)]);
+    writePreviewQueue(tmpShrink, [mkQ('c1', sha2), mkQ('c2', sha2)], { shardLimit: 2 });
+    await buildGallery({
+      rootDir: tmpShrink,
+      shardLimit: 2,
+      downloader: async (_u, dest) => { writeFileSync(dest, tinyJpg2); return dest; },
+      compressor: async (_s, out) => { writeFileSync(out, tinyJpg2); return { bytes: tinyJpg2.length, width: 512, height: 512, origWidth: 512 }; },
+    });
+    // Plant old stale shards back into media/manifest.d/ (simulating crash right before Step 3 delete)
+    mkdirSync(join(tmpShrink, 'media/manifest.d'), { recursive: true });
+    for (const sf of oldShardFiles) {
+      writeFileSync(join(tmpShrink, 'media/manifest.d', sf.name), sf.content, 'utf8');
+    }
+
+    // Old shards MUST NOT overwrite sha2 with sha1 or resurrect deleted c3!
+    const mmNow = loadMediaManifest(tmpShrink);
+    assert.deepEqual(Object.keys(mmNow.files).sort(), ['media/styles/c1.jpg', 'media/styles/c2.jpg']);
+    assert.equal(mmNow.files['media/styles/c1.jpg'].source_sha, sha2);
+
+    await buildGallery({ rootDir: tmpShrink, skipDownload: true, shardLimit: 2 });
+    assert.deepEqual(readdirSync(join(tmpShrink, 'media/manifest.d')), []);
+    assert.equal(loadMediaManifest(tmpShrink).files['media/styles/c1.jpg'].source_sha, sha2);
+    assert.equal(verifyGalleryConsistency(tmpShrink).ok, true);
+  } finally {
+    rmSync(tmpShrink, { recursive: true, force: true });
+  }
+
+  // Case 2: Cross-shard reshuffle crash (5 items across 3 shards -> 4 items across 2 shards with shifted keys)
+  const tmpReshuffle = makeTempDir();
+  try {
+    mkdirSync(join(tmpReshuffle, 'upstream'), { recursive: true });
+    mkdirSync(join(tmpReshuffle, 'data/cards'), { recursive: true });
+    mkdirSync(join(tmpReshuffle, 'media/styles'), { recursive: true });
+    writeFileSync(join(tmpReshuffle, 'upstream/manifest.json'), JSON.stringify({
+      sources: [{ id: 'demo', repo: 'o/r', kind: 'prompt', sync: 'daily', image_hosts: ['raw.githubusercontent.com'] }],
+    }));
+    writeFileSync(join(tmpReshuffle, 'upstream/state.json'), JSON.stringify({
+      sources: { demo: { sha: sha1, cards: 5, lexicon: 0 } },
+    }));
+    const ids5 = ['c1', 'c2', 'c3', 'c4', 'c5'];
+    writeJsonl(join(tmpReshuffle, 'data/cards/demo.jsonl'), ids5.map((id) => mkCard(id)));
+    writePreviewQueue(tmpReshuffle, ids5.map((id) => mkQ(id)), { shardLimit: 2 });
+    await buildGallery({
+      rootDir: tmpReshuffle,
+      shardLimit: 2,
+      downloader: async (_u, dest) => { writeFileSync(dest, tinyJpg1); return dest; },
+      compressor: async (_s, out) => { writeFileSync(out, tinyJpg1); return { bytes: tinyJpg1.length, width: 512, height: 512, origWidth: 512 }; },
+    });
+    const old3Shards = JSON.parse(readFileSync(join(tmpReshuffle, 'media/manifest.json'), 'utf8')).shards;
+    assert.equal(old3Shards.length, 3);
+
+    // Reshuffle to 4 items (drop c1 -> c2..c5 shift across 2 new shards), keep old 3 shards on disk as crash garbage
+    const old3Contents = old3Shards.map((rel) => ({ rel, text: readFileSync(join(tmpReshuffle, rel), 'utf8') }));
+    const ids4 = ['c2', 'c3', 'c4', 'c5'];
+    writeJsonl(join(tmpReshuffle, 'data/cards/demo.jsonl'), ids4.map((id) => mkCard(id)));
+    writePreviewQueue(tmpReshuffle, ids4.map((id) => mkQ(id)), { shardLimit: 2 });
+    await buildGallery({
+      rootDir: tmpReshuffle,
+      shardLimit: 2,
+      downloader: async (_u, dest) => { writeFileSync(dest, tinyJpg1); return dest; },
+      compressor: async (_s, out) => { writeFileSync(out, tinyJpg1); return { bytes: tinyJpg1.length, width: 512, height: 512, origWidth: 512 }; },
+    });
+    const new2Shards = JSON.parse(readFileSync(join(tmpReshuffle, 'media/manifest.json'), 'utf8')).shards;
+    assert.equal(new2Shards.length, 2);
+    for (const s of old3Contents) writeFileSync(join(tmpReshuffle, s.rel), s.text, 'utf8');
+
+    // Primary points ONLY to new 2 shards -> c1 stays deleted, 4 items intact, buildGallery sweeps stale 3 shards
+    assert.deepEqual(Object.keys(loadMediaManifest(tmpReshuffle).files).sort(), ['media/styles/c2.jpg', 'media/styles/c3.jpg', 'media/styles/c4.jpg', 'media/styles/c5.jpg']);
+    await buildGallery({ rootDir: tmpReshuffle, skipDownload: true, shardLimit: 2 });
+    assert.equal(readdirSync(join(tmpReshuffle, 'media/manifest.d')).length, 2);
+    assert.equal(verifyGalleryConsistency(tmpReshuffle).ok, true);
+  } finally {
+    rmSync(tmpReshuffle, { recursive: true, force: true });
+  }
+
+  // Case 3: Expansion crash (2 -> 3, c3.jpg on disk + unreferenced shards + .tmp written BEFORE primary rename) -> runPrecheck self-heals!
+  const tmpExpand = makeTempDir();
+  try {
+    const { work } = initGitRepoWithBareOrigin(tmpExpand);
+    mkdirSync(join(work, 'data/cards'), { recursive: true });
+    mkdirSync(join(work, 'media/styles'), { recursive: true });
+    mkdirSync(join(work, 'docs/official'), { recursive: true });
+    writeFileSync(join(work, 'docs/official/snapshot.json'), JSON.stringify({
+      schema_version: 1, fetched_at: new Date().toISOString(), status: 'ok', articles: [],
+    }));
+    writeFileSync(join(work, 'upstream/manifest.json'), JSON.stringify({
+      sources: [{
+        id: 'demo', repo: 'o/r', include: ['a.json'], sync: 'once', pinned_sha: sha1,
+        license: 'MIT', private_only: false, kind: 'prompt',
+        image_hosts: ['raw.githubusercontent.com'], preview_quota: 10, notes: 'test',
+      }],
+    }));
+    writeFileSync(join(work, 'upstream/state.json'), JSON.stringify({
+      sources: { demo: { sha: sha1, cards: 2, lexicon: 0 } },
+    }));
+    writeJsonl(join(work, 'data/cards/demo.jsonl'), [mkCard('c1'), mkCard('c2')]);
+    writePreviewQueue(work, [mkQ('c1'), mkQ('c2')], { shardLimit: 2 });
+    const dl = async (_u, dest) => { writeFileSync(dest, tinyJpg1); return dest; };
+    const comp = async (_s, out) => { writeFileSync(out, tinyJpg1); return { bytes: tinyJpg1.length, width: 512, height: 512, origWidth: 512 }; };
+    await buildGallery({ rootDir: work, shardLimit: 2, downloader: dl, compressor: comp });
+    execFileSync('git', ['add', '-A'], { cwd: work, stdio: 'pipe' });
+    execFileSync('git', ['commit', '-m', 'seed baseline'], { cwd: work, stdio: 'pipe' });
+    execFileSync('git', ['push', 'origin', 'main'], { cwd: work, stdio: 'pipe' });
+
+    // Simulate expansion crash: c3 added to cards & queue, c3.jpg written, new shards + .tmp written, primary NOT replaced yet
+    writeFileSync(join(work, 'upstream/state.json'), JSON.stringify({
+      sources: { demo: { sha: sha1, cards: 3, lexicon: 0 } },
+    }));
+    writeJsonl(join(work, 'data/cards/demo.jsonl'), [mkCard('c1'), mkCard('c2'), mkCard('c3')]);
+    writePreviewQueue(work, [mkQ('c1'), mkQ('c2'), mkQ('c3')], { shardLimit: 2 });
+    writeFileSync(join(work, 'media/styles/c3.jpg'), tinyJpg1);
+    mkdirSync(join(work, 'media/manifest.d'), { recursive: true });
+    writeFileSync(join(work, 'media/manifest.d/demo-p01-deadbeef1234.json'), '{"garbage":true}\n', 'utf8');
+    writeFileSync(join(work, 'media/manifest.d/.demo-p02.999.tmp'), '{', 'utf8');
+
+    // Daily runPrecheck MUST NOT set networkBlockedByCompliance=true; it self-heals via Step 5 buildGallery!
+    const preRes = await runPrecheck({
+      rootDir: work,
+      skipPull: true,
+      skipRemoteInbox: true,
+      skipPush: true,
+      homeDir: tmpExpand,
+      localInboxDir: null,
+      docsFetcher: () => '{"articles":[]}',
+      galleryBuilder: (opts) => buildGallery({ ...opts, shardLimit: 2, downloader: dl, compressor: comp }),
+      testRunner: () => ({ status: 0, stdout: '', stderr: '' }),
+    });
+    assert.equal(preRes.report.status, 'SILENT_OK', `precheck failed to self-heal: ${preRes.report.wake_reasons.join('; ')}`);
+    assert.equal(preRes.report.wake_reasons.some((r) => r.includes('下载前 MJ 条款门禁失败')), false);
+    assert.equal(Object.keys(loadMediaManifest(work).files).length, 3);
+    assert.equal(readdirSync(join(work, 'media/manifest.d')).includes('demo-p01-deadbeef1234.json'), false);
+    assert.equal(readdirSync(join(work, 'media/manifest.d')).includes('.demo-p02.999.tmp'), false);
+    assert.equal(loadAllCards(work).find((c) => c.id === 'c3')?.preview, 'media/styles/c3.jpg');
+    assert.equal(verifyGalleryConsistency(work).ok, true);
+
+    // Tampering with a listed shard MUST halt writes & wake (never silently overwrite!)
+    const activeShard = JSON.parse(readFileSync(join(work, 'media/manifest.json'), 'utf8')).shards[0];
+    writeFileSync(join(work, activeShard), '{"tampered":true}\n', 'utf8');
+    const tamperedRes = await runPrecheck({
+      rootDir: work,
+      skipPull: true,
+      skipRemoteInbox: true,
+      skipPush: true,
+      homeDir: tmpExpand,
+      localInboxDir: null,
+      docsFetcher: () => '{"articles":[]}',
+      galleryBuilder: (opts) => buildGallery({ ...opts, shardLimit: 2, downloader: dl, compressor: comp }),
+      testRunner: () => ({ status: 0, stdout: '', stderr: '' }),
+    });
+    assert.equal(tamperedRes.report.status, 'WAKE');
+    assert.ok(tamperedRes.report.wake_reasons.some((r) => r.includes('哈希校验失败')));
+  } finally {
+    rmSync(tmpExpand, { recursive: true, force: true });
+  }
+});
+
+test('P2-1 preflight mivo multi-card sref collision: allows 8.2+sv4 codes (jf-sref-3173356426 etc.) and only blocks when all cards are rejected', () => {
+  const rules = extractMjRules();
+  const ability = JSON.parse(readFileSync(MIVO_ABILITY_FIXTURE_PATH, 'utf8'));
+  const repoIdx = buildCardsSrefIndex(ROOT_DIR);
+
+  // Real repo V8.2 cards that also appear in multi-code sv4 cards MUST pass preflightForMivo (matching query --target mivo-8.2)
+  for (const code of ['3173356426', '2997587406', '2820473532']) {
+    const res = preflightForMivo(`a lighthouse at dusk --sref ${code} --ar 2:3`, {
+      ability,
+      rules,
+      cardsIndex: repoIdx,
+    });
+    assert.equal(res.ok, true, `V8.2 code ${code} should pass but failed: ${res.errors.join('; ')}`);
+  }
+
+  // Pure sv4 code MUST still be blocked
+  const pureSv4 = preflightForMivo('portrait --sref 3888887470', { ability, rules, cardsIndex: repoIdx });
+  assert.equal(pureSv4.ok, false);
+  assert.ok(pureSv4.errors.some((e) => e.includes('sv4')));
+
+  // Synthetic offline index: (8.2 + sv4) passes without warning; (null + sv4) passes with warning; (sv4 + sv4) blocks
+  const synIdx = buildCardsSrefIndex([
+    { id: 'sv4-a', type: 'sref', params: '--sref 555001', sref_version: '4' },
+    { id: 'v82-a', type: 'sref', params: '--sref 555001', sref_version: '8.2' },
+    { id: 'sv4-b', type: 'sref', params: '--sref 555002', sref_version: '4' },
+    { id: 'null-b', type: 'sref', params: '--sref 555002', sref_version: null },
+    { id: 'sv4-c1', type: 'sref', params: '--sref 555003', sref_version: '4' },
+    { id: 'sv4-c2', type: 'sref', params: '--sref 555003', sref_version: '4' },
+  ]);
+  const r82 = preflightForMivo('portrait --sref 555001', { ability, rules, cardsIndex: synIdx });
+  assert.equal(r82.ok, true);
+  assert.equal(r82.warnings.length, 0);
+
+  const rNull = preflightForMivo('portrait --sref 555002', { ability, rules, cardsIndex: synIdx });
+  assert.equal(rNull.ok, true);
+  assert.ok(rNull.warnings.some((w) => w.includes('未验证')));
+
+  const rAllSv4 = preflightForMivo('portrait --sref 555003', { ability, rules, cardsIndex: synIdx });
+  assert.equal(rAllSv4.ok, false);
+  assert.ok(rAllSv4.errors.some((e) => e.includes('sv4')));
+});
+
+test('P2-2 readme wall excludes sv4 even when data/mine references it, and requires channel=mivo & matching engine_version', () => {
+  const tmp = makeTempDir();
+  try {
+    mkdirSync(join(tmp, 'upstream'), { recursive: true });
+    mkdirSync(join(tmp, 'docs/spec'), { recursive: true });
+    mkdirSync(join(tmp, 'media/styles'), { recursive: true });
+    writeFileSync(
+      join(tmp, 'docs/spec/00-overview.md'),
+      readFileSync(join(ROOT_DIR, 'docs/spec/00-overview.md'), 'utf8'),
+      'utf8',
+    );
+    writeFileSync(join(tmp, 'upstream/manifest.json'), JSON.stringify({
+      sources: [{
+        id: 'jokerfree-sref', repo: 'jokerfree/Midjourney-SREF', include: ['data/srefs.json'],
+        sync: 'once', pinned_sha: 'a'.repeat(40), license: null, private_only: true,
+        kind: 'sref', image_hosts: [], preview_quota: 10, preview_quota_v82: 10, notes: 'test',
+      }],
+    }));
+    writeFileSync(join(tmp, 'upstream/state.json'), JSON.stringify({ schema_version: 1, sources: {} }));
+
+    const tinyJpg = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x01, 0x00, 0x01, 0x00, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9]);
+    for (const f of ['jf-sref-3888887470.jpg', 'jf-sref-wrongver.jpg', 'jf-sref-verified-ok.jpg', 'jf-sref-10000.jpg']) {
+      writeFileSync(join(tmp, 'media/styles', f), tinyJpg);
+    }
+    writeMediaManifest(tmp, {
+      schema_version: 1,
+      files: {
+        'media/styles/jf-sref-3888887470.jpg': { source_id: 'jokerfree-sref', card_id: 'jf-sref-3888887470', bytes: tinyJpg.length, orig_width: 256, width: 256 },
+        'media/styles/jf-sref-wrongver.jpg': { source_id: 'jokerfree-sref', card_id: 'jf-sref-wrongver', bytes: tinyJpg.length, orig_width: 256, width: 256 },
+        'media/styles/jf-sref-verified-ok.jpg': { source_id: 'jokerfree-sref', card_id: 'jf-sref-verified-ok', bytes: tinyJpg.length, orig_width: 256, width: 256 },
+        'media/styles/jf-sref-10000.jpg': { source_id: 'jokerfree-sref', card_id: 'jf-sref-10000', bytes: tinyJpg.length, orig_width: 256, width: 256 },
+      },
+    });
+
+    const baseSrc = { repo: 'jokerfree/Midjourney-SREF', path: 'data/srefs.json', sha: 'a'.repeat(40), url: 'https://github.com/jokerfree/Midjourney-SREF', license: null };
+    writeJsonl(join(tmp, 'data/cards/jokerfree-sref.jsonl'), [
+      {
+        id: 'jf-sref-3888887470', title: 'SV4 Card', type: 'sref', text: 'portrait', params: '--sref 3888887470',
+        model_version: 'unknown', sref_version: '4', prompt_provenance: 'verbatim',
+        tags_zh: [], tags_en: [], use_cases: ['风格码'], source: baseSrc,
+        preview: 'media/styles/jf-sref-3888887470.jpg', preview_note: '旧版码样图（sv4，MJ 8.2 不可复现）', verified_at: '2026-12-14', favs: 99999,
+      },
+      {
+        id: 'jf-sref-wrongver', title: 'Verified on 7 Only', type: 'sref', text: 'portrait', params: '--sref 777',
+        model_version: 'unknown', sref_version: null, prompt_provenance: 'verbatim',
+        tags_zh: [], tags_en: [], use_cases: ['风格码'], source: baseSrc,
+        preview: 'media/styles/jf-sref-wrongver.jpg', preview_note: '版本未知样图', verified_at: '2026-12-14', favs: 500,
+      },
+      {
+        id: 'jf-sref-verified-ok', title: 'Verified on 8.2', type: 'sref', text: 'portrait', params: '--sref 888',
+        model_version: 'unknown', sref_version: null, prompt_provenance: 'verbatim',
+        tags_zh: [], tags_en: [], use_cases: ['风格码'], source: baseSrc,
+        preview: 'media/styles/jf-sref-verified-ok.jpg', preview_note: '版本未知样图', verified_at: '2026-12-14', favs: 10,
+      },
+      {
+        id: 'jf-sref-10000', title: 'Fresh V82', type: 'sref', text: 'portrait', params: '--sref 10000 --v 8.2',
+        model_version: 'v8', sref_version: '8.2', prompt_provenance: 'verbatim',
+        tags_zh: [], tags_en: [], use_cases: ['风格码'], source: baseSrc,
+        preview: 'media/styles/jf-sref-10000.jpg', preview_note: 'V8.2 样图', verified_at: '2026-12-14', favs: 0,
+      },
+    ]);
+    // data/mine references sv4 card (MUST still be excluded from README wall!), wrong engine_version (excluded), and valid 8.2 verified (included)
+    writeJsonl(join(tmp, 'data/mine/2026-12.jsonl'), [
+      {
+        id: 'mine-sv4', title: 'Mine SV4', type: 'prompt', text: 'portrait', params: '--sref 3888887470',
+        model_version: 'v8', tags_zh: [], tags_en: [], use_cases: [], source: baseSrc,
+        preview: 'media/styles/jf-sref-10000.jpg', verified_at: '2026-12-14',
+        channel: 'mivo', engine_version: '8.2', card_id: 'jf-sref-3888887470',
+      },
+      {
+        id: 'mine-v7', title: 'Mine V7', type: 'prompt', text: 'portrait', params: '--sref 777',
+        model_version: 'v7', tags_zh: [], tags_en: [], use_cases: [], source: baseSrc,
+        preview: 'media/styles/jf-sref-10000.jpg', verified_at: '2026-12-14',
+        channel: 'mivo', engine_version: '7', card_id: 'jf-sref-wrongver',
+      },
+      {
+        id: 'mine-ok', title: 'Mine OK', type: 'prompt', text: 'portrait', params: '--sref 888',
+        model_version: 'v8', tags_zh: [], tags_en: [], use_cases: [], source: baseSrc,
+        preview: 'media/styles/jf-sref-10000.jpg', verified_at: '2026-12-14',
+        channel: 'mivo', engine_version: '8.2', card_id: 'jf-sref-verified-ok',
+      },
+    ]);
+
+    renderGalleryAndReadme({ rootDir: tmp });
+    const readmeText = readFileSync(join(tmp, 'README.md'), 'utf8');
+    const wallStart = readmeText.indexOf('## 2. 风格墙');
+    const wallEnd = readmeText.indexOf('## 3. 视频帧墙');
+    const wallText = readmeText.slice(wallStart, wallEnd);
+
+    assert.equal(wallText.includes('jf-sref-3888887470'), false);
+    assert.equal(wallText.includes('jf-sref-wrongver'), false);
+    assert.ok(wallText.includes('jf-sref-verified-ok'));
+    assert.ok(wallText.includes('jf-sref-10000'));
+    assert.deepEqual(checkReadmeAndMedia(tmp).errors, []);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('P2-3 preflight mivo rejects --video/--video-mode and duplicate version flags (--v 8.2 --v 9)', () => {
+  const ability = JSON.parse(readFileSync(MIVO_ABILITY_FIXTURE_PATH, 'utf8'));
+  const cardsIndex = new Map();
+
+  // 1. CLI --video and --video-mode with --target mivo MUST exit 1 with Mivo video unavailable message
+  for (const flag of ['--video', '--video-mode']) {
+    const cliVid = spawnSync('node', [
+      join(ROOT_DIR, 'scripts/preflight.mjs'),
+      flag,
+      '--target', 'mivo',
+      '--ability', MIVO_ABILITY_FIXTURE_PATH,
+      '--json',
+      'a cat',
+    ], { encoding: 'utf8' });
+    assert.equal(cliVid.status, 1, `${flag} should exit 1`);
+    const parsed = JSON.parse(cliVid.stdout);
+    assert.equal(parsed.ok, false);
+    assert.ok(parsed.errors.some((e) => e.includes('Mivo 的 MJ 视频当前不可用')));
+  }
+
+  // Programmatic video=true and in-prompt video flag (--motion low)
+  const progVid = preflightForMivo('a cat', { ability, cardsIndex, video: true });
+  assert.equal(progVid.ok, false);
+  assert.equal(progVid.exitCode, 1);
+  assert.ok(progVid.errors.some((e) => e.includes('Mivo 的 MJ 视频当前不可用')));
+
+  const promptVid = preflightForMivo('a cat --motion low', { ability, cardsIndex });
+  assert.equal(promptVid.ok, false);
+  assert.ok(promptVid.errors.some((e) => e.includes('Mivo 的 MJ 视频当前不可用')));
+
+  // 2. Duplicate version flags MUST exit 1
+  for (const dupPrompt of ['a cat --v 8.2 --v 9', 'a cat --v 8.2 --version 8.2', 'a cat --v 8.2 --niji 7']) {
+    const res = preflightForMivo(dupPrompt, { ability, cardsIndex });
+    assert.equal(res.ok, false, `${dupPrompt} should fail`);
+    assert.equal(res.exitCode, 1);
+
+    const cliDup = spawnSync('node', [
+      join(ROOT_DIR, 'scripts/preflight.mjs'),
+      '--target', 'mivo',
+      '--ability', MIVO_ABILITY_FIXTURE_PATH,
+      '--json',
+      dupPrompt,
+    ], { encoding: 'utf8' });
+    assert.equal(cliDup.status, 1);
+  }
+});
+
+test('P2-4 query parseTarget splits on last hyphen for mj-web and rejects unknown channels or empty versions', () => {
+  assert.deepEqual(parseTarget('mivo-8.2'), { channel: 'mivo', version: '8.2' });
+  assert.deepEqual(parseTarget('mj-web-9'), { channel: 'mj-web', version: '9' });
+  assert.deepEqual(parseTarget('mj-web-8.2'), { channel: 'mj-web', version: '8.2' });
+
+  for (const bad of ['other-8.2', 'mivo-', 'mj-web-', '-8.2', 'bare']) {
+    assert.throws(() => parseTarget(bad), /非法 --target/);
+    const cliBad = spawnSync('node', [
+      join(ROOT_DIR, 'scripts/query.mjs'),
+      'portrait', '--target', bad,
+    ], { encoding: 'utf8' });
+    assert.equal(cliBad.status, 1, `bad target ${bad} should exit 1`);
+  }
+
+  // Verify mj-web-9 matches data/mine record with channel='mj-web', engine_version='9'
+  const tmp = makeTempDir();
+  try {
+    mkdirSync(join(tmp, 'docs/spec'), { recursive: true });
+    writeFileSync(
+      join(tmp, 'docs/spec/00-overview.md'),
+      readFileSync(join(ROOT_DIR, 'docs/spec/00-overview.md'), 'utf8'),
+      'utf8',
+    );
+    const baseSrc = { repo: 'o/r', path: 'a.json', sha: 'a'.repeat(40), url: 'https://github.com/o/r', license: null };
+    writeJsonl(join(tmp, 'data/cards/demo.jsonl'), [
+      {
+        id: 'c-web-verified', title: 'Portrait Web', type: 'sref', text: 'portrait', params: '--sref 999',
+        model_version: 'v8', sref_version: '8.2', prompt_provenance: 'verbatim',
+        tags_zh: ['人像'], tags_en: ['portrait'], use_cases: ['人像'],
+        source: baseSrc, preview: null, preview_note: null, verified_at: '2026-12-14', favs: 0,
+      },
+    ]);
+    writeJsonl(join(tmp, 'data/mine/2026-12.jsonl'), [
+      {
+        id: 'mine-web-1', title: 'Mine Web', type: 'prompt', text: 'coast', params: '--sref 999 --v 9',
+        model_version: 'v9', tags_zh: [], tags_en: [], use_cases: [],
+        source: baseSrc, preview: null, preview_note: null, verified_at: '2026-12-14',
+        channel: 'mj-web', engine_version: '9', card_id: 'c-web-verified',
+      },
+    ]);
+    const res = queryResources('portrait', { type: 'sref', target: 'mj-web-9', rootDir: tmp });
+    assert.equal(res.results[0].id, 'c-web-verified');
+    assert.equal(res.results[0].compat, '已实测');
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
   }
 });
 

@@ -1636,10 +1636,11 @@ export async function syncUpstreams({
       if (entry) entry.status = 'updated';
     }
 
-    state.updated_at = new Date().toISOString();
-    saveState(state, statePath);
+    // Write preview-queue first, then commit state.json last so an interrupted queue write never advances state SHA
     const mergedQueue = [...queueBySource.values()].flat();
     writePreviewQueue(rootDir, mergedQueue, { updatedAt: new Date().toISOString(), shardLimit });
+    state.updated_at = new Date().toISOString();
+    saveState(state, statePath);
   } else if (!dryRun && errors.length > 0) {
     for (const s of summary) {
       if (s.status === 'staged') s.status = 'aborted_on_batch_error';

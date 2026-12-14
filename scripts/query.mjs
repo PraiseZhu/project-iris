@@ -71,17 +71,21 @@ function buildHaystack(item, isLexicon) {
   ].filter(Boolean).join(' ').toLowerCase();
 }
 
-function parseTarget(target) {
+const VALID_TARGET_CHANNELS = new Set(['mivo', 'mj-web']);
+
+export function parseTarget(target) {
   if (!target) return null;
   const s = String(target).trim();
-  const idx = s.indexOf('-');
+  const idx = s.lastIndexOf('-');
   if (idx <= 0 || idx === s.length - 1) {
-    throw new Error(`非法 --target 参数「${target}」，格式须为 <通道>-<版本>（例如 mivo-8.2）`);
+    throw new Error(`非法 --target 参数「${target}」，格式须为 <通道>-<版本>（通道仅限 mivo / mj-web，如 mivo-8.2、mj-web-9）`);
   }
-  return {
-    channel: s.slice(0, idx),
-    version: s.slice(idx + 1),
-  };
+  const channel = s.slice(0, idx);
+  const version = s.slice(idx + 1).trim();
+  if (!VALID_TARGET_CHANNELS.has(channel) || !version) {
+    throw new Error(`非法 --target 参数「${target}」：通道仅允许 mivo 或 mj-web，且版本不能为空`);
+  }
+  return { channel, version };
 }
 
 export function queryResources(
@@ -112,7 +116,7 @@ export function queryResources(
     const r = rules || extractMjRules(existsSync(specPath) ? specPath : SPEC_OVERVIEW_PATH);
     rejectedSrefVersions = new Set((r.sref_version_rejects?.[parsedTarget.version] || []).map(String));
     for (const item of items) {
-      if (String(item._file || '').replace(/\\/g, '/').includes('/data/mine/')) {
+      if (/(?:^|\/)data\/mine\//.test(String(item._file || '').replace(/\\/g, '/'))) {
         if (
           item.card_id
           && item.channel === parsedTarget.channel
@@ -175,7 +179,7 @@ export function queryResources(
     if (expandedGroups.length > 1 && matchedTerms === expandedGroups.length) score += 8;
     // Bonus for V9, mine, preview availability, and popularity
     if (!isLexicon) {
-      if (String(item._file || '').replace(/\\/g, '/').includes('/data/mine/')) score += 6;
+      if (/(?:^|\/)data\/mine\//.test(String(item._file || '').replace(/\\/g, '/'))) score += 6;
       if (item.model_version === 'v9') score += 4;
       if (item.preview) score += 3;
       if (item.favs > 0) score += Math.min(4, Math.log10(item.favs + 1));
@@ -232,28 +236,33 @@ function parseCli(argv) {
 }
 
 function main() {
-  const opts = parseCli(process.argv.slice(2));
-  const q = opts.query.join(' ');
-  const out = queryResources(q, opts);
-  if (opts.json) {
-    console.log(JSON.stringify(out, null, 2));
-    return;
-  }
-  console.log(`命中 ${out.total_matched} 条，展示前 ${out.results.length} 条（查询="${q}"${opts.type ? ` type=${opts.type}` : ''}${opts.version ? ` version=${opts.version}` : ''}${opts.target ? ` target=${opts.target}` : ''}）：\n`);
-  for (const [idx, r] of out.results.entries()) {
-    if (opts.type === 'lexicon') {
-      console.log(`${idx + 1}. [${r.category || '词条'}] ${r.term_zh || ''} / ${r.term_en || ''} (${r.source?.repo})`);
-      if (r.description) console.log(`   ${r.description.slice(0, 120)}`);
-      continue;
+  try {
+    const opts = parseCli(process.argv.slice(2));
+    const q = opts.query.join(' ');
+    const out = queryResources(q, opts);
+    if (opts.json) {
+      console.log(JSON.stringify(out, null, 2));
+      return;
     }
-    const tags = [...(r.tags_zh || []).slice(0, 4), ...(r.tags_en || []).slice(0, 4)].join(', ');
-    const compatPrefix = r.compat ? `[兼容:${r.compat}] ` : '';
-    console.log(`${compatPrefix}${idx + 1}. [${r.type}|${r.model_version}] ${r.id}${r.preview ? ` 🖼 ${r.preview}` : ''}`);
-    if (r.title_zh || r.title) console.log(`   标题：${r.title_zh || r.title}`);
-    if (r.params) console.log(`   参数：${r.params}`);
-    if (r.text) console.log(`   正文：${r.text.replace(/\s+/g, ' ').slice(0, 140)}`);
-    if (tags) console.log(`   标签：${tags}`);
-    if (r.mj_job_url) console.log(`   作品页：${r.mj_job_url}`);
+    console.log(`命中 ${out.total_matched} 条，展示前 ${out.results.length} 条（查询="${q}"${opts.type ? ` type=${opts.type}` : ''}${opts.version ? ` version=${opts.version}` : ''}${opts.target ? ` target=${opts.target}` : ''}）：\n`);
+    for (const [idx, r] of out.results.entries()) {
+      if (opts.type === 'lexicon') {
+        console.log(`${idx + 1}. [${r.category || '词条'}] ${r.term_zh || ''} / ${r.term_en || ''} (${r.source?.repo})`);
+        if (r.description) console.log(`   ${r.description.slice(0, 120)}`);
+        continue;
+      }
+      const tags = [...(r.tags_zh || []).slice(0, 4), ...(r.tags_en || []).slice(0, 4)].join(', ');
+      const compatPrefix = r.compat ? `[兼容:${r.compat}] ` : '';
+      console.log(`${compatPrefix}${idx + 1}. [${r.type}|${r.model_version}] ${r.id}${r.preview ? ` 🖼 ${r.preview}` : ''}`);
+      if (r.title_zh || r.title) console.log(`   标题：${r.title_zh || r.title}`);
+      if (r.params) console.log(`   参数：${r.params}`);
+      if (r.text) console.log(`   正文：${r.text.replace(/\s+/g, ' ').slice(0, 140)}`);
+      if (tags) console.log(`   标签：${tags}`);
+      if (r.mj_job_url) console.log(`   作品页：${r.mj_job_url}`);
+    }
+  } catch (e) {
+    console.error(`[query] 失败：${e.message}`);
+    process.exit(1);
   }
 }
 

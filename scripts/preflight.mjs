@@ -532,8 +532,21 @@ export function preflightForMivo(
     cardsIndex = null,
     rootDir = ROOT_DIR,
     specPath = SPEC_OVERVIEW_PATH,
+    video = false,
   } = {},
 ) {
+  if (video) {
+    return {
+      ok: false,
+      exitCode: 1,
+      target: 'mivo',
+      version: null,
+      errors: ['Mivo 的 MJ 视频当前不可用，禁止经 Mivo 提交视频任务'],
+      warnings: [],
+      mivo_call: null,
+    };
+  }
+
   const r = rules || extractMjRules(specPath);
   const mivoCfg = r.channels?.mivo || {};
   const expectedCapability = mivoCfg.capability || 'mivo.image.midjourney';
@@ -573,9 +586,38 @@ export function preflightForMivo(
   const paramSegment = firstParamIdx >= 0 ? raw.slice(firstParamIdx).trim() : '';
   const tokens = paramSegment ? tokenizeParams(paramSegment) : [];
 
+  // Reject video flags inside prompt as well when targeting Mivo
+  const videoAutoDetect = new Set(r.video?.auto_detect_params || []);
+  if (tokens.some((t) => t.flag && videoAutoDetect.has(t.flag))) {
+    return {
+      ok: false,
+      exitCode: 1,
+      target: 'mivo',
+      version: null,
+      errors: ['Mivo 的 MJ 视频当前不可用，禁止经 Mivo 提交视频任务'],
+      warnings: [],
+      mivo_call: null,
+    };
+  }
+
   // 1. Resolve target version against ability.models[0].enabledVersions
   const enabledVersions = ability.models[0].enabledVersions.map((v) => String(v).trim()).filter(Boolean);
   const enabledNormMap = new Map(enabledVersions.map((v) => [normalizeEnabledVersion(v), v]));
+
+  const versionTokens = tokens.filter((t) => t.flag && versionFlags.has(t.flag));
+  if (versionTokens.length > 1) {
+    const rawFlags = versionTokens.map((t) => [t.rawFlag, ...t.values].join(' ').trim()).join('、');
+    errors.push(`提示词包含多个版本参数（${rawFlags}），请只保留一个模型版本`);
+    return {
+      ok: false,
+      exitCode: 1,
+      target: 'mivo',
+      version: null,
+      errors,
+      warnings,
+      mivo_call: null,
+    };
+  }
 
   const vTok = tokens.find((t) => t.flag === '--v' || t.flag === '--version');
   const nijiTok = tokens.find((t) => t.flag === '--niji');
@@ -737,14 +779,24 @@ export function preflightForMivo(
         warnings.push(`风格码 ${code} 不在资源库中，效果未验证`);
         continue;
       }
-      const rejectedEntry = entries.find((e) => {
+      const hasExactTarget = entries.some((e) => {
+        const sv = typeof e === 'string' ? e : e?.sref_version;
+        return sv != null && String(sv) === ruleKey;
+      });
+      const allRejected = !hasExactTarget && entries.every((e) => {
         const sv = typeof e === 'string' ? e : e?.sref_version;
         return sv != null && rejectedSrefVersions.has(String(sv));
       });
-      if (rejectedEntry) {
-        const sv = typeof rejectedEntry === 'string' ? rejectedEntry : rejectedEntry.sref_version;
-        const cid = typeof rejectedEntry === 'string' ? `sref-${code}` : (rejectedEntry.card_id || `sref-${code}`);
+      if (allRejected) {
+        const first = entries[0];
+        const sv = typeof first === 'string' ? first : first.sref_version;
+        const cid = typeof first === 'string' ? `sref-${code}` : (first.card_id || `sref-${code}`);
         errors.push(`风格码 ${code}（卡片 ${cid}）为旧版 sv${sv}，Mivo MJ ${ruleKey} 不可复现或直接拒绝，已拦截`);
+      } else if (!hasExactTarget && entries.some((e) => {
+        const sv = typeof e === 'string' ? e : e?.sref_version;
+        return sv != null && rejectedSrefVersions.has(String(sv));
+      })) {
+        warnings.push(`风格码 ${code} 存在旧版记录，但另有未标版本卡片，效果未验证`);
       }
     }
   }
@@ -817,6 +869,20 @@ function main() {
         target,
         version: null,
         errors: [`不支持的 --target 值：${target}（当前仅支持 mivo）`],
+        warnings: [],
+        mivo_call: null,
+      };
+      if (json) console.log(JSON.stringify(errOut, null, 2));
+      else console.error(`[preflight] 未通过：${errOut.errors[0]}`);
+      process.exit(1);
+    }
+
+    if (video) {
+      const errOut = {
+        ok: false,
+        target: 'mivo',
+        version: null,
+        errors: ['Mivo 的 MJ 视频当前不可用，禁止经 Mivo 提交视频任务'],
         warnings: [],
         mivo_call: null,
       };
