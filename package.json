@@ -1,0 +1,22 @@
+{
+  "name": "project-iris",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Midjourney 资源库（Project Iris）：官方用法规范、上游资源卡、风格墙与视频帧墙",
+  "scripts": {
+    "sync": "node scripts/sync-upstream.mjs",
+    "gallery": "node scripts/build-gallery.mjs",
+    "query": "node scripts/query.mjs",
+    "preflight": "node scripts/preflight.mjs",
+    "intake": "node scripts/intake.mjs",
+    "validate:manifest": "node scripts/validate-manifest.mjs",
+    "validate:cards": "node scripts/validate-cards.mjs",
+    "check:no-mj": "node scripts/check-no-mj.mjs",
+    "check:readme": "node scripts/check-readme.mjs",
+    "test": "node scripts/validate-manifest.mjs && node scripts/validate-cards.mjs && node scripts/check-no-mj.mjs && node scripts/check-readme.mjs && node --test tests/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

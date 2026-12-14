@@ -1,0 +1,72 @@
+# Project Iris — Agent 入口指引
+
+本仓库是 Midjourney 私有资源库（`PraiseZhu/project-iris`），面向 Cindy 内所有 agent 提供官方用法规范、机器可读校验规则、风格码与提示词索引、风格墙与视频帧墙。
+
+> **合规红线**：仅自用，按各上游源许可使用，本仓必须保持私有。
+
+## 1. 先读规范再写 Prompt
+
+1. 总览与机器可读规则：`docs/spec/00-overview.md`（含 `mj-rules` JSON 块，`preflight.mjs` 唯一规则来源）。
+2. 按任务选读专题卡：
+   - 图片参数（V9 默认）：`docs/spec/01-image-params.md`
+   - 风格码 / Profile / Moodboard：`docs/spec/02-style-reference.md`
+   - 视频（Video V1 / `--end` 首尾帧）：`docs/spec/03-video.md`
+   - 二次元（Niji 8）：`docs/spec/04-niji.md`
+   - 编辑（V8.2 Edit Model）：`docs/spec/05-editor.md`
+   - V9 已移除参数与常见坑：`docs/spec/06-removed-and-pitfalls.md`
+
+## 2. 怎么查资源
+
+```bash
+# 按中英关键词、类型、版本、是否有样图筛选
+node scripts/query.mjs "赛博朋克 人像" --type sref --limit 10
+node scripts/query.mjs "转场" --type keyframe
+node scripts/query.mjs "写实 光影" --version v9 --has-preview --json
+```
+
+支持参数：
+- `--type <prompt|sref|profile|combo|video_prompt|keyframe|lexicon>`
+- `--version <v9|v8|v7|niji8|video-v1|unknown>`
+- `--tag <标签>`
+- `--has-preview`
+- `--limit <数量>`（默认 10）
+- `--json`（输出机器可读 JSON）
+
+## 3. 怎么校验 Prompt
+
+每次给出或提交 Midjourney 提示词前，必须先跑预检：
+
+```bash
+node scripts/preflight.mjs "a lone samurai in neon rain --sref 123 --ar 16:9 --v 9"
+node scripts/preflight.mjs --video "slow dolly in through misty alley --motion low --bs 2"
+```
+
+- `preflight.mjs` 只读取 `docs/spec/00-overview.md` 中的 `mj-rules` 块，不硬编码规则。
+- 校验未通过（退出码非 0）时，按输出建议修正后再交给用户或代点。
+
+## 4. 怎么写实测记录（Inbox）
+
+当用户明确要求出图/出视频并完成实测后，把结果登记到本机 `inbox/`（该目录在 `.gitignore` 中，由 M4 PRO 维护伙伴每日 06:00 经 SSH 自动收走并整理入 `data/mine/`）：
+
+```bash
+node scripts/intake.mjs \
+  --prompt "cinematic cyberpunk portrait --sref 123 --ar 2:3 --v 9" \
+  --params "--sref 123 --ar 2:3 --v 9" \
+  --image "/path/to/selected-output.jpg" \
+  --rating 5 \
+  --note "光影干净，人物轮廓稳" \
+  --tags "赛博朋克,人像"
+```
+
+可选：`--mj-job-url "https://www.midjourney.com/jobs/<uuid>"`（仅作文本链接，绝不抓取）、`--model v9`、`--type prompt`。
+
+## 5. 禁止事项（硬红线）
+
+1. **禁止自动化访问 MJ 站点**：任何脚本、定时任务、维护伙伴都禁止请求 `midjourney.com`、`www.midjourney.com`、`cdn.midjourney.com`、`*.midjourney.com`、`*.mj.run` 及 Discord MJ 频道；不得抓取或下载 MJ 样图。
+   - 唯一例外：`docs.midjourney.com` 公开 Help Center API，每天最多拉 1 次纯文字快照。
+   - `mj_job_url` 只作文本链接供人点开，任何脚本不得请求。
+2. **人工开口才代点**：Mivo 插件没有 MJ 能力。只有用户**当次明确开口**要求生成时，才用 `ego-browser` 操作用户已登录的 `midjourney.com`；用户要几张点几次，不批量、不循环、不重试刷图。定时任务与维护伙伴永远不代点。
+3. **视频双路线**：
+   - 路线 A：Midjourney Video V1（图生视频，`--motion`/`--raw`/`--loop`/`--end`/`--bs`/`--video`）。
+   - 路线 B：Midjourney 出高质感首帧 + Mivo 插件（Seedance 等视频模型）生成视频。
+4. **不要绕过校验**：提交前必须跑 `npm test`，确保 `validate-manifest`、`validate-cards`、`check-no-mj`、`check-readme` 与全部单元测试全绿。

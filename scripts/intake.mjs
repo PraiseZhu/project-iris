@@ -1,0 +1,106 @@
+#!/usr/bin/env node
+import { randomBytes } from 'node:crypto';
+import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { hostname } from 'node:os';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  CARD_TYPES, ROOT_DIR, detectModelVersion, extractParamsFromPrompt, todayShanghai,
+} from './lib/common.mjs';
+
+function sanitizeSlug(s) {
+  return String(s || 'host').toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 24) || 'host';
+}
+
+export function createInboxEntry(
+  {
+    prompt,
+    params = '',
+    imagePath = null,
+    note = '',
+    rating = null,
+    tags = [],
+    type = 'prompt',
+    model = null,
+    mjJobUrl = null,
+    device = null,
+  },
+  { rootDir = ROOT_DIR } = {},
+) {
+  if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
+    throw new Error('缺少 --prompt');
+  }
+  const resolvedType = CARD_TYPES.includes(type) ? type : 'prompt';
+  const date = todayShanghai();
+  const host = sanitizeSlug(device || hostname().split('.')[0]);
+  const shortId = randomBytes(4).toString('hex');
+  const folderName = `${date}-${host}-${shortId}`;
+  const entryDir = join(rootDir, 'inbox', folderName);
+  mkdirSync(entryDir, { recursive: true });
+
+  let savedImage = null;
+  if (imagePath) {
+    if (!existsSync(imagePath)) {
+      throw new Error(`找不到本地图片文件：${imagePath}`);
+    }
+    const ext = extname(imagePath) || '.jpg';
+    const destName = `output${ext.toLowerCase()}`;
+    copyFileSync(imagePath, join(entryDir, destName));
+    savedImage = destName;
+  }
+
+  const parsed = extractParamsFromPrompt(prompt);
+  const finalParams = params || parsed.params;
+  const entry = {
+    schema_version: 1,
+    id: `mine-${folderName}`,
+    created_at: new Date().toISOString(),
+    verified_at: date,
+    device: host,
+    type: resolvedType,
+    model_version: model || detectModelVersion(prompt, 'v9'),
+    text: parsed.body || prompt.trim(),
+    params: finalParams,
+    raw_prompt: prompt.trim(),
+    image: savedImage,
+    rating: rating !== null ? Number(rating) : null,
+    note: String(note || ''),
+    tags_zh: tags.filter((t) => /[\u4e00-\u9fff]/.test(t)),
+    tags_en: tags.filter((t) => !/[\u4e00-\u9fff]/.test(t)),
+    mj_job_url: mjJobUrl || null,
+  };
+
+  const entryPath = join(entryDir, 'entry.json');
+  writeFileSync(entryPath, `${JSON.stringify(entry, null, 2)}\n`, 'utf8');
+  return { folderName, entryDir, entryPath, entry };
+}
+
+function parseCli(argv) {
+  const opts = { tags: [] };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--prompt' && argv[i + 1]) opts.prompt = argv[++i];
+    else if (a === '--params' && argv[i + 1]) opts.params = argv[++i];
+    else if (a === '--image' && argv[i + 1]) opts.imagePath = argv[++i];
+    else if (a === '--note' && argv[i + 1]) opts.note = argv[++i];
+    else if (a === '--rating' && argv[i + 1]) opts.rating = Number(argv[++i]);
+    else if (a === '--tags' && argv[i + 1]) {
+      opts.tags.push(...argv[++i].split(/[,，]/).map((x) => x.trim()).filter(Boolean));
+    } else if (a === '--type' && argv[i + 1]) opts.type = argv[++i];
+    else if (a === '--model' && argv[i + 1]) opts.model = argv[++i];
+    else if (a === '--mj-job-url' && argv[i + 1]) opts.mjJobUrl = argv[++i];
+    else if (a === '--device' && argv[i + 1]) opts.device = argv[++i];
+  }
+  return opts;
+}
+
+function main() {
+  const opts = parseCli(process.argv.slice(2));
+  const res = createInboxEntry(opts);
+  console.log(`[intake] 已写入本机 inbox：${res.entryDir}`);
+  console.log(JSON.stringify(res.entry, null, 2));
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main();
+}

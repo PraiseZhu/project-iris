@@ -1,0 +1,112 @@
+#!/usr/bin/env node
+import { existsSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  MEDIA_MAX_FILE_BYTES, MEDIA_MAX_TOTAL_BYTES, ROOT_DIR, walkFiles,
+} from './lib/common.mjs';
+
+export const REQUIRED_README_SECTIONS = Object.freeze([
+  '我的实测',
+  '风格墙',
+  '视频帧墙',
+  '按需求找',
+  '给 AI 的入口',
+  '最近更新',
+]);
+
+function extractImageRefs(markdown) {
+  const refs = [];
+  for (const m of markdown.matchAll(/!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g)) {
+    refs.push(m[1]);
+  }
+  for (const m of markdown.matchAll(/<img\b[^>]*\bsrc=["']([^"']+)["']/gi)) {
+    refs.push(m[1]);
+  }
+  return refs;
+}
+
+export function checkReadmeAndMedia(rootDir = ROOT_DIR) {
+  const errors = [];
+  const readmePath = join(rootDir, 'README.md');
+  if (!existsSync(readmePath)) {
+    return { errors: ['缺少 README.md'], mediaCount: 0, mediaTotalBytes: 0 };
+  }
+  const readme = readFileSync(readmePath, 'utf8');
+
+  if (!readme.includes('仅自用，按各源许可')) {
+    errors.push('README.md 顶部缺少「仅自用，按各源许可」声明');
+  }
+
+  for (const sec of REQUIRED_README_SECTIONS) {
+    const headingRe = new RegExp(`^#{1,3}\\s+.*${sec}`, 'm');
+    if (!headingRe.test(readme)) {
+      errors.push(`README.md 缺少必需章节：「${sec}」`);
+    }
+  }
+
+  // Verify every image link in README.md and docs/gallery/*.md resolves inside the repo
+  const mdFiles = [readmePath];
+  const galleryDir = join(rootDir, 'docs/gallery');
+  if (existsSync(galleryDir)) {
+    for (const f of walkFiles(galleryDir)) {
+      if (f.endsWith('.md')) mdFiles.push(f);
+    }
+  }
+
+  for (const mdFile of mdFiles) {
+    const relMd = relative(rootDir, mdFile).replace(/\\/g, '/');
+    const text = readFileSync(mdFile, 'utf8');
+    for (const ref of extractImageRefs(text)) {
+      if (/^https?:\/\//i.test(ref)) {
+        errors.push(`${relMd}: 图片不得使用外链 (${ref})`);
+        continue;
+      }
+      const cleanRef = ref.split('#')[0].split('?')[0];
+      const absTarget = resolve(dirname(mdFile), decodeURIComponent(cleanRef));
+      if (!absTarget.startsWith(resolve(rootDir))) {
+        errors.push(`${relMd}: 图片路径越出仓库 (${ref})`);
+      } else if (!existsSync(absTarget)) {
+        errors.push(`${relMd}: 图片文件不存在 (${ref})`);
+      }
+    }
+  }
+
+  // Verify media/ size limits
+  const mediaDir = join(rootDir, 'media');
+  let mediaCount = 0;
+  let mediaTotalBytes = 0;
+  for (const file of walkFiles(mediaDir)) {
+    const rel = relative(rootDir, file).replace(/\\/g, '/');
+    if (rel.endsWith('media/manifest.json') || rel.endsWith('.gitkeep')) continue;
+    const size = statSync(file).size;
+    mediaCount += 1;
+    mediaTotalBytes += size;
+    if (size > MEDIA_MAX_FILE_BYTES) {
+      errors.push(`媒体文件超过单张上限 150 KB：${rel} (${Math.round(size / 1024)} KB)`);
+    }
+  }
+  if (mediaTotalBytes > MEDIA_MAX_TOTAL_BYTES) {
+    errors.push(
+      `media/ 总大小超上限 250 MB：当前 ${(mediaTotalBytes / (1024 * 1024)).toFixed(2)} MB`,
+    );
+  }
+
+  return { errors, mediaCount, mediaTotalBytes };
+}
+
+function main() {
+  const rootDir = process.argv[2] || ROOT_DIR;
+  const { errors, mediaCount, mediaTotalBytes } = checkReadmeAndMedia(rootDir);
+  if (errors.length > 0) {
+    console.error(`[check-readme] 失败（${errors.length} 处错误）：`);
+    for (const err of errors.slice(0, 30)) console.error(`  - ${err}`);
+    process.exit(1);
+  }
+  const mb = (mediaTotalBytes / (1024 * 1024)).toFixed(2);
+  console.log(`[check-readme] 通过：README 6 节齐全、图片链接全部有效，media/ 共 ${mediaCount} 张（${mb} MB）`);
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main();
+}

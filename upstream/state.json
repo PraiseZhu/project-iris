@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "sources": {
+    "nereo-v9-prompts": {
+      "repo": "nereo-io/awesome-midjourney-v9-prompts",
+      "sync": "daily",
+      "sha": "00faa3419b2043c95367beabbea5a39e815c45c0",
+      "cards": 38,
+      "lexicon": 0,
+      "media_candidates": 38,
+      "synced_at": "2026-12-14T00:59:09.190Z"
+    },
+    "jessemetcalfe-realism": {
+      "repo": "jessemetcalfe/midjourney-realism",
+      "sync": "daily",
+      "sha": "dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0",
+      "cards": 32,
+      "lexicon": 0,
+      "media_candidates": 17,
+      "synced_at": "2026-12-14T00:59:14.506Z"
+    },
+    "mia-style-atlas": {
+      "repo": "mia981028/style-atlas",
+      "sync": "daily",
+      "sha": "5e498fb97b101ec620786df61eef3c2594a6d376",
+      "cards": 15,
+      "lexicon": 0,
+      "media_candidates": 15,
+      "synced_at": "2026-12-14T00:59:16.906Z"
+    },
+    "sue-mj-sref": {
+      "repo": "sue1231511/skills-repository",
+      "sync": "daily",
+      "sha": "bded22668f0869819943d8c2ecd9cde1e9aa0700",
+      "cards": 89,
+      "lexicon": 0,
+      "media_candidates": 0,
+      "synced_at": "2026-12-14T00:59:26.730Z"
+    },
+    "seosoyoung-blog": {
+      "repo": "eiaserinnys/seosoyoung-blog",
+      "sync": "daily",
+      "sha": "613f943951d2751d8ac797c5ad1b3fb2fd1e3724",
+      "cards": 105,
+      "lexicon": 0,
+      "media_candidates": 103,
+      "synced_at": "2026-12-14T00:59:30.546Z"
+    },
+    "daiyixiang-video": {
+      "repo": "daiyixiang666/awesome-ai-video-prompts",
+      "sync": "daily",
+      "sha": "3ebd79e66462909d4d084ab168fa3a94880341d5",
+      "cards": 153,
+      "lexicon": 0,
+      "media_candidates": 25,
+      "synced_at": "2026-12-14T01:01:16.067Z"
+    },
+    "rockbenben-lexicon": {
+      "repo": "rockbenben/img-prompt",
+      "sync": "daily",
+      "sha": "35f4f640959d44b2369c0906157f2432f11acbc8",
+      "cards": 0,
+      "lexicon": 5040,
+      "media_candidates": 0,
+      "synced_at": "2026-12-14T00:59:38.300Z"
+    },
+    "vigozhao-cookbook": {
+      "repo": "VigoZhao/AI-Visual-Prompt-Cookbook",
+      "sync": "daily",
+      "sha": "b842db3a8fd7408a45946609c96482f33086d9cf",
+      "cards": 0,
+      "lexicon": 351,
+      "media_candidates": 0,
+      "synced_at": "2026-12-14T00:59:40.640Z"
+    },
+    "haaaappyday-spec": {
+      "repo": "HaaaappyDay/midjourney-prompt-engineering",
+      "sync": "daily",
+      "sha": "404d966dc59659aca6b9639fc8c084d961545a3c",
+      "cards": 12,
+      "lexicon": 0,
+      "media_candidates": 0,
+      "synced_at": "2026-12-14T00:59:54.138Z"
+    },
+    "farawayai-craft": {
+      "repo": "FarAwayAI-lab/media-prompt-craft",
+      "sync": "daily",
+      "sha": "31ef8dab62f26c1577681f2933293b13d9c33217",
+      "cards": 12,
+      "lexicon": 0,
+      "media_candidates": 0,
+      "synced_at": "2026-12-14T01:00:08.756Z"
+    },
+    "jokerfree-sref": {
+      "repo": "jokerfree/Midjourney-SREF",
+      "sync": "once",
+      "sha": "20a27ea7ce9fd7a49d8b94fb441b3ae5f090cc57",
+      "cards": 4898,
+      "lexicon": 0,
+      "media_candidates": 1490,
+      "synced_at": "2026-12-14T01:00:16.655Z"
+    },
+    "bloginya-sref": {
+      "repo": "Bloginya/mj-sref-library",
+      "sync": "once",
+      "sha": "1deca0056209c06169d5d1c927fa320c64c5efa6",
+      "cards": 1871,
+      "lexicon": 0,
+      "media_candidates": 0,
+      "synced_at": "2026-12-14T01:01:18.164Z"
+    },
+    "rare-style-explorer": {
+      "repo": "LINYIQ66/rare-style-explorer",
+      "sync": "once",
+      "sha": "8d2460808749572d6a3869dbc255c90c7b278104",
+      "cards": 24,
+      "lexicon": 620,
+      "media_candidates": 0,
+      "synced_at": "2026-12-14T01:00:20.839Z"
+    },
+    "observerfriendly-keywords": {
+      "repo": "observerfriendly/mj-reference",
+      "sync": "once",
+      "sha": "f40243f06a388de206a12857561e137e60200c41",
+      "cards": 0,
+      "lexicon": 4951,
+      "media_candidates": 0,
+      "synced_at": "2026-12-14T01:00:23.706Z"
+    },
+    "calesthio-video": {
+      "repo": "calesthio/generative-media-skills",
+      "sync": "once",
+      "sha": "8c85352d5d75d4dcbe58480bd138e37b9742bab1",
+      "cards": 4,
+      "lexicon": 0,
+      "media_candidates": 0,
+      "synced_at": "2026-12-14T01:00:25.971Z"
+    },
+    "jawhnycooke-anime": {
+      "repo": "jawhnycooke/claude-code-anime-mj",
+      "sync": "once",
+      "sha": "981c6a207e6be7071058625a5d18d4c8e81e8358",
+      "cards": 40,
+      "lexicon": 0,
+      "media_candidates": 0,
+      "synced_at": "2026-12-14T01:00:28.073Z"
+    },
+    "split-second-video": {
+      "repo": "savanasunilkumar/split_second",
+      "sync": "once",
+      "sha": "548436754e5a62d43daa5fd6e3eb70cb42bc7d57",
+      "cards": 4,
+      "lexicon": 0,
+      "media_candidates": 4,
+      "synced_at": "2026-12-14T01:00:28.955Z"
+    },
+    "shanyu-keyframe": {
+      "repo": "shanyu13568021-eng/shanyu-ai-prompts",
+      "sync": "once",
+      "sha": "ea45215810e836602d57f21e60d6fef6a31e6f77",
+      "cards": 25,
+      "lexicon": 0,
+      "media_candidates": 0,
+      "synced_at": "2026-12-14T01:00:30.172Z"
+    },
+    "superduperai-video": {
+      "repo": "fortunto2/superduperai-landing",
+      "sync": "once",
+      "sha": "79d57c42ace600e074897a8a0de1dc46b7dae3b0",
+      "cards": 38,
+      "lexicon": 0,
+      "media_candidates": 0,
+      "synced_at": "2026-12-14T01:00:31.219Z"
+    }
+  },
+  "updated_at": "2026-12-14T01:01:18.164Z"
+}

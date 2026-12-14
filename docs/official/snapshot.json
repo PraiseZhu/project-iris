@@ -1,0 +1,864 @@
+{
+  "source": "https://docs.midjourney.com/hc/api/v2/en-us/articles.json",
+  "fetched_at": "2026-12-14T00:48:18.297Z",
+  "article_count": 107,
+  "overall_sha256": "17b3c267f7363b59e1ded7a5acc9b879f66024cbe80aad3ba38a165ac9ec76c0",
+  "articles": [
+    {
+      "id": 25384024738573,
+      "title": "Canceling Your Subscription",
+      "updated_at": "2026-03-25T21:05:27Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/25384024738573-Canceling-Your-Subscription",
+      "file": "articles/25384024738573-canceling-your-subscription.md",
+      "sha256": "c93c52273d3a564b79c9d37d40aecdcf7958da042dc4c06b56716a99402de9b8"
+    },
+    {
+      "id": 25385791792781,
+      "title": "Editing Your Payment Information",
+      "updated_at": "2026-03-25T21:01:43Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/25385791792781-Editing-Your-Payment-Information",
+      "file": "articles/25385791792781-editing-your-payment-information.md",
+      "sha256": "28ea39a9006037735748e3630f13910d3930a6235024d2c9cddb2ec4e2f31540"
+    },
+    {
+      "id": 25386088618253,
+      "title": "Requesting a Refund",
+      "updated_at": "2026-09-17T15:53:41Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/25386088618253-Requesting-a-Refund",
+      "file": "articles/25386088618253-requesting-a-refund.md",
+      "sha256": "e83d21032fe647c6809d05736991b818acc3d7dd69de13bf3b7588bbc694055d"
+    },
+    {
+      "id": 27868801261325,
+      "title": "Tax / VAT Charges",
+      "updated_at": "2026-04-09T18:40:48Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27868801261325-Tax-VAT-Charges",
+      "file": "articles/27868801261325-tax-vat-charges.md",
+      "sha256": "e54c19e59c4add58efdb8b9ab39964595850a397a5be09f5270c0a7c712a7818"
+    },
+    {
+      "id": 27868801964045,
+      "title": "Unsuccessful Payments",
+      "updated_at": "2026-01-05T21:57:24Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27868801964045-Unsuccessful-Payments",
+      "file": "articles/27868801964045-unsuccessful-payments.md",
+      "sha256": "1de15c201a1fafac54f8b8e3b75d809e64dad1fd2379bf3140a2d37f91c8944a"
+    },
+    {
+      "id": 27868802467853,
+      "title": "Fixing a Paused Plan",
+      "updated_at": "2026-03-25T21:02:38Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27868802467853-Fixing-a-Paused-Plan",
+      "file": "articles/27868802467853-fixing-a-paused-plan.md",
+      "sha256": "a1e9034deb50b3031bf60c559ce9d26f858aa61768a82099d4ff00acfd6d7e74"
+    },
+    {
+      "id": 27868804543885,
+      "title": "Reporting an Unauthorized Charge",
+      "updated_at": "2026-03-25T21:04:17Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27868804543885-Reporting-an-Unauthorized-Charge",
+      "file": "articles/27868804543885-reporting-an-unauthorized-charge.md",
+      "sha256": "f7abf1a59e80e7d3310e9acdfb0e459cfcefd8620ee1273732e9d315f5ca8910"
+    },
+    {
+      "id": 27868806085517,
+      "title": "Reporting a Duplicate Charge",
+      "updated_at": "2026-03-25T21:03:14Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27868806085517-Reporting-a-Duplicate-Charge",
+      "file": "articles/27868806085517-reporting-a-duplicate-charge.md",
+      "sha256": "76048819256788480dd1190276956911150a435f03845bc1a9e0d3c36e5a8062"
+    },
+    {
+      "id": 27868825749517,
+      "title": "Changing Your Invoice Information",
+      "updated_at": "2026-08-04T16:58:15Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27868825749517-Changing-Your-Invoice-Information",
+      "file": "articles/27868825749517-changing-your-invoice-information.md",
+      "sha256": "333d1ceb7d91bfbb5e4a4f91ac6185c09c676cd9dd7dd2ff7dec021d7bd188d6"
+    },
+    {
+      "id": 27868831424525,
+      "title": "Payment Currency",
+      "updated_at": "2026-03-25T21:02:49Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27868831424525-Payment-Currency",
+      "file": "articles/27868831424525-payment-currency.md",
+      "sha256": "9eed6f21524a88609872685858e2f35d148e188912424ca01a65d323acf05c8d"
+    },
+    {
+      "id": 27868831972365,
+      "title": "Accepted Payment Methods",
+      "updated_at": "2026-01-05T21:57:24Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27868831972365-Accepted-Payment-Methods",
+      "file": "articles/27868831972365-accepted-payment-methods.md",
+      "sha256": "f4cbc79b0acfe25aa50e55a6b3ac7a26af6d1d83a222ea76f1b5bfdf9c2e1c72"
+    },
+    {
+      "id": 27868838932621,
+      "title": "Setting Your Organization's Tax Status (VAT & Tax Exemptions)",
+      "updated_at": "2026-03-25T21:05:54Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27868838932621-Setting-Your-Organization-s-Tax-Status-VAT-Tax-Exemptions",
+      "file": "articles/27868838932621-setting-your-organization-s-tax-status-vat-tax-exemptions.md",
+      "sha256": "295188d18257bbcee1220e4f7a4a9ec5ba05d28640ca3b98ed5ad9eac2d7d4c9"
+    },
+    {
+      "id": 27868854770573,
+      "title": "Changing Your Billing Email",
+      "updated_at": "2026-11-05T20:30:37Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27868854770573-Changing-Your-Billing-Email",
+      "file": "articles/27868854770573-changing-your-billing-email.md",
+      "sha256": "cccf0a50fdaee8bc477c8240555e881ac3ba864f7c33f1cb3f5deb88b3c2599e"
+    },
+    {
+      "id": 27868885185293,
+      "title": "Viewing Your Payment History",
+      "updated_at": "2026-03-25T21:02:07Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27868885185293-Viewing-Your-Payment-History",
+      "file": "articles/27868885185293-viewing-your-payment-history.md",
+      "sha256": "e7a4a713348be57692cc88cb2f3b15897fb1cef20681045a0c16baf5650c0ff2"
+    },
+    {
+      "id": 27868888211213,
+      "title": "Turning Off Automatic Renewals",
+      "updated_at": "2026-11-05T20:30:37Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27868888211213-Turning-Off-Automatic-Renewals",
+      "file": "articles/27868888211213-turning-off-automatic-renewals.md",
+      "sha256": "d6056882809fd733802be31057b4203c070748972b2fcf01cd2fa8ed72b29c5b"
+    },
+    {
+      "id": 27870371412749,
+      "title": "Discord Nitro Subscription",
+      "updated_at": "2025-12-10T16:00:47Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27870371412749-Discord-Nitro-Subscription",
+      "file": "articles/27870371412749-discord-nitro-subscription.md",
+      "sha256": "ebeb234e5c9aed20b9679748bfdf808eb2fa6933810d23d0021f068d9d06af4c"
+    },
+    {
+      "id": 27870375276557,
+      "title": "Using Images & Videos Commercially",
+      "updated_at": "2026-03-25T20:58:06Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27870375276557-Using-Images-Videos-Commercially",
+      "file": "articles/27870375276557-using-images-videos-commercially.md",
+      "sha256": "70ed1fa57bc09cca41412216be8ffda965ae12ff6b13378522223f77153a4930"
+    },
+    {
+      "id": 27870397554701,
+      "title": "Deleting Your Data",
+      "updated_at": "2026-11-05T20:30:37Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27870397554701-Deleting-Your-Data",
+      "file": "articles/27870397554701-deleting-your-data.md",
+      "sha256": "ab16863ef60ca703f976cc506552bc4e917113eb38e1dd6129247f9e7e18c259"
+    },
+    {
+      "id": 27870399340173,
+      "title": "Free Trials",
+      "updated_at": "2025-12-10T16:42:28Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27870399340173-Free-Trials",
+      "file": "articles/27870399340173-free-trials.md",
+      "sha256": "3601804e96d487f84dfaefa22120b5d1f61afd66d68755a73d4e99860e136335"
+    },
+    {
+      "id": 27870410169997,
+      "title": "Managing Your Midjourney Magazine Subscription",
+      "updated_at": "2026-03-25T21:06:29Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27870410169997-Managing-Your-Midjourney-Magazine-Subscription",
+      "file": "articles/27870410169997-managing-your-midjourney-magazine-subscription.md",
+      "sha256": "7e6f19dfb4aab91dfe9ac393c586692f442ef161069bc1edcb1fbba1f8d4f237"
+    },
+    {
+      "id": 27870428114317,
+      "title": "Upgrading or Downgrading Your Plan",
+      "updated_at": "2026-11-05T20:30:37Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27870428114317-Upgrading-or-Downgrading-Your-Plan",
+      "file": "articles/27870428114317-upgrading-or-downgrading-your-plan.md",
+      "sha256": "002fa530780d827a0096296dd7c23c26cb8884d1267544f349f71b81bce73071"
+    },
+    {
+      "id": 27870433501837,
+      "title": "Finding Your Renewal Time",
+      "updated_at": "2026-11-05T20:30:37Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27870433501837-Finding-Your-Renewal-Time",
+      "file": "articles/27870433501837-finding-your-renewal-time.md",
+      "sha256": "2393cb6e5121ae8611ad2e870c4edfc955efa563fe027e0e0df5d3ef31f73913"
+    },
+    {
+      "id": 27870484040333,
+      "title": "Comparing Midjourney Plans",
+      "updated_at": "2026-11-03T23:28:36Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27870484040333-Comparing-Midjourney-Plans",
+      "file": "articles/27870484040333-comparing-midjourney-plans.md",
+      "sha256": "82c41df690fdf748fcef3f7304b903e5cc3ecae7742cbbf0229cd5d335b508ea"
+    },
+    {
+      "id": 27870521824653,
+      "title": "Subscription Fast Time Expiration",
+      "updated_at": "2025-12-10T16:00:25Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27870521824653-Subscription-Fast-Time-Expiration",
+      "file": "articles/27870521824653-subscription-fast-time-expiration.md",
+      "sha256": "1b024191b46ba476db7025bd2f2a6f1f481da69df758d7670b882ea33d91e345"
+    },
+    {
+      "id": 27870607078285,
+      "title": "Group Plans & Corporate Billing",
+      "updated_at": "2026-09-01T18:51:40Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/27870607078285-Group-Plans-Corporate-Billing",
+      "file": "articles/27870607078285-group-plans-corporate-billing.md",
+      "sha256": "90a7fc5e47421cc2bcc417471faa5f7643d0fa36fd1d1224ddb715a69cd70f36"
+    },
+    {
+      "id": 28012925933837,
+      "title": "Midjourney Store Orders FAQ",
+      "updated_at": "2026-03-25T21:06:41Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/28012925933837-Midjourney-Store-Orders-FAQ",
+      "file": "articles/28012925933837-midjourney-store-orders-faq.md",
+      "sha256": "6d6e2fc74104f7ad3cbdc74fafa955bfc92dd9a202ba3804e458871bc3c27d8c"
+    },
+    {
+      "id": 28012940139021,
+      "title": "Midjourney Magazine Subscription FAQ",
+      "updated_at": "2026-11-17T20:27:36Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/28012940139021-Midjourney-Magazine-Subscription-FAQ",
+      "file": "articles/28012940139021-midjourney-magazine-subscription-faq.md",
+      "sha256": "a21d8f72b73aef5b19375f3fa05e98262bd75dd74c40df79655148ca70959ed0"
+    },
+    {
+      "id": 28014179406861,
+      "title": "Managing Your Subscription",
+      "updated_at": "2026-11-05T20:30:37Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/28014179406861-Managing-Your-Subscription",
+      "file": "articles/28014179406861-managing-your-subscription.md",
+      "sha256": "bae5316c19d54a0a22da352ea06fa2072801f83e3710633fc4540d08a033ece6"
+    },
+    {
+      "id": 28014645615373,
+      "title": "Keeping Your Creations Private",
+      "updated_at": "2026-02-26T22:25:33Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/28014645615373-Keeping-Your-Creations-Private",
+      "file": "articles/28014645615373-keeping-your-creations-private.md",
+      "sha256": "637132400791ae09b6ba0925809e6d406c078b3d0771883a46df0e5fb424b5e7"
+    },
+    {
+      "id": 28014817524109,
+      "title": "Earning Free Fast Time",
+      "updated_at": "2026-02-26T16:09:25Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/28014817524109-Earning-Free-Fast-Time",
+      "file": "articles/28014817524109-earning-free-fast-time.md",
+      "sha256": "7119dd52e4d2792efc22c9fa440713a954caa4549c3feb2a7ab1b77752638164"
+    },
+    {
+      "id": 31541509949069,
+      "title": "Using Midjourney in Discord",
+      "updated_at": "2026-11-05T20:30:37Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/31541509949069-Using-Midjourney-in-Discord",
+      "file": "articles/31541509949069-using-midjourney-in-discord.md",
+      "sha256": "3469990c060f6ab2d5803fad4dd15bea19be3abf69be6f863d37d9f25633044a"
+    },
+    {
+      "id": 31541557571981,
+      "title": "Transferring Your Subscription",
+      "updated_at": "2026-11-05T20:30:37Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/31541557571981-Transferring-Your-Subscription",
+      "file": "articles/31541557571981-transferring-your-subscription.md",
+      "sha256": "517a968dbddfa875944a3e7912eefead4813563ba4dec0f76114bd6f069bfaa2"
+    },
+    {
+      "id": 31894244298125,
+      "title": "Aspect Ratio",
+      "updated_at": "2026-12-11T18:21:00Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/31894244298125-Aspect-Ratio",
+      "file": "articles/31894244298125-aspect-ratio.md",
+      "sha256": "828b8e1198cec9a994c62f39ec18946f59abd2e3ece6049a67c14017e960caa0"
+    },
+    {
+      "id": 31974654274573,
+      "title": "How to Subscribe",
+      "updated_at": "2026-07-09T16:45:01Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/31974654274573-How-to-Subscribe",
+      "file": "articles/31974654274573-how-to-subscribe.md",
+      "sha256": "72236355fee4ce7bcac29c05f8f1344865dbb1d2a12296426ddfb377fbf3217b"
+    },
+    {
+      "id": 32013696484109,
+      "title": "Community Guidelines",
+      "updated_at": "2026-11-05T19:33:17Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32013696484109-Community-Guidelines",
+      "file": "articles/32013696484109-community-guidelines.md",
+      "sha256": "a341324900c486dcbf80ebca4aca18e47b5189d67b9ca2ba96c81d91490f152a"
+    },
+    {
+      "id": 32016412137741,
+      "title": "GPU Speed (Fast, Relax, Turbo)",
+      "updated_at": "2026-12-10T23:14:27Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32016412137741-GPU-Speed-Fast-Relax-Turbo",
+      "file": "articles/32016412137741-gpu-speed-fast-relax-turbo.md",
+      "sha256": "db7c4f1f0633c1dfb92e3d2082110e115d5a412c0b6008b5a6a6ad4f108eddf9"
+    },
+    {
+      "id": 32019750070669,
+      "title": "Stealth Mode",
+      "updated_at": "2026-03-25T20:58:19Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32019750070669-Stealth-Mode",
+      "file": "articles/32019750070669-stealth-mode.md",
+      "sha256": "ec097b4f46acb5256363635bc72f414c07265438f03eddec52bac667f6749907"
+    },
+    {
+      "id": 32023408776205,
+      "title": "Prompt Basics",
+      "updated_at": "2026-12-11T18:28:30Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32023408776205-Prompt-Basics",
+      "file": "articles/32023408776205-prompt-basics.md",
+      "sha256": "efdfc2f6cc21e63b71b821533f5529cee51954b93451e4905d2fed8a8f80bc14"
+    },
+    {
+      "id": 32040250122381,
+      "title": "Inspiration Images",
+      "updated_at": "2026-12-10T21:30:04Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32040250122381-Inspiration-Images",
+      "file": "articles/32040250122381-inspiration-images.md",
+      "sha256": "623c3899c95fe75780e56f1d03b3fcd509560e6cb42768b6e2fbd05ac79d9de8"
+    },
+    {
+      "id": 32083055291277,
+      "title": "Terms of Service",
+      "updated_at": "2026-11-05T19:33:17Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32083055291277-Terms-of-Service",
+      "file": "articles/32083055291277-terms-of-service.md",
+      "sha256": "c7fdd3ef3df2631ac0e741a89205555156e6304eab8a41c5ad8dc1cb5f0205d1"
+    },
+    {
+      "id": 32083472637453,
+      "title": "Privacy Policy",
+      "updated_at": "2026-11-05T19:33:17Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32083472637453-Privacy-Policy",
+      "file": "articles/32083472637453-privacy-policy.md",
+      "sha256": "e6144fb1c3e76e74246194e0713d1083be6e641c295b590089669890fca6657b"
+    },
+    {
+      "id": 32084281102349,
+      "title": "Midjourney Trademark Policy",
+      "updated_at": "2026-11-05T19:33:17Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32084281102349-Midjourney-Trademark-Policy",
+      "file": "articles/32084281102349-midjourney-trademark-policy.md",
+      "sha256": "37423010febbf61c1aa58764ffc3e21a848420869d5335001414156f8e3732e6"
+    },
+    {
+      "id": 32084462534541,
+      "title": "Data Deletion and Privacy FAQ",
+      "updated_at": "2026-11-05T19:33:17Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32084462534541-Data-Deletion-and-Privacy-FAQ",
+      "file": "articles/32084462534541-data-deletion-and-privacy-faq.md",
+      "sha256": "317ffc365cc86af3748d32aee083632aadf7d9ec05eb80aad71bb46b22c53ba5"
+    },
+    {
+      "id": 32084601469581,
+      "title": "Purchase Order Terms and Conditions",
+      "updated_at": "2026-11-05T19:33:17Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32084601469581-Purchase-Order-Terms-and-Conditions",
+      "file": "articles/32084601469581-purchase-order-terms-and-conditions.md",
+      "sha256": "b9fdfe40f20a081474e392d57bb588d6a28da7907da7f8a52605da482f072478"
+    },
+    {
+      "id": 32084927086861,
+      "title": "Info Command",
+      "updated_at": "2026-03-24T22:13:47Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32084927086861-Info-Command",
+      "file": "articles/32084927086861-info-command.md",
+      "sha256": "fbfdc842cd17faa3d27b4bee6183f57f861793f151aebdc5f530c58ad85894e0"
+    },
+    {
+      "id": 32099348346765,
+      "title": "Chaos / Variety",
+      "updated_at": "2026-07-27T16:09:43Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32099348346765-Chaos-Variety",
+      "file": "articles/32099348346765-chaos-variety.md",
+      "sha256": "5d1c92bf35def490b76554edf7767650528e3852488fd98f1e6bfa04527a5fa2"
+    },
+    {
+      "id": 32173351982093,
+      "title": "No",
+      "updated_at": "2026-07-27T16:10:43Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32173351982093-No",
+      "file": "articles/32173351982093-no.md",
+      "sha256": "908997476ba7d314e0e8a632078926f47fef08912720f1d7cfd781286bb7e40e"
+    },
+    {
+      "id": 32176522101773,
+      "title": "Quality",
+      "updated_at": "2026-07-27T16:12:11Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32176522101773-Quality",
+      "file": "articles/32176522101773-quality.md",
+      "sha256": "e111a3429c08b25bc7a80573d03455a3afc1a14baa05f531cb3f7b732fae0b48"
+    },
+    {
+      "id": 32180011136653,
+      "title": "Style Reference",
+      "updated_at": "2026-12-10T19:41:57Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32180011136653-Style-Reference",
+      "file": "articles/32180011136653-style-reference.md",
+      "sha256": "ccad0cf25dffa8c4aba6553f9d8335b7f5d47532fbc0e2be7a4b5dc68b563146"
+    },
+    {
+      "id": 32196176868109,
+      "title": "Stylize",
+      "updated_at": "2026-07-27T16:14:58Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32196176868109-Stylize",
+      "file": "articles/32196176868109-stylize.md",
+      "sha256": "98f31280b7cbc0c0bf89620e17054b61559638b7bdab9a32625feebdf4742f55"
+    },
+    {
+      "id": 32197978340109,
+      "title": "Tile",
+      "updated_at": "2026-07-27T16:16:07Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32197978340109-Tile",
+      "file": "articles/32197978340109-tile.md",
+      "sha256": "df7c91490f3feeeeecad208c1ca872de79fc89aa3e8404de7e1b0fd82e87ad24"
+    },
+    {
+      "id": 32199405667853,
+      "title": "Version",
+      "updated_at": "2026-12-12T00:04:34Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32199405667853-Version",
+      "file": "articles/32199405667853-version.md",
+      "sha256": "a695bca0d428431298a6c7338e362d71bc3b430e7c661eb9e42f06ef472717a5"
+    },
+    {
+      "id": 32390120435085,
+      "title": "Weird",
+      "updated_at": "2026-07-27T16:18:41Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32390120435085-Weird",
+      "file": "articles/32390120435085-weird.md",
+      "sha256": "bf15b9862001d3edeb4c65beb34d5506410d940b01f5eb19837bd458a7841c99"
+    },
+    {
+      "id": 32433330574221,
+      "title": "Personalization",
+      "updated_at": "2026-12-09T16:01:25Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32433330574221-Personalization",
+      "file": "articles/32433330574221-personalization.md",
+      "sha256": "69105593cad43d10bfb2dca04cd541d805105a9f5f95aa6c9c2ab21f4f371193"
+    },
+    {
+      "id": 32497889043981,
+      "title": "Describe",
+      "updated_at": "2026-08-28T20:52:36Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32497889043981-Describe",
+      "file": "articles/32497889043981-describe.md",
+      "sha256": "1e9de3a3636260eb36ab1fb44a0325c847981771d311af122d8631a022e07214"
+    },
+    {
+      "id": 32502277092109,
+      "title": "Text Generation",
+      "updated_at": "2026-07-27T16:15:27Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32502277092109-Text-Generation",
+      "file": "articles/32502277092109-text-generation.md",
+      "sha256": "ba5c102ba153ef57e439890c5a86e7cf879e5a89cc45fd5654ce4d4f8ce47016"
+    },
+    {
+      "id": 32558957919117,
+      "title": "Hosting Images in Discord",
+      "updated_at": "2026-10-28T17:29:04Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32558957919117-Hosting-Images-in-Discord",
+      "file": "articles/32558957919117-hosting-images-in-discord.md",
+      "sha256": "3b8cdc792a39a8b32f12282602514dbd424278195835ca156434c5cee76beb46"
+    },
+    {
+      "id": 32570788043405,
+      "title": "Pan",
+      "updated_at": "2026-07-27T16:11:16Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32570788043405-Pan",
+      "file": "articles/32570788043405-pan.md",
+      "sha256": "631c81cc92bb9a4ce2e277ee05588406ef5540dfb94d8a47453e182a306c9f3b"
+    },
+    {
+      "id": 32595476770957,
+      "title": "Zoom Out",
+      "updated_at": "2026-07-27T16:19:08Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32595476770957-Zoom-Out",
+      "file": "articles/32595476770957-zoom-out.md",
+      "sha256": "1b7a54ba9f3f4eb4287a250f744681bde2163beb8b8443f0063feb28e80b4412"
+    },
+    {
+      "id": 32604356340877,
+      "title": "Seeds",
+      "updated_at": "2026-07-27T16:14:17Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32604356340877-Seeds",
+      "file": "articles/32604356340877-seeds.md",
+      "sha256": "7d368f79e4b2a172c83f96d136a715ce19ab941c6f36136e0f213605d3cbab6f"
+    },
+    {
+      "id": 32631709682573,
+      "title": "Discord Quick Start",
+      "updated_at": "2026-03-24T22:12:20Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32631709682573-Discord-Quick-Start",
+      "file": "articles/32631709682573-discord-quick-start.md",
+      "sha256": "d243259dcf4ae6033b9a4bbaad730d88be17c29e3d0c19573699958564663e08"
+    },
+    {
+      "id": 32634113811853,
+      "title": "Raw",
+      "updated_at": "2026-07-27T16:12:37Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32634113811853-Raw",
+      "file": "articles/32634113811853-raw.md",
+      "sha256": "926607ed12f51d7ebc8785e73d8e0fbd9b4f0fa59038bb1025c0b0214c438854"
+    },
+    {
+      "id": 32635189884557,
+      "title": "Blend Images in Discord",
+      "updated_at": "2026-03-24T22:14:38Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32635189884557-Blend-Images-in-Discord",
+      "file": "articles/32635189884557-blend-images-in-discord.md",
+      "sha256": "9a9131d9db991fbd89b084494cd03feca9458cd45b44ddc5eb5e4f699fabd478"
+    },
+    {
+      "id": 32635695384461,
+      "title": "Show Command",
+      "updated_at": "2026-03-24T22:14:01Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32635695384461-Show-Command",
+      "file": "articles/32635695384461-show-command.md",
+      "sha256": "5472abff4b9d72a12e765d24520413c5dce3d8b3a4a66cbcd93db496280d1d59"
+    },
+    {
+      "id": 32637339216013,
+      "title": "Discord Direct Messages",
+      "updated_at": "2026-03-24T22:12:40Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32637339216013-Discord-Direct-Messages",
+      "file": "articles/32637339216013-discord-direct-messages.md",
+      "sha256": "26ce878fadca13f9edecbe3321a82fb4e4e0fd34f4cb85294b2faeeb90119e3d"
+    },
+    {
+      "id": 32637946450445,
+      "title": "Add Midjourney to Your Discord Server",
+      "updated_at": "2026-03-24T22:12:50Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32637946450445-Add-Midjourney-to-Your-Discord-Server",
+      "file": "articles/32637946450445-add-midjourney-to-your-discord-server.md",
+      "sha256": "db17b135bf3db95bf2ecce836100e1ee072ad34d3f71189a635688fa06b998a9"
+    },
+    {
+      "id": 32638309968141,
+      "title": "Contacting Support",
+      "updated_at": "2026-11-05T20:30:37Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32638309968141-Contacting-Support",
+      "file": "articles/32638309968141-contacting-support.md",
+      "sha256": "446b2383c49fc4af992301bb2520273b79d34dfa26713970e9a8939158dcc020"
+    },
+    {
+      "id": 32658968492557,
+      "title": "Multi-Prompts & Weights",
+      "updated_at": "2026-07-27T16:10:17Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32658968492557-Multi-Prompts-Weights",
+      "file": "articles/32658968492557-multi-prompts-weights.md",
+      "sha256": "4973ed3e15348397a5fc45b1e67f058495af1a6fba43a219eb84b793fe3bc623"
+    },
+    {
+      "id": 32692978437005,
+      "title": "Variations",
+      "updated_at": "2026-07-27T16:18:13Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32692978437005-Variations",
+      "file": "articles/32692978437005-variations.md",
+      "sha256": "f8f6526972e26f4357178d71fce2f84318d814de2f0aedc90609ce6edaef91de"
+    },
+    {
+      "id": 32757107922061,
+      "title": "Repeat",
+      "updated_at": "2026-07-27T16:13:31Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32757107922061-Repeat",
+      "file": "articles/32757107922061-repeat.md",
+      "sha256": "7c2829626ab570176742592557928c0fed3b95047783c029be16e4d23fcc4ebc"
+    },
+    {
+      "id": 32761322355597,
+      "title": "Permutations",
+      "updated_at": "2026-07-27T16:11:43Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32761322355597-Permutations",
+      "file": "articles/32761322355597-permutations.md",
+      "sha256": "86a9198e1da05f30df7cbba082a3a4ad7f60544dc3fc36626860e22c1671d0a5"
+    },
+    {
+      "id": 32764383466893,
+      "title": "Editor",
+      "updated_at": "2026-09-02T22:15:51Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32764383466893-Editor",
+      "file": "articles/32764383466893-editor.md",
+      "sha256": "7452fd6336d80bca3ba02c2eee72aeb9e4426541a6478665abfe0894ea0ed4fd"
+    },
+    {
+      "id": 32794723105549,
+      "title": "Vary Region",
+      "updated_at": "2026-07-27T16:22:05Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32794723105549-Vary-Region",
+      "file": "articles/32794723105549-vary-region.md",
+      "sha256": "d53e193fd8ed3f4fd7512b20825ab2b2cb9f1a787bddb4f988ed533cbbc3a66d"
+    },
+    {
+      "id": 32799074515213,
+      "title": "Remix",
+      "updated_at": "2026-07-27T16:13:03Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32799074515213-Remix",
+      "file": "articles/32799074515213-remix.md",
+      "sha256": "f0f6bf7e29881d29404521d9aa685a5ab221486cd998684db82fccd2dac57c92"
+    },
+    {
+      "id": 32804058614669,
+      "title": "Upscalers",
+      "updated_at": "2026-12-11T23:32:07Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32804058614669-Upscalers",
+      "file": "articles/32804058614669-upscalers.md",
+      "sha256": "069dc61aa8a1bd947751d41b1b9910dde567c37e1c727aacb561d1a21251cde4"
+    },
+    {
+      "id": 32835253061645,
+      "title": "Art of Prompting",
+      "updated_at": "2026-06-11T14:50:49Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32835253061645-Art-of-Prompting",
+      "file": "articles/32835253061645-art-of-prompting.md",
+      "sha256": "26874dbeae48f4684dd06e25ba46908347219a1db5c3bdde59dbf6ae03b8d90d"
+    },
+    {
+      "id": 32859204029709,
+      "title": "Parameter List",
+      "updated_at": "2026-09-01T17:18:30Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32859204029709-Parameter-List",
+      "file": "articles/32859204029709-parameter-list.md",
+      "sha256": "9f3d3e337ca8f846b0e7b73e3839bf1a2b68062726ac30266cce22f1ba4268b3"
+    },
+    {
+      "id": 32868982949517,
+      "title": "Creation Settings in Discord",
+      "updated_at": "2026-03-24T22:13:34Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32868982949517-Creation-Settings-in-Discord",
+      "file": "articles/32868982949517-creation-settings-in-discord.md",
+      "sha256": "c34251040d329d05c4cfc42cec63761d98d81450a64447fe468ab0e455937472"
+    },
+    {
+      "id": 32894521590669,
+      "title": "Discord Command List",
+      "updated_at": "2026-03-24T22:13:05Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/32894521590669-Discord-Command-List",
+      "file": "articles/32894521590669-discord-command-list.md",
+      "sha256": "fdda30a422dc07bfba0252697cb67de7cc89c98a8f999ee0aa7897b02ed4cbb0"
+    },
+    {
+      "id": 33329261836941,
+      "title": "Getting Started Guide",
+      "updated_at": "2026-12-11T00:15:04Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/33329261836941-Getting-Started-Guide",
+      "file": "articles/33329261836941-getting-started-guide.md",
+      "sha256": "25121510d568b18df7a02d7579ee2c81900215ba674f2f60087b51f02c0f6a9a"
+    },
+    {
+      "id": 33329300781837,
+      "title": "Web vs Discord",
+      "updated_at": "2026-09-01T17:35:13Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/33329300781837-Web-vs-Discord",
+      "file": "articles/33329300781837-web-vs-discord.md",
+      "sha256": "1601d0d8481238c89b8b3d47d50f62639ee311caf854617181ecda4d901cf225"
+    },
+    {
+      "id": 33329329805581,
+      "title": "Modifying Your Creations",
+      "updated_at": "2026-12-08T22:44:19Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/33329329805581-Modifying-Your-Creations",
+      "file": "articles/33329329805581-modifying-your-creations.md",
+      "sha256": "08c2a4be1e63887a3f6f314eeb29a32d6184f5e3f068bc176c659f68c6efe174"
+    },
+    {
+      "id": 33329374594957,
+      "title": "Image Size & Resolution",
+      "updated_at": "2026-12-11T23:54:07Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/33329374594957-Image-Size-Resolution",
+      "file": "articles/33329374594957-image-size-resolution.md",
+      "sha256": "cd997d9eb341daa9fa1bae5da0b58f4ca0357b1e57a6519212a260ece187da77"
+    },
+    {
+      "id": 33329460426765,
+      "title": "Website Overview",
+      "updated_at": "2026-12-11T16:27:32Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/33329460426765-Website-Overview",
+      "file": "articles/33329460426765-website-overview.md",
+      "sha256": "cab68e757a86fbce7b95c71e58d58f155b471e0be67ac60c8c58ee49c94495f9"
+    },
+    {
+      "id": 33329462451469,
+      "title": "Organizing Your Creations",
+      "updated_at": "2026-06-11T17:01:53Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/33329462451469-Organizing-Your-Creations",
+      "file": "articles/33329462451469-organizing-your-creations.md",
+      "sha256": "5e1aaf9d85d2db26d579312a2ac73f1b807d6618eb70edf36fb614b82ca6dd71"
+    },
+    {
+      "id": 33329788681101,
+      "title": "Legacy Features",
+      "updated_at": "2026-12-09T21:42:03Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/33329788681101-Legacy-Features",
+      "file": "articles/33329788681101-legacy-features.md",
+      "sha256": "ee4ba2bf845403a1444a87c4443a31df6591bee2a1cd3eefead30e6db69eb5e1"
+    },
+    {
+      "id": 33330535666445,
+      "title": "Discord Overview",
+      "updated_at": "2026-03-24T22:12:30Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/33330535666445-Discord-Overview",
+      "file": "articles/33330535666445-discord-overview.md",
+      "sha256": "61c2753c4215cf634388e118b775108f4dfdf93588cec671aee7a82bb6cae301"
+    },
+    {
+      "id": 33390732264589,
+      "title": "Creating on Web",
+      "updated_at": "2026-12-11T17:13:18Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/33390732264589-Creating-on-Web",
+      "file": "articles/33390732264589-creating-on-web.md",
+      "sha256": "a77983422cf1c1f28ff7995c3be4540e30694a9f0ff9399984192ad69a6db022"
+    },
+    {
+      "id": 33390759197197,
+      "title": "Complete Tasks",
+      "updated_at": "2026-03-24T22:03:30Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/33390759197197-Complete-Tasks",
+      "file": "articles/33390759197197-complete-tasks.md",
+      "sha256": "005af1b1e91ed4b8b3224d5675a738c4d4acbb9ceace2eb8dd7dbf4a6797c18d"
+    },
+    {
+      "id": 33390994570509,
+      "title": "Logging In & Connecting Accounts",
+      "updated_at": "2026-11-05T20:30:37Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/33390994570509-Logging-In-Connecting-Accounts",
+      "file": "articles/33390994570509-logging-in-connecting-accounts.md",
+      "sha256": "6c466779dd641e6576e402fd105c1d8d51294a9912e8ce6c7ae1f3b4264bc120"
+    },
+    {
+      "id": 33570952624141,
+      "title": "Purchasing Extra Fast Time",
+      "updated_at": "2026-03-25T20:57:23Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/33570952624141-Purchasing-Extra-Fast-Time",
+      "file": "articles/33570952624141-purchasing-extra-fast-time.md",
+      "sha256": "b4de8330103e148058360545863954a3e5db19655d0fb0f3fd461c2b3a1577ae"
+    },
+    {
+      "id": 34580542725645,
+      "title": "Using Folders",
+      "updated_at": "2026-12-11T00:56:52Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/34580542725645-Using-Folders",
+      "file": "articles/34580542725645-using-folders.md",
+      "sha256": "e0ee1c2d75b223076574f9c6bf623c39338cdcc2059163056a87ffd768b65386"
+    },
+    {
+      "id": 35577175650957,
+      "title": "Draft & Conversational Modes",
+      "updated_at": "2026-07-27T16:06:57Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/35577175650957-Draft-Conversational-Modes",
+      "file": "articles/35577175650957-draft-conversational-modes.md",
+      "sha256": "df8e552ae461cf40bd916555c2b52c6463abc88077b342098fa0781c5ee7e8b1"
+    },
+    {
+      "id": 36285124473997,
+      "title": "Omni Reference",
+      "updated_at": "2026-09-01T16:30:42Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/36285124473997-Omni-Reference",
+      "file": "articles/36285124473997-omni-reference.md",
+      "sha256": "af3d889acdc051a6d7a68ee5bfd6bfe93fb660e4019ed5eb9fc7ee418a297378"
+    },
+    {
+      "id": 37012090959245,
+      "title": "Cookie Policy",
+      "updated_at": "2026-11-05T19:33:17Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/37012090959245-Cookie-Policy",
+      "file": "articles/37012090959245-cookie-policy.md",
+      "sha256": "82c80f0f82f17646a477f04a220f57a80e905e28aefec5539b519017852e8c8f"
+    },
+    {
+      "id": 37460773864589,
+      "title": "Video",
+      "updated_at": "2026-12-11T19:38:43Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/37460773864589-Video",
+      "file": "articles/37460773864589-video.md",
+      "sha256": "3c8fe71bb1c97b77ac3c3db1eef21f46056414a65c5965dcd025ce208a8a10a0"
+    },
+    {
+      "id": 39193335040013,
+      "title": "Moodboards",
+      "updated_at": "2026-12-11T00:49:42Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/39193335040013-Moodboards",
+      "file": "articles/39193335040013-moodboards.md",
+      "sha256": "c18f785c81481cce3eaea08aabace022521f2c57b05299775a9d0f7cfd96f73b"
+    },
+    {
+      "id": 41117938447629,
+      "title": "Profiles",
+      "updated_at": "2026-03-24T22:03:13Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/41117938447629-Profiles",
+      "file": "articles/41117938447629-profiles.md",
+      "sha256": "461c8a0635c78625b2c848c3bd966824bc628be98475adcdff9b922fe7c5e9b3"
+    },
+    {
+      "id": 41268334793613,
+      "title": "Transitioning to Web",
+      "updated_at": "2026-06-11T17:08:14Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/41268334793613-Transitioning-to-Web",
+      "file": "articles/41268334793613-transitioning-to-web.md",
+      "sha256": "a34bb1acbc06aac439a6a74e577d1bc03bbbbddfe41d1a6514940b8d4cfe031d"
+    },
+    {
+      "id": 41308374558221,
+      "title": "Style Creator",
+      "updated_at": "2026-07-27T16:08:32Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/41308374558221-Style-Creator",
+      "file": "articles/41308374558221-style-creator.md",
+      "sha256": "1617ff146d953cac595dce20162adc01b31e68987b342885256c6a52d6e56031"
+    },
+    {
+      "id": 42428820154765,
+      "title": "Educational Use & Student Billing",
+      "updated_at": "2026-01-05T22:04:55Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/42428820154765-Educational-Use-Student-Billing",
+      "file": "articles/42428820154765-educational-use-student-billing.md",
+      "sha256": "b1ab797b0f8984f402ec7cad16ca94a59b1e800078c44e9f7c791193f292eb7c"
+    },
+    {
+      "id": 42829949256205,
+      "title": "AB2013 Documentation",
+      "updated_at": "2026-11-05T19:33:17Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/42829949256205-AB2013-Documentation",
+      "file": "articles/42829949256205-ab2013-documentation.md",
+      "sha256": "5cf01a4a43650ec6cf6efaf137ab534d45fe885a1fe7a7b4eebbb77d98af75a3"
+    },
+    {
+      "id": 48067080311309,
+      "title": "Public Summary V8",
+      "updated_at": "2026-12-11T20:50:26Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/48067080311309-Public-Summary-V8",
+      "file": "articles/48067080311309-public-summary-v8.md",
+      "sha256": "a209d70a56235cd1896f0fdc3fa18f06de500f544877ab70126c76b5bd976c8d"
+    },
+    {
+      "id": 48207461163661,
+      "title": "Content Authenticity",
+      "updated_at": "2026-11-05T19:33:17Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/48207461163661-Content-Authenticity",
+      "file": "articles/48207461163661-content-authenticity.md",
+      "sha256": "53d51b0dbbdc3fa9e99810a64622785ac6d50e8fe3b416d00276d94f83ae20e7"
+    },
+    {
+      "id": 48495453462797,
+      "title": "Edit Model",
+      "updated_at": "2026-09-24T20:02:59Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/48495453462797-Edit-Model",
+      "file": "articles/48495453462797-edit-model.md",
+      "sha256": "98a304a84c889151e78b23916029faf3b8408c7641f20684ef6a9bc5d83d3ed2"
+    },
+    {
+      "id": 51096804557965,
+      "title": "Amended Public Summary V8",
+      "updated_at": "2026-12-11T21:21:45Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/51096804557965-Amended-Public-Summary-V8",
+      "file": "articles/51096804557965-amended-public-summary-v8.md",
+      "sha256": "56434b82791263a53aab196aeed6675d063354e7d6ea75f79743f90b4ac943e3"
+    },
+    {
+      "id": 51097586555149,
+      "title": "Public Summary V9",
+      "updated_at": "2026-12-11T21:22:07Z",
+      "html_url": "https://docs.midjourney.com/hc/en-us/articles/51097586555149-Public-Summary-V9",
+      "file": "articles/51097586555149-public-summary-v9.md",
+      "sha256": "e1fab8b77f550ea76c6d6651d6ce026f47e56beeae701173080ff3cf96c22857"
+    }
+  ]
+}

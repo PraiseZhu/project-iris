@@ -1,0 +1,182 @@
+#!/usr/bin/env node
+import { fileURLToPath } from 'node:url';
+import { ROOT_DIR, loadAllCards, loadAllLexicon } from './lib/common.mjs';
+
+const SYNONYM_GROUPS = [
+  ['赛博朋克', '赛博', '赛博科幻', 'cyberpunk', 'neon', 'sci-fi', 'scifi', 'futuristic'],
+  ['人像', '肖像', '人物', '美女', '少女', 'portrait', 'character', 'editorial', 'face', 'woman', 'man'],
+  ['冷色', '冷调', '青蓝', '蓝调', '蓝青', 'cool', 'cold', 'cyan', 'blue', 'teal', 'indigo', 'muted blue'],
+  ['暖色', '暖调', '金黄', '日落', 'warm', 'golden', 'amber', 'orange', 'sunset'],
+  ['转场', '首尾帧', '关键帧', '过渡', 'transition', 'keyframe', 'morph', 'transform', 'seamless'],
+  ['视频', '运镜', '动效', '镜头', 'video', 'motion', 'camera', 'dolly', 'pan', 'zoom', 'cinematic'],
+  ['动漫', '二次元', '漫画', '日漫', 'anime', 'manga', 'niji', 'comic', 'cel'],
+  ['写实', '摄影', '实拍', '照片', '胶片', 'realism', 'photorealistic', 'photo', 'photography', 'film', '35mm', 'analog'],
+  ['电影', '电影感', '大片', 'cinematic', 'film still', 'cinema', 'movie'],
+  ['油画', '厚涂', '绘画', '插画', 'painting', 'oil', 'impasto', 'illustration', 'painterly'],
+  ['水彩', '水墨', '国风', '古风', 'watercolor', 'ink', 'wash', 'chinese', 'oriental'],
+  ['暗黑', '哥特', '恐怖', '阴郁', 'dark', 'gothic', 'noir', 'moody', 'shadow'],
+  ['复古', '怀旧', '胶片感', 'vintage', 'retro', '80s', '90s', 'nostalgic'],
+  ['极简', '留白', '干净', 'minimal', 'minimalist', 'clean', 'simple'],
+  ['海报', '排版', '字体', '平面', 'poster', 'typography', 'graphic', 'editorial'],
+  ['建筑', '室内', '空间', '场景', 'architecture', 'interior', 'environment', 'landscape'],
+  ['产品', '商业', '静物', '广告', 'product', 'commercial', 'studio', 'still life'],
+  ['奇幻', '超现实', '梦境', '科幻', 'fantasy', 'surreal', 'dreamlike', 'ethereal'],
+  ['可爱', '童话', '绘本', '治愈', 'cute', 'storybook', 'whimsical', 'pastel'],
+  ['素描', '线稿', '黑白', 'sketch', 'line art', 'monochrome', 'hatching'],
+  ['霓虹', '光影', '发光', 'neon', 'lighting', 'glow', 'dramatic lighting'],
+  ['材质', '金属', '玻璃', '肌理', 'texture', 'chrome', 'metallic', 'glass'],
+];
+
+function expandTerm(term) {
+  const lower = term.toLowerCase();
+  const expanded = new Set([lower]);
+  for (const group of SYNONYM_GROUPS) {
+    if (group.some((g) => g.toLowerCase() === lower || (lower.length >= 2 && g.toLowerCase().includes(lower)))) {
+      for (const g of group) expanded.add(g.toLowerCase());
+    }
+  }
+  return [...expanded];
+}
+
+function buildHaystack(item, isLexicon) {
+  if (isLexicon) {
+    return [
+      item.id,
+      item.term_zh,
+      item.term_en,
+      item.category,
+      item.description,
+      ...(item.tags_zh || []),
+      ...(item.tags_en || []),
+    ].filter(Boolean).join(' ').toLowerCase();
+  }
+  return [
+    item.id,
+    item.title,
+    item.title_zh,
+    item.text,
+    item.params,
+    ...(item.tags_zh || []),
+    ...(item.tags_en || []),
+    ...(item.use_cases || []),
+    item.source?.repo,
+  ].filter(Boolean).join(' ').toLowerCase();
+}
+
+export function queryResources(
+  queryText = '',
+  {
+    type = null,
+    version = null,
+    tag = null,
+    hasPreview = false,
+    limit = 10,
+    rootDir = ROOT_DIR,
+  } = {},
+) {
+  const isLexicon = type === 'lexicon';
+  const items = isLexicon ? loadAllLexicon(rootDir) : loadAllCards(rootDir);
+  const terms = String(queryText || '').trim().split(/\s+/).filter(Boolean);
+  const expandedGroups = terms.map((t) => ({ raw: t.toLowerCase(), alts: expandTerm(t) }));
+  const tagLower = tag ? String(tag).toLowerCase() : null;
+
+  const scored = [];
+  for (const item of items) {
+    if (!isLexicon) {
+      if (type && item.type !== type) continue;
+      if (version && item.model_version !== version) continue;
+      if (hasPreview && !item.preview) continue;
+      if (tagLower) {
+        const allTags = [...(item.tags_zh || []), ...(item.tags_en || []), ...(item.use_cases || [])]
+          .map((x) => x.toLowerCase());
+        if (!allTags.some((t) => t.includes(tagLower))) continue;
+      }
+    } else if (tagLower) {
+      const cat = String(item.category || '').toLowerCase();
+      if (!cat.includes(tagLower)) continue;
+    }
+
+    const hay = buildHaystack(item, isLexicon);
+    let score = 0;
+    let matchedTerms = 0;
+    for (const grp of expandedGroups) {
+      if (hay.includes(grp.raw)) {
+        score += 10;
+        matchedTerms += 1;
+      } else if (grp.alts.some((alt) => hay.includes(alt))) {
+        score += 6;
+        matchedTerms += 1;
+      }
+    }
+    if (expandedGroups.length > 0 && matchedTerms === 0) continue;
+
+    // Bonus for matching ALL query terms
+    if (expandedGroups.length > 1 && matchedTerms === expandedGroups.length) score += 8;
+    // Bonus for V9, mine, preview availability, and popularity
+    if (!isLexicon) {
+      if (String(item._file || '').includes('/data/mine/')) score += 6;
+      if (item.model_version === 'v9') score += 4;
+      if (item.preview) score += 3;
+      if (item.favs > 0) score += Math.min(4, Math.log10(item.favs + 1));
+    }
+
+    const clean = { ...item };
+    delete clean._file;
+    scored.push({ score, matchedTerms, item: clean });
+  }
+
+  scored.sort((a, b) => (
+    b.matchedTerms - a.matchedTerms
+    || b.score - a.score
+    || String(a.item.id).localeCompare(String(b.item.id))
+  ));
+
+  return {
+    total_matched: scored.length,
+    results: scored.slice(0, limit).map((x) => ({ score: Number(x.score.toFixed(2)), ...x.item })),
+  };
+}
+
+function parseCli(argv) {
+  const opts = { query: [], type: null, version: null, tag: null, hasPreview: false, limit: 10, json: false };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--type' && argv[i + 1]) opts.type = argv[++i];
+    else if (a === '--version' && argv[i + 1]) opts.version = argv[++i];
+    else if (a === '--tag' && argv[i + 1]) opts.tag = argv[++i];
+    else if (a === '--limit' && argv[i + 1]) opts.limit = Number(argv[++i]) || 10;
+    else if (a === '--has-preview') opts.hasPreview = true;
+    else if (a === '--json') opts.json = true;
+    else opts.query.push(a);
+  }
+  return opts;
+}
+
+function main() {
+  const opts = parseCli(process.argv.slice(2));
+  const q = opts.query.join(' ');
+  const out = queryResources(q, opts);
+  if (opts.json) {
+    console.log(JSON.stringify(out, null, 2));
+    return;
+  }
+  console.log(`命中 ${out.total_matched} 条，展示前 ${out.results.length} 条（查询="${q}"${opts.type ? ` type=${opts.type}` : ''}${opts.version ? ` version=${opts.version}` : ''}）：\n`);
+  for (const [idx, r] of out.results.entries()) {
+    if (opts.type === 'lexicon') {
+      console.log(`${idx + 1}. [${r.category || '词条'}] ${r.term_zh || ''} / ${r.term_en || ''} (${r.source?.repo})`);
+      if (r.description) console.log(`   ${r.description.slice(0, 120)}`);
+      continue;
+    }
+    const tags = [...(r.tags_zh || []).slice(0, 4), ...(r.tags_en || []).slice(0, 4)].join(', ');
+    console.log(`${idx + 1}. [${r.type}|${r.model_version}] ${r.id}${r.preview ? ` 🖼 ${r.preview}` : ''}`);
+    if (r.title_zh || r.title) console.log(`   标题：${r.title_zh || r.title}`);
+    if (r.params) console.log(`   参数：${r.params}`);
+    if (r.text) console.log(`   正文：${r.text.replace(/\s+/g, ' ').slice(0, 140)}`);
+    if (tags) console.log(`   标签：${tags}`);
+    if (r.mj_job_url) console.log(`   作品页：${r.mj_job_url}`);
+  }
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  main();
+}
