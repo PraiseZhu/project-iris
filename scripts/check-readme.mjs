@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   MEDIA_MAX_FILE_BYTES, MEDIA_MAX_TOTAL_BYTES, ROOT_DIR,
-  isMediaManifestFile, listJsonlFiles, loadMediaManifest, readJsonl, walkFiles,
+  findUnexpectedShardEntries, listJsonlFiles, loadMediaManifest, loadPreviewQueue, readJsonl, walkFiles,
 } from './lib/common.mjs';
 import { readJpegDimensions } from './build-gallery.mjs';
 
@@ -140,12 +140,39 @@ export function checkReadmeAndMedia(rootDir = ROOT_DIR) {
     }
   }
 
-  // Verify media/ size limits and 512px width rule (#18)
-  let mediaManifest = {};
+  // Verify media/ size limits, 512px width rule (#18), and strict shard directory cleanliness
+  let mediaManifestObj = { shards: [], files: {} };
   try {
-    mediaManifest = loadMediaManifest(rootDir).files || {};
+    mediaManifestObj = loadMediaManifest(rootDir);
   } catch (e) {
     errors.push(e.message);
+  }
+  const mediaManifest = mediaManifestObj.files || {};
+  const activeManifestShards = new Set(Array.isArray(mediaManifestObj.shards) ? mediaManifestObj.shards : []);
+
+  let previewQueueObj = { shards: [], items: [] };
+  if (existsSync(join(rootDir, 'data/preview-queue.json'))) {
+    try {
+      previewQueueObj = loadPreviewQueue(rootDir);
+    } catch (e) {
+      errors.push(e.message);
+    }
+  }
+  const activeQueueShards = new Set(Array.isArray(previewQueueObj.shards) ? previewQueueObj.shards : []);
+
+  for (const u of findUnexpectedShardEntries(rootDir, {
+    kind: 'manifest',
+    activeShards: activeManifestShards,
+    allowOwnGarbage: false,
+  })) {
+    errors.push(`media/manifest.d 存在未登记条目：${u}`);
+  }
+  for (const u of findUnexpectedShardEntries(rootDir, {
+    kind: 'queue',
+    activeShards: activeQueueShards,
+    allowOwnGarbage: false,
+  })) {
+    errors.push(`data/preview-queue.d 存在未登记条目：${u}`);
   }
 
   const mediaDir = join(rootDir, 'media');
@@ -155,7 +182,7 @@ export function checkReadmeAndMedia(rootDir = ROOT_DIR) {
   let widthOver512 = 0;
   for (const file of walkFiles(mediaDir)) {
     const rel = relative(rootDir, file).replace(/\\/g, '/');
-    if (isMediaManifestFile(rel) || rel.endsWith('.gitkeep')) continue;
+    if (rel === 'media/manifest.json' || activeManifestShards.has(rel) || rel.endsWith('.gitkeep')) continue;
     const size = statSync(file).size;
     mediaCount += 1;
     mediaTotalBytes += size;

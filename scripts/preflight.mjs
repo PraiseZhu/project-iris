@@ -783,20 +783,17 @@ export function preflightForMivo(
         const sv = typeof e === 'string' ? e : e?.sref_version;
         return sv != null && String(sv) === ruleKey;
       });
-      const allRejected = !hasExactTarget && entries.every((e) => {
+      if (hasExactTarget) {
+        continue;
+      }
+      const rejectedEntry = entries.find((e) => {
         const sv = typeof e === 'string' ? e : e?.sref_version;
         return sv != null && rejectedSrefVersions.has(String(sv));
       });
-      if (allRejected) {
-        const first = entries[0];
-        const sv = typeof first === 'string' ? first : first.sref_version;
-        const cid = typeof first === 'string' ? `sref-${code}` : (first.card_id || `sref-${code}`);
+      if (rejectedEntry) {
+        const sv = typeof rejectedEntry === 'string' ? rejectedEntry : rejectedEntry.sref_version;
+        const cid = typeof rejectedEntry === 'string' ? `sref-${code}` : (rejectedEntry.card_id || `sref-${code}`);
         errors.push(`风格码 ${code}（卡片 ${cid}）为旧版 sv${sv}，Mivo MJ ${ruleKey} 不可复现或直接拒绝，已拦截`);
-      } else if (!hasExactTarget && entries.some((e) => {
-        const sv = typeof e === 'string' ? e : e?.sref_version;
-        return sv != null && rejectedSrefVersions.has(String(sv));
-      })) {
-        warnings.push(`风格码 ${code} 存在旧版记录，但另有未标版本卡片，效果未验证`);
       }
     }
   }

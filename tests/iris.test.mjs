@@ -11,7 +11,7 @@ import {
   ROOT_DIR, assertSafeCurlArgs, buildGitAuthEnv, clearIrisAppTokenCache, curlDownload, curlText,
   detectModelVersion, downloadFileSafeAsync, extractMjRules,
   extractParamsFromPrompt, fetchTextSafeAsync, getIrisAppToken,
-  isAllowedAssetUrl, isAllowedOfficialDocsUrl, isBlockedMjHost,
+  isAllowedAssetUrl, isAllowedOfficialDocsUrl, isBlockedMjHost, isMediaManifestFile, isPreviewQueueFile,
   loadAllCards, loadAllLexicon, loadMediaManifest, loadPreviewQueue,
   matchIncludeGlob, sha256File, sha256Text, walkFiles, writeJsonl, writeMediaManifest, writePreviewQueue,
 } from '../scripts/lib/common.mjs';
@@ -2219,9 +2219,31 @@ test('sharded manifest & preview-queue: content-addressed shards (>1000), stable
     rmSync(qShard2Abs, { force: true });
     assert.throws(() => loadPreviewQueue(tmp), /缺失分片文件/);
 
-    // Precheck mechanical allowlist accepts shard directories
-    assert.equal(isMechanicalAllowedPath(primaryMm.shards[0]), true);
-    assert.equal(isMechanicalAllowedPath(primaryQ.shards[0]), true);
+    // Strict manifest/queue recognition: only primary + <source_id>-pNN-<sha12>.json (never .tmp/subdirs/non-json)
+    assert.equal(isMediaManifestFile('media/manifest.json'), true);
+    assert.equal(isMediaManifestFile(primaryMm.shards[0]), true);
+    assert.equal(isMediaManifestFile('media/manifest.d/x.jpg'), false);
+    assert.equal(isMediaManifestFile('media/manifest.d/sub/y.jpg'), false);
+    assert.equal(isMediaManifestFile('media/manifest.d/.demo-p01-0123456789ab.json.1.tmp'), false);
+    assert.equal(isMediaManifestFile('media/manifest.json.1.tmp'), false);
+    assert.equal(isPreviewQueueFile('data/preview-queue.json'), true);
+    assert.equal(isPreviewQueueFile(primaryQ.shards[0]), true);
+    assert.equal(isPreviewQueueFile('data/preview-queue.d/x.jpg'), false);
+    assert.equal(isPreviewQueueFile('data/preview-queue.d/sub/y.jpg'), false);
+    assert.equal(isPreviewQueueFile('data/preview-queue.d/.demo-p01-0123456789ab.json.1.tmp'), false);
+    assert.equal(isPreviewQueueFile('data/preview-queue.json.1.tmp'), false);
+
+    // Precheck mechanical allowlist accepts ONLY primary files and shards explicitly listed in primary `shards`
+    assert.equal(isMechanicalAllowedPath('media/manifest.json'), true);
+    assert.equal(isMechanicalAllowedPath('data/preview-queue.json'), true);
+    assert.equal(isMechanicalAllowedPath(primaryMm.shards[0], { rootDir: tmp }), true);
+    assert.equal(isMechanicalAllowedPath(primaryQ.shards[0], { rootDir: tmp }), true);
+    assert.equal(isMechanicalAllowedPath(primaryMm.shards[0]), false);
+    assert.equal(isMechanicalAllowedPath('media/manifest.d/big-src-p99-deadbeef1234.json', { rootDir: tmp }), false);
+    assert.equal(isMechanicalAllowedPath('media/manifest.d/x.jpg', { rootDir: tmp }), false);
+    assert.equal(isMechanicalAllowedPath('media/manifest.d/sub/y.jpg', { rootDir: tmp }), false);
+    assert.equal(isMechanicalAllowedPath('data/preview-queue.d/big-src-p99-deadbeef1234.json', { rootDir: tmp }), false);
+    assert.equal(isMechanicalAllowedPath('data/preview-queue.d/.leftover.tmp', { rootDir: tmp }), false);
     assert.equal(isMechanicalAllowedPath('media/mine/my-shot.jpg'), false);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -2274,22 +2296,23 @@ test('P1-1 preview-queue mid-write crash & sync-upstream write order: unreferenc
     execFileSync('git', ['commit', '-m', 'seed baseline'], { cwd: work, stdio: 'pipe' });
     execFileSync('git', ['push', 'origin', 'main'], { cwd: work, stdio: 'pipe' });
 
-    // Simulate crash during preview-queue expansion (2 -> 3 items): new content-addressed shards + .tmp written,
+    // Simulate crash during preview-queue expansion (2 -> 3 items): new content-addressed shards + own .tmp written,
     // BEFORE primary data/preview-queue.json is replaced!
     mkdirSync(join(work, 'data/preview-queue.d'), { recursive: true });
     const fakeP1 = JSON.stringify({ source_id: 'demo', part: 1, items: [mkQ('c1'), mkQ('c2')] });
     const fakeP2 = JSON.stringify({ source_id: 'demo', part: 2, items: [mkQ('c3')] });
     const garbage1 = `demo-p01-${sha256Text(fakeP1).slice(0, 12)}.json`;
     const garbage2 = `demo-p02-${sha256Text(fakeP2).slice(0, 12)}.json`;
+    const ownTmp = `.${garbage2}.999.tmp`;
     writeFileSync(join(work, 'data/preview-queue.d', garbage1), fakeP1, 'utf8');
     writeFileSync(join(work, 'data/preview-queue.d', garbage2), fakeP2, 'utf8');
-    writeFileSync(join(work, 'data/preview-queue.d', '.leftover.tmp'), '{', 'utf8');
+    writeFileSync(join(work, 'data/preview-queue.d', ownTmp), '{', 'utf8');
 
-    // Primary still points to shards:[] (2 items) — ZERO crashes across all readers & runners!
+    // Reader still returns primary shards:[] (2 items) cleanly without crashing; strict gate flags unlisted files until swept
     assert.equal(loadPreviewQueue(work).items.length, 2);
-    assert.equal(findPendingGalleryItems(work).needsRebuild, false);
-    assert.equal(verifyGalleryConsistency(work).ok, true);
+    assert.equal(verifyGalleryConsistency(work).ok, false);
     await buildGallery({ rootDir: work, skipDownload: true, shardLimit: 2 });
+    assert.equal(verifyGalleryConsistency(work).ok, true);
 
     // Write-order guard (withdraw-fix fails): if writePreviewQueue throws before commit, upstream/state.json MUST NOT advance to sha2
     rmSync(join(work, 'data/preview-queue.d'), { recursive: true, force: true });
@@ -2319,7 +2342,7 @@ test('P1-1 preview-queue mid-write crash & sync-upstream write order: unreferenc
     mkdirSync(join(work, 'data/preview-queue.d'), { recursive: true });
     writeFileSync(join(work, 'data/preview-queue.d', garbage1), fakeP1, 'utf8');
     writeFileSync(join(work, 'data/preview-queue.d', garbage2), fakeP2, 'utf8');
-    writeFileSync(join(work, 'data/preview-queue.d', '.leftover.tmp'), '{', 'utf8');
+    writeFileSync(join(work, 'data/preview-queue.d', ownTmp), '{', 'utf8');
 
     // syncUpstreams(--force) succeeds, writes new queue shards + commits primary, sweeps old garbage, and writes state.json AFTER queue
     const syncRes = await syncUpstreams({
@@ -2338,7 +2361,7 @@ test('P1-1 preview-queue mid-write crash & sync-upstream write order: unreferenc
     assert.deepEqual(syncRes.errors, []);
     assert.equal(loadPreviewQueue(work).items.length, 3);
     const qDirFiles = readdirSync(join(work, 'data/preview-queue.d')).sort();
-    assert.equal(qDirFiles.includes('.leftover.tmp'), false);
+    assert.equal(qDirFiles.includes(ownTmp), false);
     assert.equal(qDirFiles.includes(garbage1), false);
     assert.equal(qDirFiles.length, 2);
     assert.equal(JSON.parse(readFileSync(join(work, 'upstream/state.json'), 'utf8')).sources.demo.sha, sha2);
@@ -2523,7 +2546,7 @@ test('P1-2 manifest shrink, cross-shard reshuffle, and expansion runPrecheck sel
     writeFileSync(join(work, 'media/styles/c3.jpg'), tinyJpg1);
     mkdirSync(join(work, 'media/manifest.d'), { recursive: true });
     writeFileSync(join(work, 'media/manifest.d/demo-p01-deadbeef1234.json'), '{"garbage":true}\n', 'utf8');
-    writeFileSync(join(work, 'media/manifest.d/.demo-p02.999.tmp'), '{', 'utf8');
+    writeFileSync(join(work, 'media/manifest.d/.demo-p02-deadbeef1234.json.999.tmp'), '{', 'utf8');
 
     // Daily runPrecheck MUST NOT set networkBlockedByCompliance=true; it self-heals via Step 5 buildGallery!
     const preRes = await runPrecheck({
@@ -2541,7 +2564,7 @@ test('P1-2 manifest shrink, cross-shard reshuffle, and expansion runPrecheck sel
     assert.equal(preRes.report.wake_reasons.some((r) => r.includes('下载前 MJ 条款门禁失败')), false);
     assert.equal(Object.keys(loadMediaManifest(work).files).length, 3);
     assert.equal(readdirSync(join(work, 'media/manifest.d')).includes('demo-p01-deadbeef1234.json'), false);
-    assert.equal(readdirSync(join(work, 'media/manifest.d')).includes('.demo-p02.999.tmp'), false);
+    assert.equal(readdirSync(join(work, 'media/manifest.d')).includes('.demo-p02-deadbeef1234.json.999.tmp'), false);
     assert.equal(loadAllCards(work).find((c) => c.id === 'c3')?.preview, 'media/styles/c3.jpg');
     assert.equal(verifyGalleryConsistency(work).ok, true);
 
@@ -2566,27 +2589,274 @@ test('P1-2 manifest shrink, cross-shard reshuffle, and expansion runPrecheck sel
   }
 });
 
-test('P2-1 preflight mivo multi-card sref collision: allows 8.2+sv4 codes (jf-sref-3173356426 etc.) and only blocks when all cards are rejected', () => {
+test('P1-1 & P1-2 r2: strict shard dir gates, Step-6 allowPendingQueuedMedia pin, and runPrecheck(skipPush:false) bare origin push guard', async () => {
+  const tmp = makeTempDir();
+  try {
+    const { bare, work } = initGitRepoWithBareOrigin(tmp);
+    const sha1 = 'a'.repeat(40);
+    const tinyJpg = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x02, 0x00, 0x02, 0x00, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9]);
+    const mkCard = (id) => ({
+      id, title: `Card ${id}`, type: 'prompt', text: `portrait ${id}`, params: '--v 9',
+      model_version: 'v9', prompt_provenance: 'verbatim',
+      tags_zh: ['V9原生'], tags_en: ['v9'], use_cases: ['人像'],
+      source: { repo: 'o/r', path: 'a.json', sha: sha1, url: 'https://github.com/o/r/blob/main/a.json', license: 'MIT' },
+      preview: null, preview_note: 'V9 样图', verified_at: '2026-12-14',
+    });
+    const mkQ = (id) => ({
+      source_id: 'demo', source_sha: sha1, card_id: id, bucket: 'styles',
+      filename: `${id}.jpg`, image_index: 0,
+      source_url: `https://raw.githubusercontent.com/o/r/main/${id}.jpg`, priority: 10,
+    });
+    const dl = async (_u, dest) => { writeFileSync(dest, tinyJpg); return dest; };
+    const comp = async (_s, out) => { writeFileSync(out, tinyJpg); return { bytes: tinyJpg.length, width: 512, height: 512, origWidth: 512 }; };
+    const bareHead = () => execFileSync('git', ['--git-dir', bare, 'rev-parse', 'refs/heads/main'], { encoding: 'utf8' }).trim();
+    const bareTreeFiles = () => execFileSync('git', ['--git-dir', bare, 'ls-tree', '-r', '--name-only', 'refs/heads/main'], { encoding: 'utf8' })
+      .trim().split(/\r?\n/).filter(Boolean);
+
+    mkdirSync(join(work, 'data/cards'), { recursive: true });
+    mkdirSync(join(work, 'media/styles'), { recursive: true });
+    mkdirSync(join(work, 'docs/official'), { recursive: true });
+    writeFileSync(join(work, 'docs/official/snapshot.json'), JSON.stringify({
+      schema_version: 1, fetched_at: new Date().toISOString(), status: 'ok', articles: [],
+    }));
+    writeFileSync(join(work, 'upstream/manifest.json'), JSON.stringify({
+      sources: [{
+        id: 'demo', repo: 'o/r', include: ['a.json'], sync: 'once', pinned_sha: sha1,
+        license: 'MIT', private_only: false, kind: 'prompt',
+        image_hosts: ['raw.githubusercontent.com'], preview_quota: 10, notes: 'test',
+      }],
+    }));
+    writeFileSync(join(work, 'upstream/state.json'), JSON.stringify({
+      sources: { demo: { sha: sha1, cards: 2, lexicon: 0 } },
+    }));
+    writeJsonl(join(work, 'data/cards/demo.jsonl'), [mkCard('c1'), mkCard('c2')]);
+    writePreviewQueue(work, [mkQ('c1'), mkQ('c2')], { shardLimit: 2 });
+    await buildGallery({ rootDir: work, shardLimit: 2, downloader: dl, compressor: comp });
+    execFileSync('git', ['add', '-A'], { cwd: work, stdio: 'pipe' });
+    execFileSync('git', ['commit', '-m', 'seed baseline'], { cwd: work, stdio: 'pipe' });
+    execFileSync('git', ['push', 'origin', 'main'], { cwd: work, stdio: 'pipe' });
+    const baseHead = bareHead();
+
+    // Case 1 (P1-1): media/manifest.d/x.jpg & media/manifest.d/sub/y.jpg MUST fail all strict gates,
+    // return WAKE with NO push to bare origin, and preserve files untouched on disk!
+    mkdirSync(join(work, 'media/manifest.d/sub'), { recursive: true });
+    writeFileSync(join(work, 'media/manifest.d/x.jpg'), Buffer.alloc(160 * 1024, 0xaa));
+    writeFileSync(join(work, 'media/manifest.d/sub/y.jpg'), tinyJpg);
+
+    assert.equal(isMechanicalAllowedPath('media/manifest.d/x.jpg', { rootDir: work }), false);
+    assert.equal(isMechanicalAllowedPath('media/manifest.d/sub/y.jpg', { rootDir: work }), false);
+    assert.ok(checkNoMjViolations(work).errors.length > 0);
+    assert.ok(checkReadmeAndMedia(work).errors.length > 0);
+    assert.equal(verifyGalleryConsistency(work).ok, false);
+
+    const jpgRes = await runPrecheck({
+      rootDir: work,
+      skipPull: true,
+      skipRemoteInbox: true,
+      skipPush: false,
+      homeDir: tmp,
+      localInboxDir: null,
+      tokenProvider: () => 'local-bare-test-token',
+      docsFetcher: () => '{"articles":[]}',
+      galleryBuilder: (opts) => buildGallery({ ...opts, shardLimit: 2, downloader: dl, compressor: comp }),
+      testRunner: () => ({ status: 0, stdout: '', stderr: '' }),
+    });
+    assert.equal(jpgRes.report.status, 'WAKE');
+    assert.equal(jpgRes.exitCode, 0);
+    assert.equal(jpgRes.report.push.pushed, false);
+    assert.equal(bareHead(), baseHead, 'bare origin MUST NOT receive any commit when x.jpg/sub/y.jpg exist');
+    assert.equal(existsSync(join(work, 'media/manifest.d/x.jpg')), true, 'unrecognized x.jpg must be preserved');
+    assert.equal(existsSync(join(work, 'media/manifest.d/sub/y.jpg')), true, 'unrecognized sub/y.jpg must be preserved');
+    rmSync(join(work, 'media/manifest.d/x.jpg'), { force: true });
+    rmSync(join(work, 'media/manifest.d/sub'), { recursive: true, force: true });
+
+    // Same strict rejection for data/preview-queue.d/x.jpg
+    mkdirSync(join(work, 'data/preview-queue.d'), { recursive: true });
+    writeFileSync(join(work, 'data/preview-queue.d/x.jpg'), tinyJpg);
+    assert.ok(checkNoMjViolations(work).errors.length > 0);
+    assert.ok(checkReadmeAndMedia(work).errors.length > 0);
+    assert.equal(verifyGalleryConsistency(work).ok, false);
+    const qJpgRes = await runPrecheck({
+      rootDir: work,
+      skipPull: true,
+      skipRemoteInbox: true,
+      skipPush: false,
+      homeDir: tmp,
+      localInboxDir: null,
+      tokenProvider: () => 'local-bare-test-token',
+      docsFetcher: () => '{"articles":[]}',
+      galleryBuilder: (opts) => buildGallery({ ...opts, shardLimit: 2, downloader: dl, compressor: comp }),
+      testRunner: () => ({ status: 0, stdout: '', stderr: '' }),
+    });
+    assert.equal(qJpgRes.report.status, 'WAKE');
+    assert.equal(qJpgRes.report.push.pushed, false);
+    assert.equal(bareHead(), baseHead);
+    assert.equal(existsSync(join(work, 'data/preview-queue.d/x.jpg')), true);
+    rmSync(join(work, 'data/preview-queue.d/x.jpg'), { force: true });
+
+    // Case 2 (P1-2): Unreferenced valid shards + own .tmp with NO upstream change (needsRebuild=false)
+    // MUST be swept BEFORE commit/push; bare origin MUST NOT contain any of these garbage files!
+    mkdirSync(join(work, 'media/manifest.d'), { recursive: true });
+    mkdirSync(join(work, 'data/preview-queue.d'), { recursive: true });
+    const mmGarbage = 'media/manifest.d/demo-p01-deadbeef1234.json';
+    const mmTmp = 'media/manifest.d/.demo-p02-deadbeef1234.json.999.tmp';
+    const mmPrimaryTmp = 'media/manifest.json.999.tmp';
+    const qGarbage = 'data/preview-queue.d/demo-p01-deadbeef1234.json';
+    const qTmp = 'data/preview-queue.d/.demo-p02-deadbeef1234.json.999.tmp';
+    const qPrimaryTmp = 'data/preview-queue.json.999.tmp';
+    for (const rel of [mmGarbage, mmTmp, mmPrimaryTmp, qGarbage, qTmp, qPrimaryTmp]) {
+      writeFileSync(join(work, rel), '{}\n', 'utf8');
+    }
+    // Strict Step 6 gates reject them before cleanup
+    assert.ok(checkNoMjViolations(work).errors.length > 0);
+    assert.ok(checkReadmeAndMedia(work).errors.length > 0);
+    assert.equal(verifyGalleryConsistency(work).ok, false);
+
+    const gcRes = await runPrecheck({
+      rootDir: work,
+      skipPull: true,
+      skipRemoteInbox: true,
+      skipPush: false,
+      homeDir: tmp,
+      localInboxDir: null,
+      tokenProvider: () => 'local-bare-test-token',
+      docsFetcher: () => '{"articles":[]}',
+      galleryBuilder: (opts) => buildGallery({ ...opts, shardLimit: 2, downloader: dl, compressor: comp }),
+      testRunner: () => ({ status: 0, stdout: '', stderr: '' }),
+    });
+    assert.equal(gcRes.report.status, 'SILENT_OK', `unexpected wake: ${gcRes.report.wake_reasons.join('; ')}`);
+    assert.equal(gcRes.exitCode, 2);
+    assert.equal(gcRes.report.push.pushed, false);
+    assert.equal(bareHead(), baseHead, 'garbage-only cleanup must not push a garbage commit to bare origin');
+    for (const rel of [mmGarbage, mmTmp, mmPrimaryTmp, qGarbage, qTmp, qPrimaryTmp]) {
+      assert.equal(existsSync(join(work, rel)), false, `garbage should have been swept: ${rel}`);
+    }
+    const bareFilesAfterGc = bareTreeFiles();
+    for (const rel of [mmGarbage, mmTmp, mmPrimaryTmp, qGarbage, qTmp, qPrimaryTmp]) {
+      assert.equal(bareFilesAfterGc.includes(rel), false);
+    }
+
+    // Case 3: Normal expansion (2 -> 3 items, creating sharded manifest & queue) with skipPush:false
+    // MUST succeed SILENT_OK and push primary + listed shards to bare origin (without any leftover garbage)!
+    writeFileSync(join(work, 'upstream/state.json'), JSON.stringify({
+      sources: { demo: { sha: sha1, cards: 3, lexicon: 0 } },
+    }));
+    writeJsonl(join(work, 'data/cards/demo.jsonl'), [mkCard('c1'), mkCard('c2'), mkCard('c3')]);
+    writePreviewQueue(work, [mkQ('c1'), mkQ('c2'), mkQ('c3')], { shardLimit: 2 });
+    writeFileSync(join(work, mmGarbage), '{}\n', 'utf8');
+    writeFileSync(join(work, mmTmp), '{}\n', 'utf8');
+
+    const expandRes = await runPrecheck({
+      rootDir: work,
+      skipPull: true,
+      skipRemoteInbox: true,
+      skipPush: false,
+      homeDir: tmp,
+      localInboxDir: null,
+      tokenProvider: () => 'local-bare-test-token',
+      docsFetcher: () => '{"articles":[]}',
+      galleryBuilder: (opts) => buildGallery({ ...opts, shardLimit: 2, downloader: dl, compressor: comp }),
+      testRunner: () => ({ status: 0, stdout: '', stderr: '' }),
+    });
+    assert.equal(expandRes.report.status, 'SILENT_OK', `expansion failed: ${expandRes.report.wake_reasons.join('; ')}`);
+    assert.equal(expandRes.exitCode, 2);
+    assert.equal(expandRes.report.push.pushed, true);
+    const expandedHead = bareHead();
+    assert.notEqual(expandedHead, baseHead, 'normal expansion must push a new commit to bare origin');
+    const bareFilesExpanded = bareTreeFiles();
+    const activeMmShards = JSON.parse(readFileSync(join(work, 'media/manifest.json'), 'utf8')).shards;
+    const activeQShards = JSON.parse(readFileSync(join(work, 'data/preview-queue.json'), 'utf8')).shards;
+    assert.equal(activeMmShards.length, 2);
+    assert.equal(activeQShards.length, 2);
+    for (const s of [...activeMmShards, ...activeQShards]) {
+      assert.equal(bareFilesExpanded.includes(s), true, `bare origin missing active shard: ${s}`);
+    }
+    assert.equal(bareFilesExpanded.includes('media/styles/c3.jpg'), true);
+    assert.equal(bareFilesExpanded.includes(mmGarbage), false);
+    assert.equal(bareFilesExpanded.includes(mmTmp), false);
+
+    // Case 4: Pin allowPendingQueuedMedia to Step 0a ONLY; Step 6 MUST remain strict!
+    // Unregistered c4.jpg matches a valid non-MJ queue entry: Step 0a tolerates it so Step 5 runs,
+    // but if Step 5 fails to register c4.jpg, Step 6 strict checkNoMjViolations MUST block commit & push.
+    writeJsonl(join(work, 'data/cards/demo.jsonl'), [mkCard('c1'), mkCard('c2'), mkCard('c3'), mkCard('c4')]);
+    writePreviewQueue(work, [mkQ('c1'), mkQ('c2'), mkQ('c3'), mkQ('c4')], { shardLimit: 2 });
+    writeFileSync(join(work, 'media/styles/c4.jpg'), tinyJpg);
+
+    assert.deepEqual(checkNoMjViolations(work, { allowPendingQueuedMedia: true }).errors, []);
+    assert.ok(
+      checkNoMjViolations(work).errors.some((e) => e.includes('media/styles/c4.jpg')),
+      'strict default checkNoMjViolations must reject unregistered c4.jpg',
+    );
+    let galleryCalled = false;
+    const step6StrictRes = await runPrecheck({
+      rootDir: work,
+      skipPull: true,
+      skipRemoteInbox: true,
+      skipPush: false,
+      homeDir: tmp,
+      localInboxDir: null,
+      tokenProvider: () => 'local-bare-test-token',
+      docsFetcher: () => '{"articles":[]}',
+      galleryBuilder: async () => {
+        galleryCalled = true;
+        return { downloaded: 0, skipped: 3, failed: 0, failedBySource: {}, totalMediaCount: 3, totalMediaMB: '0.01' };
+      },
+      testRunner: () => ({ status: 0, stdout: '', stderr: '' }),
+    });
+    assert.equal(galleryCalled, true, 'Step 0a allowPendingQueuedMedia should allow Step 5 recovery attempt');
+    assert.equal(step6StrictRes.report.status, 'WAKE');
+    assert.equal(step6StrictRes.exitCode, 0);
+    assert.ok(
+      step6StrictRes.report.wake_reasons.some((r) => r.includes('MJ 条款门禁失败') && r.includes('media/styles/c4.jpg')),
+      `Step 6 strict MJ check must report c4.jpg, got: ${step6StrictRes.report.wake_reasons.join('; ')}`,
+    );
+    assert.equal(step6StrictRes.report.push.pushed, false);
+    assert.equal(bareHead(), expandedHead, 'Step 6 strict failure must prevent pushing to bare origin');
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('P2-1 preflight mivo multi-card sref three-stage rule: allows 8.2+sv4 and null-only, blocks null+sv4 and pure sv4', () => {
   const rules = extractMjRules();
   const ability = JSON.parse(readFileSync(MIVO_ABILITY_FIXTURE_PATH, 'utf8'));
   const repoIdx = buildCardsSrefIndex(ROOT_DIR);
 
-  // Real repo V8.2 cards that also appear in multi-code sv4 cards MUST pass preflightForMivo (matching query --target mivo-8.2)
+  // 1. 8.2 + sv4: MUST pass (real repo cards jf-sref-3173356426, jf-sref-2997587406, jf-sref-2820473532)
   for (const code of ['3173356426', '2997587406', '2820473532']) {
     const res = preflightForMivo(`a lighthouse at dusk --sref ${code} --ar 2:3`, {
       ability,
       rules,
       cardsIndex: repoIdx,
     });
-    assert.equal(res.ok, true, `V8.2 code ${code} should pass but failed: ${res.errors.join('; ')}`);
+    assert.equal(res.ok, true, `V8.2+sv4 code ${code} should pass but failed: ${res.errors.join('; ')}`);
+    assert.equal(res.exitCode, 0);
   }
 
-  // Pure sv4 code MUST still be blocked
+  // 2. null + sv4 (no 8.2): MUST block with exitCode 1 and version info (real repo codes from 47-code audit)
+  for (const code of ['2063895279', '296159611']) {
+    const res = preflightForMivo(`portrait --sref ${code}`, {
+      ability,
+      rules,
+      cardsIndex: repoIdx,
+    });
+    assert.equal(res.ok, false, `null+sv4 code ${code} must be blocked`);
+    assert.equal(res.exitCode, 1);
+    assert.ok(res.errors.some((e) => e.includes('sv4')), `error must mention sv4: ${res.errors.join('; ')}`);
+  }
+
+  // 3. null only: MUST preserve original single-null-card pass behavior (real repo code blg-sref-3681152159)
+  const nullOnly = preflightForMivo('portrait --sref 3681152159', { ability, rules, cardsIndex: repoIdx });
+  assert.equal(nullOnly.ok, true);
+  assert.equal(nullOnly.exitCode, 0);
+
+  // 4. pure sv4: MUST still be blocked
   const pureSv4 = preflightForMivo('portrait --sref 3888887470', { ability, rules, cardsIndex: repoIdx });
   assert.equal(pureSv4.ok, false);
+  assert.equal(pureSv4.exitCode, 1);
   assert.ok(pureSv4.errors.some((e) => e.includes('sv4')));
 
-  // Synthetic offline index: (8.2 + sv4) passes without warning; (null + sv4) passes with warning; (sv4 + sv4) blocks
+  // Synthetic offline index verifying all four combinations
   const synIdx = buildCardsSrefIndex([
     { id: 'sv4-a', type: 'sref', params: '--sref 555001', sref_version: '4' },
     { id: 'v82-a', type: 'sref', params: '--sref 555001', sref_version: '8.2' },
@@ -2594,18 +2864,27 @@ test('P2-1 preflight mivo multi-card sref collision: allows 8.2+sv4 codes (jf-sr
     { id: 'null-b', type: 'sref', params: '--sref 555002', sref_version: null },
     { id: 'sv4-c1', type: 'sref', params: '--sref 555003', sref_version: '4' },
     { id: 'sv4-c2', type: 'sref', params: '--sref 555003', sref_version: '4' },
+    { id: 'null-d1', type: 'sref', params: '--sref 555004', sref_version: null },
+    { id: 'null-d2', type: 'sref', params: '--sref 555004', sref_version: null },
   ]);
   const r82 = preflightForMivo('portrait --sref 555001', { ability, rules, cardsIndex: synIdx });
   assert.equal(r82.ok, true);
+  assert.equal(r82.exitCode, 0);
   assert.equal(r82.warnings.length, 0);
 
-  const rNull = preflightForMivo('portrait --sref 555002', { ability, rules, cardsIndex: synIdx });
-  assert.equal(rNull.ok, true);
-  assert.ok(rNull.warnings.some((w) => w.includes('未验证')));
+  const rNullSv4 = preflightForMivo('portrait --sref 555002', { ability, rules, cardsIndex: synIdx });
+  assert.equal(rNullSv4.ok, false);
+  assert.equal(rNullSv4.exitCode, 1);
+  assert.ok(rNullSv4.errors.some((e) => e.includes('sv4')));
 
   const rAllSv4 = preflightForMivo('portrait --sref 555003', { ability, rules, cardsIndex: synIdx });
   assert.equal(rAllSv4.ok, false);
+  assert.equal(rAllSv4.exitCode, 1);
   assert.ok(rAllSv4.errors.some((e) => e.includes('sv4')));
+
+  const rAllNull = preflightForMivo('portrait --sref 555004', { ability, rules, cardsIndex: synIdx });
+  assert.equal(rAllNull.ok, true);
+  assert.equal(rAllNull.exitCode, 0);
 });
 
 test('P2-2 readme wall excludes sv4 even when data/mine references it, and requires channel=mivo & matching engine_version', () => {

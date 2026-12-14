@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import {
   DEFAULT_MANIFEST_SHARD_LIMIT, MEDIA_MAX_FILE_BYTES, MEDIA_MAX_TOTAL_BYTES, ROOT_DIR,
-  cleanupMediaManifestGarbage, downloadFileSafeAsync, extractMjRules, hasMediaManifestFiles,
-  isMediaManifestFile, listJsonlFiles, loadManifest, loadMediaManifest, loadPreviewQueue,
-  loadState, readJsonl, sha256File, todayShanghai, walkFiles, writeJsonl, writeMediaManifest,
+  cleanupMediaManifestGarbage, cleanupPreviewQueueGarbage, downloadFileSafeAsync, extractMjRules,
+  findUnexpectedShardEntries, hasMediaManifestFiles, listJsonlFiles, loadManifest,
+  loadMediaManifest, loadPreviewQueue, loadState, readJsonl, sha256File, todayShanghai,
+  walkFiles, writeJsonl, writeMediaManifest,
 } from './lib/common.mjs';
 import { preflightPrompt } from './preflight.mjs';
 
@@ -677,6 +678,13 @@ export async function buildGallery({
 
   const stats = renderGalleryAndReadme({ rootDir });
 
+  // Sweep ONLY unreferenced valid shards & own .tmp files before strict consistency check
+  // (unknown files like images or subdirectories are never deleted and will fail verification below)
+  if (hasMediaManifestFiles(rootDir)) {
+    cleanupMediaManifestGarbage(rootDir, mediaManifest);
+  }
+  cleanupPreviewQueueGarbage(rootDir);
+
   // Verify cards, gallery pages, and README index all match media/manifest.json before clearing render_pending (#10)
   const syncCheck = verifyCardsAndGallerySync(rootDir, mediaManifest);
   if (!syncCheck.ok) {
@@ -689,9 +697,6 @@ export async function buildGallery({
   if (mediaManifest.render_pending) {
     delete mediaManifest.render_pending;
     writeMediaManifest(rootDir, mediaManifest, { shardLimit });
-  } else if (hasMediaManifestFiles(rootDir)) {
-    // Sweep any unreferenced garbage shards / leftover tmp files from an earlier interrupted write
-    cleanupMediaManifestGarbage(rootDir, mediaManifest);
   }
 
   return { downloaded, skipped, failed, failedBySource, pendingRetries, failures: failures.slice(0, 20), ...stats };
@@ -838,10 +843,13 @@ export function verifyCardsAndGallerySync(rootDir = ROOT_DIR, mediaManifest = nu
   }
 
   // 4. Reverse orphan check (#10): data/preview-queue.json (+ shards) items MUST map to an existing card
+  let activeQueueShards = new Set();
   if (errors.length < 20) {
     let queueItems = [];
     try {
-      queueItems = loadPreviewQueue(rootDir).items || [];
+      const qObj = loadPreviewQueue(rootDir);
+      queueItems = qObj.items || [];
+      activeQueueShards = new Set(Array.isArray(qObj.shards) ? qObj.shards : []);
     } catch (e) {
       errors.push(e.message);
     }
@@ -855,17 +863,40 @@ export function verifyCardsAndGallerySync(rootDir = ROOT_DIR, mediaManifest = nu
   }
 
   // 5. Reverse orphan check (#10): files on disk under media/ MUST be registered & referenced by a card
+  // Only primary media/manifest.json and shards explicitly listed in its `shards` array are exempt.
+  const activeManifestShards = new Set(Array.isArray(mediaManifest?.shards) ? mediaManifest.shards : []);
   const mediaDir = join(rootDir, 'media');
   if (existsSync(mediaDir) && errors.length < 20) {
     for (const absFile of walkFiles(mediaDir)) {
       if (errors.length >= 20) break;
       const rel = relative(rootDir, absFile).replace(/\\/g, '/');
-      if (isMediaManifestFile(rel) || rel.endsWith('.gitkeep')) continue;
+      if (rel === 'media/manifest.json' || activeManifestShards.has(rel) || rel.endsWith('.gitkeep')) continue;
       if (!manifestFiles[rel]) {
         errors.push(`media/ 存在未登记于 manifest 的孤儿媒体文件：${rel}`);
       } else if (!referencedByCards.has(rel)) {
         errors.push(`media/ 存在未被任何卡片引用的孤儿媒体文件：${rel}`);
       }
+    }
+  }
+
+  // 6. Strict shard directory check: neither media/manifest.d/ nor data/preview-queue.d/ may contain
+  //    any entry (subdirectory, image, .tmp, or unreferenced shard) not listed in primary `shards`.
+  if (errors.length < 20) {
+    for (const u of findUnexpectedShardEntries(rootDir, {
+      kind: 'manifest',
+      activeShards: activeManifestShards,
+      allowOwnGarbage: false,
+    })) {
+      if (errors.length >= 20) break;
+      errors.push(`media/manifest.d 存在未登记条目：${u}`);
+    }
+    for (const u of findUnexpectedShardEntries(rootDir, {
+      kind: 'queue',
+      activeShards: activeQueueShards,
+      allowOwnGarbage: false,
+    })) {
+      if (errors.length >= 20) break;
+      errors.push(`data/preview-queue.d 存在未登记条目：${u}`);
     }
   }
 

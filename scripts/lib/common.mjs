@@ -45,43 +45,137 @@ export const MEDIA_MAX_TOTAL_BYTES = 250 * 1024 * 1024;
 export const DEFAULT_MANIFEST_SHARD_LIMIT = 1000;
 const MAX_REDIRECTS = 5;
 
-const MEDIA_MANIFEST_SHARD_RE = /^media\/manifest\.d\/[a-z0-9-]+-p\d{2}-([0-9a-f]{12})\.json$/;
-const PREVIEW_QUEUE_SHARD_RE = /^data\/preview-queue\.d\/[a-z0-9-]+-p\d{2}-([0-9a-f]{12})\.json$/;
+export const MEDIA_MANIFEST_SHARD_RE = /^media\/manifest\.d\/[a-z0-9-]+-p\d{2}-([0-9a-f]{12})\.json$/;
+export const PREVIEW_QUEUE_SHARD_RE = /^data\/preview-queue\.d\/[a-z0-9-]+-p\d{2}-([0-9a-f]{12})\.json$/;
+export const MEDIA_MANIFEST_SHARD_TMP_RE = /^media\/manifest\.d\/\.[a-z0-9-]+-p\d{2}-[0-9a-f]{12}\.json\.\d+\.tmp$/;
+export const MEDIA_MANIFEST_PRIMARY_TMP_RE = /^media\/manifest\.json\.\d+\.tmp$/;
+export const PREVIEW_QUEUE_SHARD_TMP_RE = /^data\/preview-queue\.d\/\.[a-z0-9-]+-p\d{2}-[0-9a-f]{12}\.json\.\d+\.tmp$/;
+export const PREVIEW_QUEUE_PRIMARY_TMP_RE = /^data\/preview-queue\.json\.\d+\.tmp$/;
 
 /**
- * 识别属于 media/manifest 体系的文件（主文件、分片目录内的分片与中断残留垃圾/tmp 文件），
- * 供 check-no-mj / check-readme / 磁盘孤儿扫描跳过，避免中断垃圾被误判为未登记媒体文件。
+ * 严格识别属于 media/manifest 体系的清单文件：仅主文件及分片目录下一层严格匹配
+ * `^<source_id>-p\d{2}-[0-9a-f]{12}\.json$` 的分片文件；.tmp、子目录、非 json 文件一律返回 false。
  */
 export function isMediaManifestFile(relPath) {
   const norm = String(relPath || '').replace(/\\/g, '/').replace(/^\.\//, '');
-  return (
-    norm === 'media/manifest.json'
-    || /^media\/manifest\.json(?:\.[^/]+)?\.tmp$/.test(norm)
-    || norm.startsWith('media/manifest.d/')
-  );
+  return norm === 'media/manifest.json' || MEDIA_MANIFEST_SHARD_RE.test(norm);
 }
 
+/**
+ * 严格识别属于 data/preview-queue 体系的清单文件：仅主文件及分片目录下一层严格匹配
+ * `^<source_id>-p\d{2}-[0-9a-f]{12}\.json$` 的分片文件；.tmp、子目录、非 json 文件一律返回 false。
+ */
 export function isPreviewQueueFile(relPath) {
   const norm = String(relPath || '').replace(/\\/g, '/').replace(/^\.\//, '');
-  return (
-    norm === 'data/preview-queue.json'
-    || /^data\/preview-queue\.json(?:\.[^/]+)?\.tmp$/.test(norm)
-    || norm.startsWith('data/preview-queue.d/')
-  );
+  return norm === 'data/preview-queue.json' || PREVIEW_QUEUE_SHARD_RE.test(norm);
+}
+
+export function isOwnManifestTmpFile(relPath) {
+  const norm = String(relPath || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  return MEDIA_MANIFEST_PRIMARY_TMP_RE.test(norm) || MEDIA_MANIFEST_SHARD_TMP_RE.test(norm);
+}
+
+export function isOwnPreviewQueueTmpFile(relPath) {
+  const norm = String(relPath || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  return PREVIEW_QUEUE_PRIMARY_TMP_RE.test(norm) || PREVIEW_QUEUE_SHARD_TMP_RE.test(norm);
 }
 
 export function hasMediaManifestFiles(rootDir = ROOT_DIR) {
   return existsSync(join(rootDir, 'media/manifest.json'));
 }
 
-function cleanupUnreferencedFilesInDir(dirPath, relPrefix, activeRelSet) {
+export function readPrimaryShardSet(rootDir = ROOT_DIR) {
+  const manifestShards = new Set();
+  const queueShards = new Set();
+  const mmPath = join(rootDir, 'media/manifest.json');
+  if (existsSync(mmPath)) {
+    try {
+      const mm = JSON.parse(readFileSync(mmPath, 'utf8'));
+      for (const s of Array.isArray(mm.shards) ? mm.shards : []) {
+        const norm = String(s || '').replace(/\\/g, '/').replace(/^\.\//, '');
+        if (MEDIA_MANIFEST_SHARD_RE.test(norm)) manifestShards.add(norm);
+      }
+    } catch { /* ignore unreadable primary; strict checks will report */ }
+  }
+  const qPath = join(rootDir, 'data/preview-queue.json');
+  if (existsSync(qPath)) {
+    try {
+      const q = JSON.parse(readFileSync(qPath, 'utf8'));
+      for (const s of Array.isArray(q.shards) ? q.shards : []) {
+        const norm = String(s || '').replace(/\\/g, '/').replace(/^\.\//, '');
+        if (PREVIEW_QUEUE_SHARD_RE.test(norm)) queueShards.add(norm);
+      }
+    } catch { /* ignore unreadable primary; strict checks will report */ }
+  }
+  return {
+    manifestShards,
+    queueShards,
+    allShards: new Set([...manifestShards, ...queueShards]),
+  };
+}
+
+/**
+ * 扫描分片目录与主文件同级目录中的异常条目：
+ * - 严格模式（allowOwnGarbage=false）：只要出现主文件 `shards` 未列出的任何条目（含子目录、图片、.tmp、未引用分片），全部返回；
+ * - 预检恢复模式（allowOwnGarbage=true，仅限 precheck Step 0a）：仅容忍符合严格分片命名的未引用分片与本脚本写出的 .tmp，
+ *   图片、子目录、其他不认识的文件一律返回报错。
+ */
+export function findUnexpectedShardEntries(
+  rootDir = ROOT_DIR,
+  { kind, activeShards = [], allowOwnGarbage = false } = {},
+) {
+  const isManifest = kind === 'manifest';
+  const dirRel = isManifest ? 'media/manifest.d' : 'data/preview-queue.d';
+  const parentRel = isManifest ? 'media' : 'data';
+  const shardRe = isManifest ? MEDIA_MANIFEST_SHARD_RE : PREVIEW_QUEUE_SHARD_RE;
+  const shardTmpRe = isManifest ? MEDIA_MANIFEST_SHARD_TMP_RE : PREVIEW_QUEUE_SHARD_TMP_RE;
+  const primaryTmpRe = isManifest ? MEDIA_MANIFEST_PRIMARY_TMP_RE : PREVIEW_QUEUE_PRIMARY_TMP_RE;
+  const anyPrimaryTmpNameRe = isManifest
+    ? /^manifest\.json(?:\.[^/]+)?\.tmp$/
+    : /^preview-queue\.json(?:\.[^/]+)?\.tmp$/;
+  const activeSet = new Set([...activeShards].map((s) => String(s || '').replace(/\\/g, '/').replace(/^\.\//, '')));
+  const unexpected = [];
+
+  const shardDirAbs = join(rootDir, dirRel);
+  if (existsSync(shardDirAbs)) {
+    for (const dirent of readdirSync(shardDirAbs, { withFileTypes: true })) {
+      if (!dirent.isFile()) {
+        unexpected.push(`${dirRel}/${dirent.name}/`);
+        continue;
+      }
+      const rel = `${dirRel}/${dirent.name}`;
+      if (activeSet.has(rel) && shardRe.test(rel)) continue;
+      if (allowOwnGarbage && (shardRe.test(rel) || shardTmpRe.test(rel))) continue;
+      unexpected.push(rel);
+    }
+  }
+
+  const parentAbs = join(rootDir, parentRel);
+  if (existsSync(parentAbs)) {
+    for (const dirent of readdirSync(parentAbs, { withFileTypes: true })) {
+      if (!dirent.isFile()) continue;
+      if (!anyPrimaryTmpNameRe.test(dirent.name)) continue;
+      const rel = `${parentRel}/${dirent.name}`;
+      if (allowOwnGarbage && primaryTmpRe.test(rel)) continue;
+      unexpected.push(rel);
+    }
+  }
+
+  return unexpected.sort((a, b) => a.localeCompare(b));
+}
+
+function cleanupUnreferencedFilesInDir(dirPath, relPrefix, activeRelSet, { shardRe, shardTmpRe }) {
   if (!existsSync(dirPath)) return 0;
   let removed = 0;
-  for (const name of readdirSync(dirPath)) {
-    const rel = `${relPrefix}/${name}`;
-    if (!activeRelSet.has(rel)) {
+  for (const dirent of readdirSync(dirPath, { withFileTypes: true })) {
+    // Never delete subdirectories or non-files; strict gates will reject them and preserve the scene
+    if (!dirent.isFile()) continue;
+    const rel = `${relPrefix}/${dirent.name}`;
+    const isUnreferencedShard = shardRe.test(rel) && !activeRelSet.has(rel);
+    const isOwnTmp = shardTmpRe.test(rel);
+    if (isUnreferencedShard || isOwnTmp) {
       try {
-        unlinkSync(join(dirPath, name));
+        unlinkSync(join(dirPath, dirent.name));
         removed += 1;
       } catch { /* ignore */ }
     }
@@ -91,22 +185,74 @@ function cleanupUnreferencedFilesInDir(dirPath, relPrefix, activeRelSet) {
 
 export function cleanupMediaManifestGarbage(rootDir = ROOT_DIR, mediaManifest = null) {
   const primaryPath = join(rootDir, 'media/manifest.json');
-  const mm = mediaManifest || (existsSync(primaryPath) ? JSON.parse(readFileSync(primaryPath, 'utf8')) : { shards: [] });
+  let mm = mediaManifest;
+  if (!mm) {
+    if (!existsSync(primaryPath)) return 0;
+    try {
+      mm = JSON.parse(readFileSync(primaryPath, 'utf8'));
+    } catch {
+      return 0;
+    }
+  }
   const active = new Set(Array.isArray(mm.shards) ? mm.shards : []);
-  let removed = cleanupUnreferencedFilesInDir(join(rootDir, 'media/manifest.d'), 'media/manifest.d', active);
-  // Also sweep any leftover primary .tmp files in media/
+  let removed = cleanupUnreferencedFilesInDir(
+    join(rootDir, 'media/manifest.d'),
+    'media/manifest.d',
+    active,
+    { shardRe: MEDIA_MANIFEST_SHARD_RE, shardTmpRe: MEDIA_MANIFEST_SHARD_TMP_RE },
+  );
+  // Sweep ONLY our own leftover primary .tmp files in media/
   const mediaDir = join(rootDir, 'media');
   if (existsSync(mediaDir)) {
-    for (const name of readdirSync(mediaDir)) {
-      if (/^manifest\.json(?:\.[^/]+)?\.tmp$/.test(name)) {
+    for (const dirent of readdirSync(mediaDir, { withFileTypes: true })) {
+      if (!dirent.isFile()) continue;
+      if (MEDIA_MANIFEST_PRIMARY_TMP_RE.test(`media/${dirent.name}`)) {
         try {
-          unlinkSync(join(mediaDir, name));
+          unlinkSync(join(mediaDir, dirent.name));
           removed += 1;
         } catch { /* ignore */ }
       }
     }
   }
   return removed;
+}
+
+export function cleanupPreviewQueueGarbage(rootDir = ROOT_DIR, previewQueue = null) {
+  const primaryPath = join(rootDir, 'data/preview-queue.json');
+  let pq = previewQueue;
+  if (!pq) {
+    if (!existsSync(primaryPath)) return 0;
+    try {
+      pq = JSON.parse(readFileSync(primaryPath, 'utf8'));
+    } catch {
+      return 0;
+    }
+  }
+  const active = new Set(Array.isArray(pq.shards) ? pq.shards : []);
+  let removed = cleanupUnreferencedFilesInDir(
+    join(rootDir, 'data/preview-queue.d'),
+    'data/preview-queue.d',
+    active,
+    { shardRe: PREVIEW_QUEUE_SHARD_RE, shardTmpRe: PREVIEW_QUEUE_SHARD_TMP_RE },
+  );
+  // Sweep ONLY our own leftover primary .tmp files in data/
+  const dataDir = join(rootDir, 'data');
+  if (existsSync(dataDir)) {
+    for (const dirent of readdirSync(dataDir, { withFileTypes: true })) {
+      if (!dirent.isFile()) continue;
+      if (PREVIEW_QUEUE_PRIMARY_TMP_RE.test(`data/${dirent.name}`)) {
+        try {
+          unlinkSync(join(dataDir, dirent.name));
+          removed += 1;
+        } catch { /* ignore */ }
+      }
+    }
+  }
+  return removed;
+}
+
+export function cleanupShardGarbage(rootDir = ROOT_DIR) {
+  return cleanupMediaManifestGarbage(rootDir) + cleanupPreviewQueueGarbage(rootDir);
 }
 
 export function loadMediaManifest(rootDir = ROOT_DIR) {
@@ -365,17 +511,8 @@ export function writePreviewQueue(
   writeFileSync(tmpPrimary, formatQueueItemsJson({ updated_at: updatedAt, shards: shardRelPaths }, primaryItems), 'utf8');
   renameSync(tmpPrimary, primaryPath);
 
-  // 3. Garbage collect unreferenced old shards and leftover tmp files
-  const activeSet = new Set(shardRelPaths);
-  cleanupUnreferencedFilesInDir(shardDir, 'data/preview-queue.d', activeSet);
-  const dataDir = join(rootDir, 'data');
-  if (existsSync(dataDir)) {
-    for (const name of readdirSync(dataDir)) {
-      if (/^preview-queue\.json(?:\.[^/]+)?\.tmp$/.test(name)) {
-        try { unlinkSync(join(dataDir, name)); } catch { /* ignore */ }
-      }
-    }
-  }
+  // 3. Garbage collect unreferenced old shards and own leftover tmp files
+  cleanupPreviewQueueGarbage(rootDir, { shards: shardRelPaths });
 }
 
 export function normalizeHost(raw) {
