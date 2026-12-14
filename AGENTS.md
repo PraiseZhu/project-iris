@@ -65,14 +65,16 @@ node scripts/intake.mjs \
 
 可选：`--mj-job-url "https://www.midjourney.com/jobs/<uuid>"`（仅作文本链接，绝不抓取）、`--model v9`、`--type prompt`。
 
+> **实测件入仓隔离规则**：`data/mine/` 与 `media/mine/` **不在每日自动推送白名单内**。维护伙伴将 `inbox/` 实测件整理到 `data/mine/` 与 `media/mine/` 后，须在独立分支/工作区提交审核或按授权单独推送，严禁滞留在每日自动同步克隆的 `main` 工作区中（以免阻塞次日机械日更）。
+
 ## 5. 禁止事项（硬红线）
 
 1. **禁止自动化访问 MJ 站点**：任何脚本、定时任务、维护伙伴都禁止请求 `midjourney.com`、`www.midjourney.com`、`cdn.midjourney.com`、`*.midjourney.com`、`*.mj.run` 及 Discord MJ 频道；不得抓取或下载 MJ 样图。
    - 唯一例外：`docs.midjourney.com` 公开 Help Center API（`/hc/api/v2/en-us/articles.json`），每天最多拉 1 次纯文字快照。
    - `mj_job_url` 只作文本链接供人点开，任何脚本不得请求。
 2. **仅用户当次明确要求代点生成时才代点**：Mivo 插件没有 MJ 能力。只有**用户当次明确要求代点生成**时，才用 `ego-browser` 操作用户已登录的 `midjourney.com`。
-   - **单次提交 = 单个任务**：官方标准出图每提交 1 次固定出 **1 组 4 张图**（V8.1/V8.2 `--draft` 出 24 张；Video V1 默认出 4 段视频，可用 `--bs 1|2` 减少）。用户要几组就提交几次，不批量、不循环、不重试刷图。
-   - 代点前必须通过 `node scripts/preflight.mjs --submit`（视频加 `--video --submit`），拦截 `--repeat`/`--r` 与 `{a,b}` 排列组合。
+   - **单次提交 = 单个任务**：官方常规生图（关闭 Draft）每提交 1 次固定出 **1 组 4 张图**；开启 Draft 时 V7 出 4 张、V8.1/V8.2 出 **24 张**、**V9 Draft 出图张数待核实**；Video V1 默认出 **4 段视频**（可用 `--bs 1|2` 减少）。用户要几组就提交几次，不批量、不循环、不重试刷图。
+   - 代点前必须先通过 `node scripts/preflight.mjs --submit`（视频加 `--video --submit`），拦截 `--repeat`/`--r` 与 `{a,b}` 排列组合，并在网页提交前**核对当前模型版本、Draft 开关状态与视频批量（`--bs`）设置**。
    - 定时任务与维护伙伴永远不代点。
 3. **视频双路线**：
    - 路线 A：Midjourney Video V1（图生视频，`--motion`/`--raw`/`--loop`/`--end`/`--bs`/`--video`）。

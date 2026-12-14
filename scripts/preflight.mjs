@@ -170,7 +170,7 @@ function checkSubmitModeConstraints(raw, tokens, r, { errors, warnings, suggesti
     suggestions.push('展开花括号排列组合，拆为单条确定提示词逐次提交');
   }
   if (tokens.some((t) => t.flag === '--draft')) {
-    warnings.push('代点提示：V8.1/V8.2 下 --draft 一次任务会生成 24 张小图，请确认符合用户要求张数');
+    warnings.push('代点提示：--draft 下 V7 出 4 张、V8.1/V8.2 一次出 24 张、V9 Draft 张数待核实，代点前务必核对网页 Draft 开关与模型设置并确认符合用户要求张数');
   }
 }
 
@@ -280,9 +280,13 @@ export function preflightPrompt(
   const verSpec = r.versions?.[ver.key];
   const isV9 = ver.key === r.default_version;
 
-  // Check :: multi-prompt weights (supports Unicode / Chinese terms like `风景::2 森林::1`, #14)
-  const bodyWithoutUrls = body.replace(/https?:\/\/\S+/gi, '');
-  if (/(?:^|[^\s:])::(?:-?\d*(?:\.\d+)?)?(?=\s|$)/u.test(bodyWithoutUrls)) {
+  // Check :: multi-prompt weights in prompt body (parameter-level --sref weights live in paramSegment and remain allowed).
+  // Strip normal URLs (preserving any trailing ::weight attached to an image URL) and reject ALL :: forms in V9 (#14).
+  const bodyWithoutUrls = body.replace(
+    /https?:\/\/(?:\[[^\]]+\]|[^\s:]+)(?::\d+)?(?:\/[^\s:]*)*(?:\?[^\s:]*)?(?:#[^\s:]*)?/gi,
+    '',
+  );
+  if (/::/.test(bodyWithoutUrls)) {
     if (verSpec && verSpec.supports_multi_prompt_weights === false) {
       errors.push(`${verSpec.label} 不支持 :: 多重提示词权重语法`);
       if (r.removed_in_v9?.['::']) suggestions.push(r.removed_in_v9['::']);

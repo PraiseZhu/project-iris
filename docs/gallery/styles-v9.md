@@ -615,13 +615,7 @@
 ![V9 英伦艺术摄影：트라이플 앞의 눈물](../../media/styles/seo-v9-01.jpg)
 
 - **类型 / 版本**：`prompt` / `v9`（V9 样图）
-- **参数**：`--ar 4:5 --v 9 --exp 40 --stylize 400
-
-[2단계 Nano Banana 3 얼굴 교체, image 1 = 1단계 결과, image 2 = 서소영 실사 모던 정면 정본]
-Edit image 1: replace only the face of the woman in image 1 with the face of the woman in image 2, so she becomes clearly the same person as in image 2. Match the identity from image 2 closely: eye shape and eyelids, grey-brown eyes, eyebrows, nose bridge and tip, lip shape, cheeks, face shape and jawline. Keep everything else in image 1 exactly unchanged: framing, pose, head angle looking straight into the camera, the long wavy black hair with centre part, the long purple beaded drop earrings, the camel teddy coat, the tall cherry trifle tower, the pink rotary telephone, the teal kitchen cabinets and framed portraits, the yellow table, all colours, the hard frontal flash lighting, the film grain and the editorial photo look. Keep her serious, slightly melancholic expression and the single tear on her cheek. Blend the new face with the lighting, skin texture and colour grading of image 1 so it looks like one untouched photograph.
-
-[3단계 Nano Banana 3 좌우 확장, 4:5 교체본 양옆에 회색 빈 칸을 붙여 4:3으로]
-Outpaint this photograph. The flat grey bands on the left and right are empty canvas. Fill them by extending the same 1960s English kitchen naturally to the left and right: more turquoise lacquered cupboards above, the white wall with more framed retro portraits, the stainless steel counter with kitchen clutter, more of the yellow formica table in the foreground with small plates and cherries, all lit by the same hard frontal on-camera flash with the same film grain, colours and perspective. Keep the centre of the image exactly as it is: the woman, her face, her tear, her hair, earrings and coat, the cherry trifle tower and the pink rotary telephone must not change at all. No grey left anywhere, no seams, one continuous untouched editorial photograph in 4:3 landscape.`
+- **参数**：`--ar 4:5 --v 9 --exp 40 --stylize 400`
 - **提示词 / 说明**：Miles Aldridge style hyperreal colour fashion photograph. A young Korean woman with long wavy black hair, long purple beaded earrings and a camel coat sits perfectly still at a lemon-yellow formica table in a glossy 1960s English kitchen with turquoise cupboards, in front of a towering red-and-white trifle, a single tear on her cheek, a pink rotary telephone off the hook beside her. Lacquered surfaces, candy colours,
 - **标签**：V9原生、艺术摄影、人像、胶片感、v9、editorial、art-photography、portrait、exp
 - **来源**：[`eiaserinnys/seosoyoung-blog`](https://github.com/eiaserinnys/seosoyoung-blog/blob/0432e9d32f4642a7baf004e90792970b1ee76f7e/content/gallery/mj-v9-british-art-photo.md) · 许可：`MIT`

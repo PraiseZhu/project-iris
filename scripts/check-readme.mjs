@@ -99,6 +99,7 @@ export function checkReadmeAndMedia(rootDir = ROOT_DIR) {
   let mediaCount = 0;
   let mediaTotalBytes = 0;
   let widthUnder512 = 0;
+  let widthOver512 = 0;
   for (const file of walkFiles(mediaDir)) {
     const rel = relative(rootDir, file).replace(/\\/g, '/');
     if (rel.endsWith('media/manifest.json') || rel.endsWith('.gitkeep')) continue;
@@ -109,15 +110,23 @@ export function checkReadmeAndMedia(rootDir = ROOT_DIR) {
       errors.push(`媒体文件超过单张上限 150 KB：${rel} (${Math.round(size / 1024)} KB)`);
     }
     const meta = mediaManifest[rel];
-    if (meta && meta.orig_width >= 512 && !meta.size_capped) {
-      const dim = readJpegDimensions(readFileSync(file));
-      if (dim && dim.width < 512) {
-        widthUnder512 += 1;
-        if (widthUnder512 <= 10) {
-          errors.push(`媒体宽度未按 512px 压缩：${rel} (实际 ${dim.width}px，原图 ${meta.orig_width}px)`);
-        }
+    const dim = readJpegDimensions(readFileSync(file));
+    if (dim && dim.width > 512) {
+      widthOver512 += 1;
+      if (widthOver512 <= 10) {
+        errors.push(`媒体宽度超过 512px 上限：${rel} (实际 ${dim.width}px)`);
       }
     }
+    // Original images < 512px are intentionally kept at original width without upscaling (#18)
+    if (meta && meta.orig_width >= 512 && !meta.size_capped && dim && dim.width < 512) {
+      widthUnder512 += 1;
+      if (widthUnder512 <= 10) {
+        errors.push(`媒体宽度未按 512px 压缩：${rel} (实际 ${dim.width}px，原图 ${meta.orig_width}px)`);
+      }
+    }
+  }
+  if (widthOver512 > 10) {
+    errors.push(`共有 ${widthOver512} 张媒体宽度超过 512px`);
   }
   if (widthUnder512 > 10) {
     errors.push(`共有 ${widthUnder512} 张媒体宽度低于 512px`);

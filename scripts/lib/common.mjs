@@ -298,8 +298,10 @@ export function detectModelVersion(text = '', fallback = 'unknown') {
   const s = String(text || '');
   if (/--video\b|--motion\s+(?:low|high)|--bs\s+[124]|--loop\b|--end\s+/i.test(s)) return 'video-v1';
   if (/--niji\s*8\b|niji\s*8\b/i.test(s)) return 'niji8';
+  // Explicit legacy versions (--v 6.1, --v 6, --v 5, --niji 7, --niji 6) must NOT fall back to v7/v8/v9 (#18)
+  if (/--niji\s*[1-7]\b|--v(?:ersion)?\s*[1-6](?:\.\d+)?\b/i.test(s)) return 'unknown';
   if (/--v(?:ersion)?\s*9\b|--thinking\b|\bMidjourney\s+V9\b|\bV9\b/i.test(s)) return 'v9';
-  if (/--v(?:ersion)?\s*8(?:\.\d)?\b|\bV8(?:\.\d)?\b/i.test(s)) return 'v8';
+  if (/--v(?:ersion)?\s*8(?:\.\d+)?\b|\bV8(?:\.\d+)?\b/i.test(s)) return 'v8';
   if (/--v(?:ersion)?\s*7\b|\bV7\b/i.test(s)) return 'v7';
   return fallback;
 }

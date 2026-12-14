@@ -40,6 +40,17 @@ export function validateCardRecord(card, { rootDir = ROOT_DIR, checkPreviewExist
         errors.push(`${id}: source.${key} 须为非空字符串`);
       }
     }
+    if (typeof card.source.path === 'string' && card.source.path.includes('+')) {
+      errors.push(`${id}: source.path 不得使用 + 拼接多文件 (${card.source.path})`);
+    }
+    if (typeof card.source.url === 'string' && (!/^https?:\/\//.test(card.source.url) || card.source.url.includes('+'))) {
+      errors.push(`${id}: source.url 非法或含拼接路径 (${card.source.url})`);
+    }
+    if (card.source.urls !== undefined) {
+      if (!Array.isArray(card.source.urls) || card.source.urls.some((u) => typeof u !== 'string' || !/^https?:\/\//.test(u) || u.includes('+'))) {
+        errors.push(`${id}: source.urls 须为合法 URL 数组且不得含 + 拼接`);
+      }
+    }
     if (!(card.source.license === null || typeof card.source.license === 'string')) {
       errors.push(`${id}: source.license 须为字符串或 null`);
     }
@@ -76,12 +87,35 @@ export function validateCardRecord(card, { rootDir = ROOT_DIR, checkPreviewExist
     errors.push(`${id}: verified_at 须为 YYYY-MM-DD`);
   }
 
-  // Enforce every video_prompt card passes Video V1 preflight (#15)
-  if (card.type === 'video_prompt' && rules) {
+  // Enforce every video_prompt card passes Video V1 preflight and is not a comment/CLI snippet (#15)
+  if (card.type === 'video_prompt') {
+    const trimmedText = String(card.text || '').trim();
+    if (/^(?:#|\/\/)/.test(trimmedText)) {
+      errors.push(`${id}: video_prompt 仅为注释行，不应入库为视频提示词`);
+    }
+    if (/\b(?:ffprobe|ffmpeg)\s+-/i.test(trimmedText)) {
+      errors.push(`${id}: video_prompt 为命令行代码（ffprobe/ffmpeg），不应入库为视频提示词`);
+    }
+    if (rules) {
+      const combined = `${card.text || ''} ${card.params || ''}`.trim();
+      const res = preflightPrompt(combined, { video: true, rules });
+      if (!res.ok) {
+        errors.push(`${id}: video_prompt 未通过视频预检 (${res.errors[0]})`);
+      }
+    }
+  }
+  // Enforce every V9 verbatim card passes image preflight (#16)
+  if (
+    rules
+    && card.model_version === 'v9'
+    && card.prompt_provenance !== 'reference_doc'
+    && card.prompt_provenance !== 'inferred'
+    && ['prompt', 'sref', 'combo', 'profile'].includes(card.type)
+  ) {
     const combined = `${card.text || ''} ${card.params || ''}`.trim();
-    const res = preflightPrompt(combined, { video: true, rules });
+    const res = preflightPrompt(combined, { rules });
     if (!res.ok) {
-      errors.push(`${id}: video_prompt 未通过视频预检 (${res.errors[0]})`);
+      errors.push(`${id}: V9 原文卡未通过图片预检 (${res.errors[0]})`);
     }
   }
   return errors;
@@ -97,6 +131,18 @@ export function validateLexiconRecord(entry) {
   }
   if (!entry.source || typeof entry.source.repo !== 'string') {
     errors.push(`${id}: 缺少 source.repo`);
+  } else {
+    if (typeof entry.source.path !== 'string' || !entry.source.path || entry.source.path.includes('+')) {
+      errors.push(`${id}: source.path 须为单文件真实路径且不得含 + (${entry.source.path})`);
+    }
+    if (typeof entry.source.url !== 'string' || !/^https?:\/\//.test(entry.source.url) || entry.source.url.includes('+')) {
+      errors.push(`${id}: source.url 非法或含 + 拼接 (${entry.source.url})`);
+    }
+    if (entry.source.urls !== undefined) {
+      if (!Array.isArray(entry.source.urls) || entry.source.urls.some((u) => typeof u !== 'string' || !/^https?:\/\//.test(u) || u.includes('+'))) {
+        errors.push(`${id}: source.urls 须为合法 URL 数组且不得含 + 拼接`);
+      }
+    }
   }
   return errors;
 }

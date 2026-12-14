@@ -9,9 +9,10 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import {
   MEDIA_MAX_FILE_BYTES, MEDIA_MAX_TOTAL_BYTES, ROOT_DIR,
-  downloadFileSafeAsync, listJsonlFiles, loadManifest,
+  downloadFileSafeAsync, extractMjRules, listJsonlFiles, loadManifest,
   loadState, readJsonl, sha256File, todayShanghai, writeJsonl,
 } from './lib/common.mjs';
+import { preflightPrompt } from './preflight.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -324,7 +325,7 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
   writeDetailGallery(
     'styles-catalog-100.md',
     'MJ 画风目录 100（同主体对照墙）',
-    '同一主体（图书馆捧书少女）在 100+ 风格码下的对照样图（含单图与四宫格多图）；注：多为 V7 / Niji 样图，在 V9 下可能略有差异。',
+    '同一主体（图书馆捧书少女）在 100+ 风格码下的对照样图（含单图与四宫格多图）；注：含 V6.1 / V7 / V8.1 / Niji 6–8 样图（已按原参数标注），在 V9 下可能略有差异。原图宽度 <512px 的小图保持原宽不放大。',
     catalogCards,
   );
 
@@ -371,14 +372,22 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
   const totalMediaCount = mediaEntries.length;
   const totalMediaMB = (mediaEntries.reduce((s, x) => s + (x.bytes || 0), 0) / (1024 * 1024)).toFixed(2);
 
-  // Curated README picks — prioritize diverse verbatim V9 cards
+  // Curated README picks — prioritize diverse verbatim V9 cards that pass image preflight (#16)
+  const specPath = join(rootDir, 'docs/spec/00-overview.md');
+  const mjRules = existsSync(specPath) ? extractMjRules(specPath) : null;
+  const passesImagePreflight = (c) => {
+    if (!mjRules) return true;
+    const combined = `${c.text || ''} ${c.params || ''}`.trim();
+    return preflightPrompt(combined, { rules: mjRules }).ok;
+  };
+  const preflightV9StyleCards = v9StyleCards.filter(passesImagePreflight);
   const featuredV9 = [
-    ...v9StyleCards.filter((c) => c.id.startsWith('nereo-')).slice(0, 4),
-    ...v9StyleCards.filter((c) => c.id.startsWith('jesse-gal-')).slice(0, 4),
-    ...v9StyleCards.filter((c) => c.id.startsWith('mia-')).slice(0, 2),
-    ...v9StyleCards.filter((c) => c.id.startsWith('seo-v9-')).slice(0, 2),
+    ...preflightV9StyleCards.filter((c) => c.id.startsWith('nereo-')).slice(0, 4),
+    ...preflightV9StyleCards.filter((c) => c.id.startsWith('jesse-gal-')).slice(0, 4),
+    ...preflightV9StyleCards.filter((c) => c.id.startsWith('mia-')).slice(0, 2),
+    ...preflightV9StyleCards.filter((c) => c.id.startsWith('seo-v9-')).slice(0, 2),
   ];
-  for (const c of v9StyleCards) {
+  for (const c of preflightV9StyleCards) {
     if (featuredV9.length >= 12) break;
     if (!featuredV9.some((x) => x.id === c.id)) featuredV9.push(c);
   }
@@ -411,6 +420,8 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
     '',
     mineSection,
     '## 2. 风格墙',
+    '',
+    '> 缩略图规格说明：原图宽度 ≥512px 的样图均按宽度 **512px** 等比压缩（单张 ≤150 KB）；**原图本身宽度小于 512px 的小图保持原宽不放大**（避免插值糊化）。',
     '',
     '### 2.1 V9 原生案例与风格配方（精选 12 张 · 原文可追溯）',
     '',
@@ -655,6 +666,94 @@ export async function buildGallery({
 
   const stats = renderGalleryAndReadme({ rootDir });
   return { downloaded, skipped, failed, failedBySource, pendingRetries, failures: failures.slice(0, 20), ...stats };
+}
+
+/**
+ * 检测是否有待补图或待重建画廊项（用于 #10：即使上游版本未变，待补图也能独立触发画廊重建）。
+ */
+export function findPendingGalleryItems(rootDir = ROOT_DIR) {
+  const queuePath = join(rootDir, 'data/preview-queue.json');
+  const mediaManifestPath = join(rootDir, 'media/manifest.json');
+  const queue = existsSync(queuePath) ? (JSON.parse(readFileSync(queuePath, 'utf8')).items || []) : [];
+  const mediaManifest = existsSync(mediaManifestPath)
+    ? JSON.parse(readFileSync(mediaManifestPath, 'utf8'))
+    : { files: {}, pending_retries: [] };
+  const files = mediaManifest.files || {};
+  const pendingRetries = Array.isArray(mediaManifest.pending_retries) ? mediaManifest.pending_retries : [];
+
+  const pendingItems = [];
+  for (const item of queue) {
+    const rel = `media/${item.bucket}/${item.filename}`;
+    const absOut = join(rootDir, rel);
+    const existing = files[rel];
+    const missingFile = !existsSync(absOut);
+    const missingMeta = !existing || !(existing.bytes > 0);
+    const urlMismatch = existing && existing.source_url !== item.source_url;
+    const shaMismatch = existing && item.source_sha && existing.source_sha && existing.source_sha !== item.source_sha;
+    if (missingFile || missingMeta || urlMismatch || shaMismatch) {
+      pendingItems.push({
+        rel,
+        card_id: item.card_id,
+        source_id: item.source_id,
+        reason: missingFile
+          ? 'missing_file'
+          : (missingMeta ? 'missing_meta' : (urlMismatch ? 'url_changed' : 'sha_changed')),
+      });
+    }
+  }
+
+  return {
+    pendingItems,
+    pendingRetries,
+    needsRebuild: pendingItems.length > 0 || pendingRetries.length > 0,
+  };
+}
+
+/**
+ * 推前一致性核对（#10）：比对 preview-queue、media/manifest.json、upstream/state.json 与落盘文件 sha256，
+ * 确保不会带着缺图、旧图或损坏哈希自动推送。
+ */
+export function verifyGalleryConsistency(rootDir = ROOT_DIR, { checkHashes = true } = {}) {
+  const errors = [];
+  const pending = findPendingGalleryItems(rootDir);
+  if (pending.pendingRetries.length > 0) {
+    errors.push(`media/manifest.json 仍有 ${pending.pendingRetries.length} 项 pending_retries 待补图`);
+  }
+  if (pending.pendingItems.length > 0) {
+    const sample = pending.pendingItems.slice(0, 5).map((x) => `${x.card_id}(${x.reason})`).join(', ');
+    errors.push(`preview-queue 有 ${pending.pendingItems.length} 项待补/未更新媒体：${sample}`);
+  }
+
+  const mediaManifestPath = join(rootDir, 'media/manifest.json');
+  const statePath = join(rootDir, 'upstream/state.json');
+  const mediaManifest = existsSync(mediaManifestPath)
+    ? JSON.parse(readFileSync(mediaManifestPath, 'utf8'))
+    : { files: {} };
+  const state = existsSync(statePath) ? loadState(statePath) : { sources: {} };
+  const files = mediaManifest.files || {};
+
+  // Compare media source_sha with upstream/state.json when both exist
+  for (const [rel, meta] of Object.entries(files)) {
+    if (rel.startsWith('media/mine/')) continue;
+    const abs = join(rootDir, rel);
+    if (!existsSync(abs)) {
+      errors.push(`media/manifest.json 登记文件不存在：${rel}`);
+      continue;
+    }
+    const stateSha = meta?.source_id ? state.sources?.[meta.source_id]?.sha : null;
+    if (stateSha && meta.source_sha && meta.source_sha !== stateSha) {
+      errors.push(`媒体来源版本与 state.json 不一致：${rel} (media=${meta.source_sha.slice(0, 7)}, state=${stateSha.slice(0, 7)})`);
+    }
+    if (checkHashes && meta.sha256) {
+      const actual = sha256File(abs);
+      if (actual !== meta.sha256) {
+        errors.push(`媒体文件哈希与 manifest 不一致：${rel}`);
+      }
+    }
+    if (errors.length >= 20) break;
+  }
+
+  return { ok: errors.length === 0, errors };
 }
 
 async function main() {

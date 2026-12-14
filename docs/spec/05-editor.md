@@ -48,5 +48,9 @@
 - **作用与限制**：在生成变体的同时修改提示词或兼容参数（支持影响变体的参数如 `--ar`、`--no`、`--tile` 等；参数之间必须仍兼容）。
   - **重要避坑**：用 Remix 直接改 `--ar` 会**拉伸画面**而不是自然扩图；需要改画幅或补齐被裁切边缘时，请改用网页 **Reframe** 或 **Editor**。
   - Edit Model 生成的图像目前不兼容 Remix。
-- **网页端操作步骤**：在图片详情页 **Creation Actions** 打开 **More options** / Vary 区域进行带提示词修改的变体或使用 **Use Prompt** + 参考图微调。
+- **网页端操作步骤**（依据 `32799074515213-remix.md`）：
+  1. 在 Create 或 Organize 页点开目标图片，在右侧 **Creation Actions** 找到 **Remix**（若未显示，点击 **More options** 并勾选 **Remix**）。
+  2. 选择强度 **Subtle** 或 **Strong**（注意：**不要点 Vary**，Vary 会立即提交新生成而消耗一次任务）。
+  3. 确认 Imagine 栏自动带入原图与原提示词并显示 **"Remix"** 标签后，再修改提示词或兼容参数并提交（若改坏可用 Reset Prompt 恢复原词）。
+  4. 如需同时做扩图/局部重绘与改词，点击 **Editor** 在 **Edit Prompt** 区域修改。
 - **Discord 参考（仅作人类参考，agent 严禁操作 Discord）**：通过 `/settings` 开启 Remix Mode 或 `/prefer remix` 开关，之后点 `V1–V4` / Vary Region / 刷新 / Pan 会弹出提示词编辑框。

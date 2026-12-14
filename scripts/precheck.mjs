@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 import {
-  cpSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, statSync, writeFileSync,
+  cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
@@ -12,7 +12,7 @@ import {
 } from './lib/common.mjs';
 import { fetchOfficialDocsSnapshot } from './fetch-official-docs.mjs';
 import { syncUpstreams } from './sync-upstream.mjs';
-import { buildGallery } from './build-gallery.mjs';
+import { buildGallery, findPendingGalleryItems, verifyGalleryConsistency } from './build-gallery.mjs';
 import { checkNoMjViolations } from './check-no-mj.mjs';
 import { checkReadmeAndMedia } from './check-readme.mjs';
 import { validateManifestObject } from './validate-manifest.mjs';
@@ -64,27 +64,78 @@ function runGit(args, { cwd = ROOT_DIR, env = process.env, timeout = 60_000, spa
   return spawner('git', args, { cwd, env, encoding: 'utf8', timeout });
 }
 
-function parsePorcelainPaths(stdout) {
+function parsePorcelainZ(stdout) {
+  const tokens = String(stdout || '').split('\0');
   const paths = [];
-  for (const rawLine of String(stdout || '').split(/\r?\n/)) {
-    if (!rawLine.trim()) continue;
-    let pathPart = rawLine.slice(3).trim();
-    if (pathPart.includes(' -> ')) {
-      const [from, to] = pathPart.split(' -> ');
-      paths.push(from.replace(/^"|"$/g, ''), to.replace(/^"|"$/g, ''));
-    } else {
-      paths.push(pathPart.replace(/^"|"$/g, ''));
+  for (let i = 0; i < tokens.length; i++) {
+    const entry = tokens[i];
+    if (!entry || entry.length < 4) continue;
+    const xy = entry.slice(0, 2);
+    const pathA = entry.slice(3);
+    if (pathA) paths.push(pathA);
+    if (xy[0] === 'R' || xy[0] === 'C' || xy[1] === 'R' || xy[1] === 'C') {
+      const pathB = tokens[i + 1];
+      if (pathB) paths.push(pathB);
+      i += 1;
     }
   }
-  return [...new Set(paths.filter(Boolean))];
+  return [...new Set(paths)];
+}
+
+function parseNameStatusZ(stdout) {
+  const tokens = String(stdout || '').split('\0');
+  const paths = [];
+  let i = 0;
+  while (i < tokens.length) {
+    const status = tokens[i];
+    if (!status) {
+      i += 1;
+      continue;
+    }
+    const p1 = tokens[i + 1];
+    if (p1) paths.push(p1);
+    if (/^[RC]/.test(status)) {
+      const p2 = tokens[i + 2];
+      if (p2) paths.push(p2);
+      i += 3;
+    } else {
+      i += 2;
+    }
+  }
+  return [...new Set(paths)];
+}
+
+function parseStrictNonNegInt(res, label) {
+  if (!res || res.error || res.status !== 0) {
+    throw new Error(`${label} 失败 (exit=${res?.status ?? 'err'}): ${(res?.stderr || res?.error?.message || '').trim().slice(0, 140)}`);
+  }
+  const raw = String(res.stdout || '').trim();
+  if (!/^\d+$/.test(raw)) {
+    throw new Error(`${label} 输出无法解析为非负整数：「${raw.slice(0, 80)}」`);
+  }
+  return Number(raw);
+}
+
+function parseLeftRightCounts(res, label) {
+  if (!res || res.error || res.status !== 0) {
+    throw new Error(`${label} 失败 (exit=${res?.status ?? 'err'}): ${(res?.stderr || res?.error?.message || '').trim().slice(0, 140)}`);
+  }
+  const raw = String(res.stdout || '').trim();
+  const m = /^(\d+)\s+(\d+)$/.exec(raw);
+  if (!m) {
+    throw new Error(`${label} 输出无法解析：「${raw.slice(0, 80)}」`);
+  }
+  return { behind: Number(m[1]), ahead: Number(m[2]) };
 }
 
 /**
- * 校验当前仓库是否满足自动推送 main 的安全门槛：
- * 1. 当前分支必须为 main；
- * 2. 不能落后 origin/main；
- * 3. 工作区脏改动 + 尚未推送的 origin/main..HEAD 提交改动，必须 100% 落在机械更新白名单内，
- *    绝不允许推送 docs/spec、mj-rules 或脚本/清单改动。
+ * 校验当前仓库是否满足自动推送 main 的安全门槛（#7 + #11）：
+ * 1. 当前分支必须为 main，并锁定精确 HEAD commit SHA；
+ * 2. 不能落后 origin/main，计数命令失败或不可解析必须报错；
+ * 3. 工作区脏改动（status --porcelain -z -uall，含重命名移入/移出）；
+ * 4. 尚未推送的每个提交逐个核查（rev-list --parents 拒绝未审合并提交 +
+ *    diff-tree --no-renames -z 逐提交查移入与移出，杜绝改名绕过与先改后撤绕过）；
+ * 5. 全部触及路径 100% 落在机械更新白名单内，绝不推送 docs/spec、mj-rules、脚本或 data/mine/。
  */
 export function verifyMechanicalPushSafe(rootDir = ROOT_DIR, { spawner = spawnSync } = {}) {
   const branchRes = runGit(['rev-parse', '--abbrev-ref', 'HEAD'], { cwd: rootDir, spawner });
@@ -100,55 +151,117 @@ export function verifyMechanicalPushSafe(rootDir = ROOT_DIR, { spawner = spawnSy
     };
   }
 
-  let behind = 0;
-  let ahead = 0;
-  const lrRes = runGit(['rev-list', '--left-right', '--count', 'origin/main...HEAD'], { cwd: rootDir, spawner });
-  if (lrRes.status === 0) {
-    const parts = lrRes.stdout.trim().split(/\s+/).map(Number);
-    behind = parts[0] || 0;
-    ahead = parts[1] || 0;
-  } else {
+  const headRes = runGit(['rev-parse', 'HEAD'], { cwd: rootDir, spawner });
+  const headSha = headRes.status === 0 ? String(headRes.stdout || '').trim() : '';
+  if (headRes.error || headRes.status !== 0 || !/^[0-9a-f]{40}$/i.test(headSha)) {
     return {
       ok: false,
       branch,
-      reason: `无法对比 origin/main 基线：${(lrRes.stderr || '').trim().slice(0, 140)}`,
+      reason: `无法读取有效 HEAD 提交号：${(headRes.stderr || headRes.error?.message || headSha).trim().slice(0, 140)}`,
     };
   }
+
+  let behind = 0;
+  let ahead = 0;
+  try {
+    const lrRes = runGit(['rev-list', '--left-right', '--count', `origin/main...${headSha}`], { cwd: rootDir, spawner });
+    ({ behind, ahead } = parseLeftRightCounts(lrRes, '对比 origin/main 基线'));
+  } catch (e) {
+    return { ok: false, branch, headSha, reason: e.message };
+  }
+
   if (behind > 0) {
     return {
       ok: false,
       branch,
+      headSha,
       behind,
       ahead,
       reason: `本地 main 落后 origin/main ${behind} 个提交，拒绝自动推送`,
     };
   }
 
-  const statusRes = runGit(['status', '--porcelain', '-uall'], { cwd: rootDir, spawner });
-  if (statusRes.status !== 0) {
-    return { ok: false, branch, reason: `git status 失败：${(statusRes.stderr || '').trim()}` };
+  const statusRes = runGit(['status', '--porcelain', '-z', '-uall'], { cwd: rootDir, spawner });
+  if (statusRes.error || statusRes.status !== 0) {
+    return { ok: false, branch, headSha, reason: `git status 失败：${(statusRes.stderr || statusRes.error?.message || '').trim()}` };
   }
-  const dirtyFiles = parsePorcelainPaths(statusRes.stdout);
+  const dirtyFiles = parsePorcelainZ(statusRes.stdout);
 
-  let committedUnpushedFiles = [];
+  const committedUnpushedFiles = [];
+  const unpushedCommits = [];
   if (ahead > 0) {
-    const diffRes = runGit(['diff', '--name-only', 'origin/main..HEAD'], { cwd: rootDir, spawner });
-    if (diffRes.status !== 0) {
-      return { ok: false, branch, reason: `无法读取待推提交差异：${(diffRes.stderr || '').trim()}` };
+    const revRes = runGit(['rev-list', '--parents', `origin/main..${headSha}`], { cwd: rootDir, spawner });
+    if (revRes.error || revRes.status !== 0) {
+      return { ok: false, branch, headSha, reason: `无法枚举待推提交列表：${(revRes.stderr || revRes.error?.message || '').trim()}` };
     }
-    committedUnpushedFiles = diffRes.stdout.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    const revLines = String(revRes.stdout || '').split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    if (revLines.length !== ahead) {
+      return {
+        ok: false,
+        branch,
+        headSha,
+        behind,
+        ahead,
+        reason: `待推提交计数不一致（count=${ahead}, rev-list=${revLines.length}），已中止自动推送`,
+      };
+    }
+
+    for (const line of revLines) {
+      const [commitSha, ...parents] = line.split(/\s+/);
+      unpushedCommits.push(commitSha);
+      if (parents.length > 1) {
+        return {
+          ok: false,
+          branch,
+          headSha,
+          behind,
+          ahead,
+          reason: `检测到未审合并提交 ${commitSha.slice(0, 7)}（禁止自动推 main）`,
+        };
+      }
+      const dtRes = runGit(
+        ['diff-tree', '--no-commit-id', '--name-status', '-r', '--root', '--no-renames', '-z', commitSha],
+        { cwd: rootDir, spawner },
+      );
+      if (dtRes.error || dtRes.status !== 0) {
+        return {
+          ok: false,
+          branch,
+          headSha,
+          reason: `无法核查待推提交 ${commitSha.slice(0, 7)} 路径：${(dtRes.stderr || dtRes.error?.message || '').trim()}`,
+        };
+      }
+      const commitPaths = parseNameStatusZ(dtRes.stdout);
+      const badInCommit = commitPaths.filter((p) => !isMechanicalAllowedPath(p));
+      if (badInCommit.length > 0) {
+        return {
+          ok: false,
+          branch,
+          headSha,
+          behind,
+          ahead,
+          dirtyFiles,
+          committedUnpushedFiles: [...new Set([...committedUnpushedFiles, ...commitPaths])],
+          forbidden: badInCommit,
+          reason: `待推提交 ${commitSha.slice(0, 7)} 包含非机械更新路径改动（含移出/改名/历史改动，禁止自动推 main）：${badInCommit.slice(0, 8).join(', ')}`,
+        };
+      }
+      committedUnpushedFiles.push(...commitPaths);
+    }
   }
 
-  const allTouched = [...new Set([...dirtyFiles, ...committedUnpushedFiles])];
+  const uniqueCommitted = [...new Set(committedUnpushedFiles)];
+  const allTouched = [...new Set([...dirtyFiles, ...uniqueCommitted])];
   const forbidden = allTouched.filter((p) => !isMechanicalAllowedPath(p));
   if (forbidden.length > 0) {
     return {
       ok: false,
       branch,
+      headSha,
       behind,
       ahead,
       dirtyFiles,
-      committedUnpushedFiles,
+      committedUnpushedFiles: uniqueCommitted,
       forbidden,
       reason: `检测到非机械更新路径改动（禁止自动推 main）：${forbidden.slice(0, 8).join(', ')}`,
     };
@@ -157,10 +270,12 @@ export function verifyMechanicalPushSafe(rootDir = ROOT_DIR, { spawner = spawnSy
   return {
     ok: true,
     branch,
+    headSha,
     behind,
     ahead,
+    unpushedCommits,
     dirtyFiles,
-    committedUnpushedFiles,
+    committedUnpushedFiles: uniqueCommitted,
     forbidden: [],
   };
 }
@@ -200,7 +315,8 @@ export function checkDailyUpstreamChanges({
         if (truncated) {
           touched = true;
         } else {
-          const names = files.map((f) => f.filename || '').filter(Boolean);
+          // Include BOTH filename and previous_filename so moving a file OUT of a watched directory still triggers sync (#9)
+          const names = files.flatMap((f) => [f.filename, f.previous_filename]).filter(Boolean);
           touched = names.some((f) => patterns.some((pat) => matchIncludeGlob(f, pat)));
         }
       } catch {
@@ -266,7 +382,35 @@ function parseRemoteManifestOutput(stdout) {
   return entries;
 }
 
+export function isCompleteInboxItem(dirPath) {
+  if (!existsSync(dirPath)) return { ok: false, reason: '目录不存在' };
+  const st = statSync(dirPath);
+  if (!st.isDirectory()) return { ok: false, reason: '收件项不是目录' };
+  const entryPath = join(dirPath, 'entry.json');
+  if (!existsSync(entryPath)) return { ok: false, reason: '缺少 entry.json（可能仍在写入）' };
+  let entry;
+  try {
+    entry = JSON.parse(readFileSync(entryPath, 'utf8'));
+  } catch {
+    return { ok: false, reason: 'entry.json 尚未写完或非合法 JSON' };
+  }
+  if (!entry || typeof entry !== 'object' || !entry.schema_version || !(entry.raw_prompt || entry.text)) {
+    return { ok: false, reason: 'entry.json 缺少必需字段' };
+  }
+  if (typeof entry.image === 'string' && entry.image) {
+    const imgPath = join(dirPath, entry.image);
+    if (!existsSync(imgPath) || statSync(imgPath).size <= 0) {
+      return { ok: false, reason: `缺少或空图片文件 ${entry.image}` };
+    }
+  }
+  return { ok: true, entry };
+}
+
 function safeCopyAndVerifyLocal(src, dst) {
+  const completeness = isCompleteInboxItem(src);
+  if (!completeness.ok) {
+    throw new Error(`收件项不完整，拒绝搬运并保留原件（${completeness.reason}）：${src}`);
+  }
   const srcManifest = buildDirManifest(src);
   if (srcManifest.size === 0) {
     throw new Error(`源目录为空，拒绝搬运并删除：${src}`);
@@ -278,6 +422,11 @@ function safeCopyAndVerifyLocal(src, dst) {
     const dstManifest = buildDirManifest(staging);
     if (!manifestsEqual(srcManifest, dstManifest)) {
       throw new Error(`本地复制校验不一致：${src}`);
+    }
+    // Re-check source right before committing & deleting so concurrent writes cannot be lost (#8)
+    const srcManifestAfter = buildDirManifest(src);
+    if (!manifestsEqual(srcManifest, srcManifestAfter)) {
+      throw new Error(`复制期间源目录发生变更，已保留原件待下轮收取：${src}`);
     }
     rmSync(dst, { recursive: true, force: true });
     renameSync(staging, dst);
@@ -358,31 +507,46 @@ export function collectInboxes({
         const stagingDir = join(destInbox, `.staging-${item}-${process.pid}-${Date.now()}`);
         const tarTmp = join(destInbox, `.tmp-${item}-${process.pid}-${Date.now()}.tar`);
         try {
-          // Step A: read remote manifest (size + sha256 + relpath)
-          const manifestCmd = `python3 -c 'import hashlib,os,sys
+          // Step A: verify completeness (valid entry.json + referenced image) & read remote manifest (size + sha256 + relpath) (#8)
+          const manifestCmd = `python3 -c 'import hashlib,json,os,sys
 root=os.path.join(os.environ["HOME"], sys.argv[1], sys.argv[2])
-if os.path.isfile(root):
-    h=hashlib.sha256(open(root,"rb").read()).hexdigest()
-    print(f"{os.path.getsize(root)}\\t{h}\\t.")
-else:
-    for dp,_,fns in sorted(os.walk(root)):
-        for fn in sorted(fns):
-            p=os.path.join(dp,fn)
-            rel=os.path.relpath(p,root).replace(os.sep,"/")
-            h=hashlib.sha256(open(p,"rb").read()).hexdigest()
-            print(f"{os.path.getsize(p)}\\t{h}\\t{rel}")
+if not os.path.isdir(root):
+    sys.stderr.write("INCOMPLETE_ITEM:not_dir\\n"); sys.exit(42)
+ep=os.path.join(root,"entry.json")
+if not os.path.isfile(ep):
+    sys.stderr.write("INCOMPLETE_ITEM:missing_entry_json\\n"); sys.exit(42)
+try:
+    entry=json.load(open(ep,"r",encoding="utf-8"))
+except Exception:
+    sys.stderr.write("INCOMPLETE_ITEM:invalid_entry_json\\n"); sys.exit(42)
+if not isinstance(entry,dict) or not entry.get("schema_version") or not (entry.get("raw_prompt") or entry.get("text")):
+    sys.stderr.write("INCOMPLETE_ITEM:missing_fields\\n"); sys.exit(42)
+img=entry.get("image")
+if isinstance(img,str) and img:
+    ip=os.path.join(root,img)
+    if not os.path.isfile(ip) or os.path.getsize(ip)<=0:
+        sys.stderr.write("INCOMPLETE_ITEM:missing_image\\n"); sys.exit(42)
+for dp,_,fns in sorted(os.walk(root)):
+    for fn in sorted(fns):
+        p=os.path.join(dp,fn)
+        rel=os.path.relpath(p,root).replace(os.sep,"/")
+        h=hashlib.sha256(open(p,"rb").read()).hexdigest()
+        print(f"{os.path.getsize(p)}\\t{h}\\t{rel}")
 ' ${JSON.stringify(REMOTE_INBOX_REL)} ${JSON.stringify(item)}`;
           const manRes = spawner(
             'ssh',
             ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', host, manifestCmd],
             { encoding: 'utf8', timeout: 25_000 },
           );
+          if (manRes.status === 42) {
+            throw new Error(`远端收件尚未写完或不完整（${(manRes.stderr || '').trim().slice(0, 80)}）`);
+          }
           if (manRes.error || manRes.status !== 0) {
             throw new Error(`读取远端清单失败：${(manRes.stderr || manRes.error?.message || '').trim().slice(0, 120)}`);
           }
           const remoteManifest = parseRemoteManifestOutput(manRes.stdout);
-          if (!remoteManifest || remoteManifest.size === 0) {
-            throw new Error('远端清单为空或格式异常');
+          if (!remoteManifest || remoteManifest.size === 0 || !remoteManifest.has('entry.json')) {
+            throw new Error('远端清单为空、格式异常或缺少 entry.json');
           }
 
           // Step B: stream tar directly without shell pipe so ssh exit status is verified directly
@@ -412,18 +576,43 @@ else:
             throw new Error(`校验不通过（远端 ${remoteManifest.size} 文件，本地 ${localManifest.size} 文件）`);
           }
 
-          // Step D: promote to destInbox, then delete remote source
+          // Step C2: verify extracted item itself is complete before promoting (#8)
+          const stagedComplete = isCompleteInboxItem(stagedItem);
+          if (!stagedComplete.ok) {
+            throw new Error(`解包收件不完整（${stagedComplete.reason}）`);
+          }
+
+          // Step D: promote to destInbox, then delete remote source ONLY if remote manifest is unchanged (#8)
           rmSync(dst, { recursive: true, force: true });
           renameSync(stagedItem, dst);
 
+          const expectedManifestLines = [...remoteManifest.entries()]
+            .sort(([a], [b]) => a.localeCompare(b))
+            .map(([rel, v]) => `${v.size}\t${v.sha256}\t${rel}`)
+            .join('\n');
+          const safeRemoteRmCmd = `python3 -c 'import hashlib,os,shutil,sys
+root=os.path.join(os.environ["HOME"], sys.argv[1], sys.argv[2])
+expected=sys.argv[3]
+lines=[]
+for dp,_,fns in sorted(os.walk(root)):
+    for fn in sorted(fns):
+        p=os.path.join(dp,fn)
+        rel=os.path.relpath(p,root).replace(os.sep,"/")
+        h=hashlib.sha256(open(p,"rb").read()).hexdigest()
+        lines.append(f"{os.path.getsize(p)}\\t{h}\\t{rel}")
+lines.sort(key=lambda x: x.split("\\t",2)[2])
+if "\\n".join(lines) != expected:
+    sys.stderr.write("REMOTE_CHANGED_DURING_COPY\\n"); sys.exit(43)
+shutil.rmtree(root)
+' ${JSON.stringify(REMOTE_INBOX_REL)} ${JSON.stringify(item)} ${JSON.stringify(expectedManifestLines)}`;
           const rmRes = spawner(
             'ssh',
-            ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', host,
-              `rm -rf -- "$HOME/${REMOTE_INBOX_REL}/${item}"`],
+            ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', host, safeRemoteRmCmd],
             { encoding: 'utf8', timeout: 15_000 },
           );
           if (rmRes.error || rmRes.status !== 0) {
-            warnings.push(`已校验并收取 ${host}/${item}，但远端清理失败`);
+            const detail = rmRes.status === 43 ? '传输期间远端目录发生变化，已保留远端原件' : '远端清理失败';
+            warnings.push(`已校验并收取 ${host}/${item}，但${detail}`);
             hostHadError = true;
           }
           collected.push({ host, item });
@@ -466,11 +655,14 @@ export function pushWithAppToken(
   if (safety.dirtyFiles.length > 0) {
     // Stage ONLY explicitly verified mechanical files (never blind git add -A)
     const addRes = runGit(['add', '--', ...safety.dirtyFiles], { cwd: rootDir, spawner });
-    if (addRes.status !== 0) throw new Error(`git add 失败：${addRes.stderr}`);
+    if (addRes.error || addRes.status !== 0) throw new Error(`git add 失败：${addRes.stderr || addRes.error?.message || ''}`);
 
-    // Re-verify staged diff stays strictly within mechanical allowlist
-    const stagedRes = runGit(['diff', '--cached', '--name-only'], { cwd: rootDir, spawner });
-    const stagedFiles = stagedRes.stdout.split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+    // Re-verify staged diff with --no-renames -z so both source & destination are checked (#7)
+    const stagedRes = runGit(['diff', '--cached', '--name-status', '--no-renames', '-z'], { cwd: rootDir, spawner });
+    if (stagedRes.error || stagedRes.status !== 0) {
+      throw new Error(`读取暂存区差异失败：${stagedRes.stderr || stagedRes.error?.message || ''}`);
+    }
+    const stagedFiles = parseNameStatusZ(stagedRes.stdout);
     const badStaged = stagedFiles.filter((p) => !isMechanicalAllowedPath(p));
     if (badStaged.length > 0) {
       throw new Error(`暂存区包含非机械路径，已中止提交：${badStaged.join(', ')}`);
@@ -482,30 +674,43 @@ export function pushWithAppToken(
           'commit', '-m', commitMessage],
         { cwd: rootDir, spawner },
       );
-      if (commitRes.status !== 0) throw new Error(`git commit 失败：${commitRes.stderr}`);
+      if (commitRes.error || commitRes.status !== 0) {
+        throw new Error(`git commit 失败：${commitRes.stderr || commitRes.error?.message || ''}`);
+      }
     }
   }
 
-  // Re-check ahead count after optional commit (also covers #11: previously committed but unpushed commits!)
+  // Re-check ahead count STRICTLY after optional commit; failure or unparseable output MUST throw (#11)
   const aheadRes = runGit(['rev-list', '--count', 'origin/main..HEAD'], { cwd: rootDir, spawner });
-  const aheadAfter = aheadRes.status === 0 ? Number(aheadRes.stdout.trim()) || 0 : 0;
+  const aheadAfter = parseStrictNonNegInt(aheadRes, '复核待推提交计数');
   if (aheadAfter === 0) {
     return { pushed: false, sha: null, ahead: 0 };
   }
 
-  const sha = runGit(['rev-parse', '--short', 'HEAD'], { cwd: rootDir, spawner }).stdout.trim();
+  // Re-verify EVERY unpushed commit and capture exact commit SHA right before push (#7)
+  const finalSafety = verifyMechanicalPushSafe(rootDir, { spawner });
+  if (!finalSafety.ok) {
+    throw new Error(`推前复核失败：${finalSafety.reason}`);
+  }
+  const liveHeadRes = runGit(['rev-parse', 'HEAD'], { cwd: rootDir, spawner });
+  const liveHead = liveHeadRes.status === 0 ? String(liveHeadRes.stdout || '').trim() : '';
+  if (liveHeadRes.error || liveHeadRes.status !== 0 || liveHead !== finalSafety.headSha) {
+    throw new Error(`推前 HEAD 提交号变化（核验 ${finalSafety.headSha.slice(0, 7)} vs 实时 ${liveHead.slice(0, 7)}），已中止推送`);
+  }
+
+  const sha = finalSafety.headSha.slice(0, 7);
   const resolvedToken = token || tokenProvider();
   const gitAuthEnv = buildGitAuthEnv(resolvedToken);
 
-  // Never pass credentials in command-line args; always push refs/heads/main explicitly
+  // Push the EXACT verified commit SHA to refs/heads/main; credentials only in env (#3 + #7)
   const pushRes = runGit(
-    ['push', 'origin', 'refs/heads/main:refs/heads/main'],
+    ['push', 'origin', `${finalSafety.headSha}:refs/heads/main`],
     { cwd: rootDir, env: gitAuthEnv, timeout: 90_000, spawner },
   );
-  if (pushRes.status !== 0) {
-    throw new Error(`App token 推送失败（仍有 ${aheadAfter} 个未推提交）：${(pushRes.stderr || '').slice(0, 200)}`);
+  if (pushRes.error || pushRes.status !== 0) {
+    throw new Error(`App token 推送失败（仍有 ${aheadAfter} 个未推提交）：${(pushRes.stderr || pushRes.error?.message || '').slice(0, 200)}`);
   }
-  return { pushed: true, sha, ahead: aheadAfter };
+  return { pushed: true, sha, fullSha: finalSafety.headSha, ahead: aheadAfter };
 }
 
 export async function runPrecheck({
@@ -523,10 +728,18 @@ export async function runPrecheck({
   const wakeReasons = [];
   const actions = [];
 
+  // 0a. Run MJ compliance gate BEFORE any network fetch/download/sync (#22)
+  let networkBlockedByCompliance = false;
+  const preMjRes = checkNoMjViolations(rootDir);
+  if (preMjRes.errors.length > 0) {
+    networkBlockedByCompliance = true;
+    wakeReasons.push(`下载前 MJ 条款门禁失败，已中止全部联网同步：${preMjRes.errors[0]}`);
+  }
+
   // Mint PraiseBuild App token once in memory; if mint fails, STOP all GitHub operations immediately (#3)
   let appToken = null;
-  let githubDisabled = false;
-  const needGithub = !skipPull || !skipPush;
+  let githubDisabled = networkBlockedByCompliance;
+  const needGithub = (!skipPull || !skipPush) && !networkBlockedByCompliance;
   if (needGithub) {
     try {
       appToken = tokenProvider();
@@ -568,16 +781,18 @@ export async function runPrecheck({
 
   // 3. Check docs.midjourney.com text snapshot (max 1/day, atomic lock)
   let docsResult = { skipped: false, changed: false, changed_articles: [] };
-  try {
-    docsResult = fetchOfficialDocsSnapshot({ rootDir, ...(docsFetcher ? { fetcher: docsFetcher } : {}) });
-    if (docsResult.failed_earlier_today) {
-      wakeReasons.push(docsResult.reason);
-    } else if (docsResult.changed) {
-      const titles = (docsResult.changed_articles || []).slice(0, 8).map((a) => a.title).join('、');
-      wakeReasons.push(`官方文档变更（${docsResult.changed_articles.length} 篇：${titles}），请在独立工作区评估更新 docs/spec 并开 PR`);
+  if (!networkBlockedByCompliance) {
+    try {
+      docsResult = fetchOfficialDocsSnapshot({ rootDir, ...(docsFetcher ? { fetcher: docsFetcher } : {}) });
+      if (docsResult.failed_earlier_today) {
+        wakeReasons.push(docsResult.reason);
+      } else if (docsResult.changed) {
+        const titles = (docsResult.changed_articles || []).slice(0, 8).map((a) => a.title).join('、');
+        wakeReasons.push(`官方文档变更（${docsResult.changed_articles.length} 篇：${titles}），请在独立工作区评估更新 docs/spec 并开 PR`);
+      }
+    } catch (e) {
+      wakeReasons.push(`官方文档快照拉取失败：${e.message.slice(0, 160)}`);
     }
-  } catch (e) {
-    wakeReasons.push(`官方文档快照拉取失败：${e.message.slice(0, 160)}`);
   }
 
   // 4. Collect inbox across Macs (with manifest verification and warning propagation)
@@ -592,52 +807,64 @@ export async function runPrecheck({
     wakeReasons.push(`inbox 有 ${inboxResult.pending.length} 条待整理实测件（${inboxResult.pending.slice(0, 5).join(', ')}），需打标、写评语并决定是否上「我的实测」`);
   }
 
-  // 5. Sync upstream & rebuild gallery when daily upstream changed (with failure rollback #10)
+  // 5. Sync upstream & rebuild gallery when daily upstream changed OR pending gallery media exists (#10)
   let galleryFailures = [];
+  const statePath = join(rootDir, 'upstream/state.json');
+  const prevStateSnapshot = loadState(statePath);
+  let syncSucceeded = false;
+
   if (!githubDisabled && upstreamCheck.changed.length > 0) {
     const ids = upstreamCheck.changed.map((c) => c.id);
     actions.push(`检测到 ${ids.length} 个日常上游变更：${ids.join(', ')}`);
-    const statePath = join(rootDir, 'upstream/state.json');
-    const prevStateSnapshot = loadState(statePath);
     const syncRes = await syncUpstreams({ onlyDaily: true, rootDir, ghEnv: ghAuthEnv });
     if (syncRes.errors.length > 0) {
-      wakeReasons.push(`上游解析失败（结构可能变化）：${syncRes.errors.join('；')}`);
+      wakeReasons.push(`上游解析失败（整批未推进来源版本，结构可能变化）：${syncRes.errors.join('；')}`);
     } else {
-      const galRes = await buildGallery({ rootDir });
-      actions.push(`画廊刷新完成：新增下载 ${galRes.downloaded} 张，总计 ${galRes.totalMediaCount} 张（${galRes.totalMediaMB} MB）`);
-      if (galRes.failed > 0) {
-        galleryFailures = galRes.failures || [];
-        // Roll back state SHA for sources that had media failures so next run retries them (#10)
-        const curState = loadState(statePath);
-        const failedSources = Object.keys(galRes.failedBySource || {});
-        for (const sid of failedSources) {
-          if (prevStateSnapshot.sources?.[sid]) {
-            curState.sources[sid] = {
-              ...prevStateSnapshot.sources[sid],
-              pending_media_failures: galRes.failedBySource[sid],
-            };
-          } else if (curState.sources?.[sid]) {
-            curState.sources[sid].sha = null;
-            curState.sources[sid].pending_media_failures = galRes.failedBySource[sid];
-          }
-        }
-        saveState(curState, statePath);
-        wakeReasons.push(`画廊媒体有 ${galRes.failed} 项下载/压缩失败（已回退对应源版本并保留待重试）：${galleryFailures.slice(0, 3).join('；')}`);
-      }
+      syncSucceeded = true;
     }
   }
 
-  // 6. Run validations & tests (isolated HOME for tests)
+  const pendingGallery = findPendingGalleryItems(rootDir);
+  if (!networkBlockedByCompliance && (syncSucceeded || pendingGallery.needsRebuild)) {
+    if (!syncSucceeded && pendingGallery.needsRebuild) {
+      actions.push(`检测到 ${pendingGallery.pendingItems.length} 项待补/未同步媒体与 ${pendingGallery.pendingRetries.length} 项待重试记录，独立触发画廊重建`);
+    }
+    const galRes = await buildGallery({ rootDir });
+    actions.push(`画廊刷新完成：新增下载 ${galRes.downloaded} 张，总计 ${galRes.totalMediaCount} 张（${galRes.totalMediaMB} MB）`);
+    if (galRes.failed > 0) {
+      galleryFailures = galRes.failures || [];
+      // Roll back state SHA for sources that had media failures so next run retries them (#10)
+      const curState = loadState(statePath);
+      const failedSources = Object.keys(galRes.failedBySource || {});
+      for (const sid of failedSources) {
+        if (prevStateSnapshot.sources?.[sid]) {
+          curState.sources[sid] = {
+            ...prevStateSnapshot.sources[sid],
+            pending_media_failures: galRes.failedBySource[sid],
+          };
+        } else if (curState.sources?.[sid]) {
+          curState.sources[sid].sha = null;
+          curState.sources[sid].pending_media_failures = galRes.failedBySource[sid];
+        }
+      }
+      saveState(curState, statePath);
+      wakeReasons.push(`画廊媒体有 ${galRes.failed} 项下载/压缩失败（已回退对应源版本并保留待重试）：${galleryFailures.slice(0, 3).join('；')}`);
+    }
+  }
+
+  // 6. Run validations, gallery/queue/hash consistency check (#10), & tests
   const manifest = loadManifest(join(rootDir, 'upstream/manifest.json'));
   const mErrs = validateManifestObject(manifest);
   const cRes = validateDataDir(rootDir);
   const mjRes = checkNoMjViolations(rootDir);
   const rdRes = checkReadmeAndMedia(rootDir);
+  const galConsistency = verifyGalleryConsistency(rootDir, { checkHashes: true });
 
   if (mErrs.length > 0) wakeReasons.push(`清单校验失败：${mErrs[0]}`);
   if (cRes.errors.length > 0) wakeReasons.push(`资源卡校验失败：${cRes.errors[0]}`);
-  if (mjRes.errors.length > 0) wakeReasons.push(`MJ 条款门禁失败：${mjRes.errors[0]}`);
+  if (mjRes.errors.length > 0 && !networkBlockedByCompliance) wakeReasons.push(`MJ 条款门禁失败：${mjRes.errors[0]}`);
   if (rdRes.errors.length > 0) wakeReasons.push(`README / 媒体上限校验失败：${rdRes.errors[0]}`);
+  if (!galConsistency.ok) wakeReasons.push(`画廊/队列/哈希一致性校验失败：${galConsistency.errors[0]}`);
 
   if (wakeReasons.length === 0) {
     const testRes = spawnSync('npm', ['test'], { cwd: rootDir, encoding: 'utf8', timeout: 120_000 });

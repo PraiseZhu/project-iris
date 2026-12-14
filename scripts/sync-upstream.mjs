@@ -53,14 +53,21 @@ function splitBilingualTags(tags) {
   return { tags_zh: zh, tags_en: en };
 }
 
-function makeSource(source, sha, path, urlOverride = null) {
-  return {
+function makeSource(source, sha, path, urlOverride = null, extraPaths = []) {
+  const toBlobUrl = (p) => `https://github.com/${source.repo}/blob/${sha}/${p}`;
+  const allPaths = uniq([path, ...extraPaths]);
+  const base = {
     repo: source.repo,
     path,
     sha,
-    url: urlOverride || `https://github.com/${source.repo}/blob/${sha}/${path}`,
+    url: urlOverride || toBlobUrl(path),
     license: source.license,
   };
+  if (allPaths.length > 1) {
+    base.paths = allPaths;
+    base.urls = allPaths.map(toBlobUrl);
+  }
+  return base;
 }
 
 function buildMjJobUrlFromEx(exStr) {
@@ -389,27 +396,54 @@ async function parseSue(source, sha, verifiedAt, manifest, { ghEnv = process.env
     });
     const slug = path.split('/').pop().replace(/\.md$/i, '');
     const titleLine = (md.match(/^#\s+(.+)/m)?.[1] || slug).trim();
-    const srefCodes = uniq([...md.matchAll(/--sref\s+([0-9\s]+)/g)].flatMap((m) => m[1].trim().split(/\s+/)).filter((x) => /^\d+$/.test(x)));
-    const rawParams = md.match(/^>\s*(--.+)$/m)?.[1]?.trim()
-      || (srefCodes.length ? `--sref ${srefCodes.join(' ')}` : '');
+    const normDash = (s) => String(s || '').replace(/[—–](?=[a-zA-Z])/g, '--');
+    const quoteLines = [...md.matchAll(/^>\s*(.+)$/gm)].map((m) => normDash(m[1]).trim()).filter(Boolean);
+    const promptQuote = quoteLines.find((q) => /(?:^|\s)--[a-zA-Z]/.test(q)) || null;
+    const quoteParsed = promptQuote ? extractParamsFromPrompt(promptQuote) : { body: '', params: '' };
+
+    const srefCodes = uniq([...normDash(md).matchAll(/--sref\s+([0-9\s.:]+)/g)]
+      .flatMap((m) => m[1].trim().split(/\s+/))
+      .filter((x) => /^\d+(?:::\d+(?:\.\d+)?)?$/.test(x)));
+    const profileMatch = normDash(md).match(/--(?:profile|p)\s+([a-zA-Z0-9]+(?:\s+[a-zA-Z0-9]+)*)/);
+    const installCode = normDash(md.match(/##\s*安装\/使用[\s\S]*?`(--[^`]+)`/)?.[1] || '').trim();
+
+    let rawParams = quoteParsed.params
+      || installCode
+      || (srefCodes.length ? `--sref ${srefCodes.join(' ')}` : '')
+      || (profileMatch ? `--profile ${profileMatch[1].trim()}` : '');
+    rawParams = rawParams.replace(/[。，；！？]+$/, '').trim();
+
     const descMatch = md.match(/##\s*功能描述\s*\r?\n([\s\S]*?)(?:\r?\n##|\r?\n>|$)/);
-    const desc = (descMatch?.[1] || titleLine).replace(/\s+/g, ' ').trim();
+    const cleanDesc = (descMatch?.[1] || titleLine)
+      .replace(/`(--[^`]+)`/g, (_, flag) => flag.replace(/^--/, '').toUpperCase())
+      .replace(/原文如下[:：]?\s*$/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const cardText = (quoteParsed.body && !/^Midjourney$/i.test(quoteParsed.body))
+      ? quoteParsed.body
+      : (cleanDesc || titleLine);
+
     const xUrl = md.match(/https:\/\/(?:x|twitter)\.com\/[^\s)]+/)?.[0] || null;
     const tagLine = md.match(/##\s*分类标签\s*\r?\n([^\n]+)/)?.[1] || '';
     const rawTags = [...tagLine.matchAll(/`([^`]+)`/g)].map((m) => m[1].trim());
     const { tags_zh, tags_en } = splitBilingualTags([...rawTags, ...slug.split('-')]);
+    const hasProfile = /--(?:profile|p)\b/.test(rawParams);
+    const hasSref = /--sref\b/.test(rawParams);
+    const cardType = srefCodes.length > 1 || (hasSref && hasProfile)
+      ? 'combo'
+      : (hasProfile && !hasSref ? 'profile' : 'sref');
 
     cards.push({
       id: `sue-${slug}`,
       title: titleLine,
       title_zh: titleLine,
-      type: srefCodes.length > 1 ? 'combo' : 'sref',
-      text: desc,
+      type: cardType,
+      text: cardText,
       params: rawParams,
-      model_version: detectModelVersion(md, 'v8'),
-      prompt_provenance: 'verbatim',
+      model_version: detectModelVersion(promptQuote || '', detectModelVersion(md, 'v8')),
+      prompt_provenance: rawParams ? 'verbatim' : 'reference_doc',
       tags_zh: uniq(['中文风格码', ...tags_zh]),
-      tags_en: uniq(['sref', ...tags_en]),
+      tags_en: uniq([cardType === 'profile' ? 'profile' : 'sref', ...tags_en]),
       use_cases: uniq(tags_zh.length ? tags_zh.slice(0, 3) : ['风格参考']),
       source: makeSource(source, sha, path, xUrl || null),
       preview: null,
@@ -479,7 +513,20 @@ async function parseSeosoyoung(source, sha, verifiedAt, manifest, { ghEnv = proc
         const srefNum = codeRaw.match(/--sref\s+(\d+)/)?.[1] || String(idx).padStart(3, '0');
         const id = `seo-cat100-${String(idx).padStart(3, '0')}-${srefNum}`;
         const ver = detectModelVersion(codeRaw, 'v7');
-        const previewNote = ver === 'v9' ? 'V9 样图' : (ver === 'niji8' ? 'Niji 8 样图' : 'V7/Niji 同主体对比样图');
+        let previewNote = 'V7 同主体对比样图';
+        const vExplicit = codeRaw.match(/--v(?:ersion)?\s*([0-9]+(?:\.[0-9]+)?)/i)?.[1];
+        const nijiExplicit = codeRaw.match(/--niji\s*([0-9]+)/i)?.[1];
+        if (nijiExplicit) {
+          previewNote = `Niji ${nijiExplicit} 同主体对比样图`;
+        } else if (vExplicit) {
+          previewNote = `V${vExplicit} 同主体对比样图`;
+        } else if (ver === 'v9') {
+          previewNote = 'V9 同主体对比样图';
+        } else if (ver === 'v8') {
+          previewNote = 'V8 同主体对比样图';
+        } else if (ver === 'niji8') {
+          previewNote = 'Niji 8 同主体对比样图';
+        }
         cards.push({
           id,
           title: descText.slice(0, 80) || `Style Catalog #${idx}`,
@@ -512,58 +559,102 @@ async function parseSeosoyoung(source, sha, verifiedAt, manifest, { ghEnv = proc
         });
       }
     } else {
-      // e.g. mj-v9-british-art-photo.md — collect ALL r2.dev images per section (plus frontmatter cover on section 1 if section 1 has none)
+      // e.g. mj-v9-british-art-photo.md — split multi-model workflow blocks by stage header (#16)
       const frontCover = md.match(/cover:\s*\r?\n\s+image:\s*["']?(https:\/\/[^\s"']+)/)?.[1] || null;
       const sections = md.split(/^##\s+/m).slice(1);
-      let idx = 0;
+      let mjIdx = 0;
+      let refIdx = 0;
       for (const sec of sections) {
         const heading = sec.split(/\r?\n/)[0].trim();
         if (/메모|memo/i.test(heading)) continue;
         const codeBlock = sec.match(/```[^\n]*\r?\n([\s\S]*?)\r?\n```/)?.[1]?.trim();
         if (!codeBlock) continue;
-        idx += 1;
-        const cleanPrompt = codeBlock.replace(/^\[1단계[^\]]*\]\s*/m, '').trim();
-        const { body, params } = extractParamsFromPrompt(cleanPrompt);
+
         let imgUrls = uniq(
           [...sec.matchAll(/https:\/\/pub-[a-z0-9]+\.r2\.dev\/[^\s"')]+/g)]
             .map((x) => x[0])
             .filter((u) => isAllowedAssetUrl(u, manifest, { sourceId: source.id })),
         );
-        if (idx === 1 && imgUrls.length === 0 && frontCover && isAllowedAssetUrl(frontCover, manifest, { sourceId: source.id })) {
+        if (mjIdx === 0 && imgUrls.length === 0 && frontCover && isAllowedAssetUrl(frontCover, manifest, { sourceId: source.id })) {
           imgUrls = [frontCover];
         }
-        const id = `seo-v9-${String(idx).padStart(2, '0')}`;
-        const ver = detectModelVersion(cleanPrompt, 'v9');
-        cards.push({
-          id,
-          title: `V9 英伦艺术摄影：${heading}`,
-          title_zh: `V9 英伦艺术摄影：${heading}`,
-          type: 'prompt',
-          text: body,
-          params: params || '--v 9',
-          model_version: ver,
-          prompt_provenance: 'verbatim',
-          tags_zh: ['V9原生', '艺术摄影', '人像', '胶片感'],
-          tags_en: ['v9', 'editorial', 'art-photography', 'portrait', 'exp'],
-          use_cases: ['商业/艺术摄影'],
-          source: makeSource(source, sha, path),
-          preview: null,
-          preview_note: imgUrls.length ? 'V9 样图' : null,
-          verified_at: verifiedAt,
-        });
-        imgUrls.forEach((imgUrl, uIdx) => {
-          mediaQueue.push({
-            source_id: source.id,
-            source_sha: sha,
-            card_id: id,
-            bucket: 'styles',
-            filename: uIdx === 0 ? `${id}.jpg` : `${id}-${uIdx + 1}.jpg`,
-            image_index: uIdx,
-            source_url: imgUrl,
-            priority: 960 - idx - uIdx * 0.1,
-            note: 'V9 样图',
+
+        // Split codeBlock into per-model stages when bracketed stage headers like `[1단계 Midjourney V9]` exist
+        const stageChunks = [];
+        const stageHeaderRe = /^\[([^\]]+)\]\s*$/gm;
+        const headers = [...codeBlock.matchAll(stageHeaderRe)];
+        if (headers.length > 0) {
+          for (let h = 0; h < headers.length; h++) {
+            const label = headers[h][1].trim();
+            const start = headers[h].index + headers[h][0].length;
+            const end = h + 1 < headers.length ? headers[h + 1].index : codeBlock.length;
+            const stageBody = codeBlock.slice(start, end).trim();
+            if (stageBody) stageChunks.push({ label, body: stageBody });
+          }
+        } else {
+          stageChunks.push({ label: '', body: codeBlock });
+        }
+
+        for (const chunk of stageChunks) {
+          const isNonMjModel = /nano\s*banana|flux|seedance|sora|kling|runway|gemini|gpt|chatgpt/i.test(`${chunk.label} ${chunk.body}`);
+          if (isNonMjModel) {
+            refIdx += 1;
+            const refId = `seo-ref-${String(refIdx).padStart(2, '0')}`;
+            cards.push({
+              id: refId,
+              title: `跨模型后处理参考（${chunk.label || heading}）`,
+              title_zh: `跨模型后处理参考（${chunk.label || heading}）`,
+              type: 'prompt',
+              text: chunk.body,
+              params: '',
+              model_version: 'unknown',
+              prompt_provenance: 'reference_doc',
+              tags_zh: ['跨模型后处理', '参考提示词', '人像'],
+              tags_en: ['nano-banana', 'post-processing', 'cross-model', 'reference'],
+              use_cases: ['跨模型换脸/扩图后处理参考'],
+              source: makeSource(source, sha, path),
+              preview: null,
+              preview_note: null,
+              verified_at: verifiedAt,
+            });
+            continue;
+          }
+
+          mjIdx += 1;
+          const { body, params } = extractParamsFromPrompt(chunk.body.replace(/\r?\n+/g, ' ').trim());
+          const id = `seo-v9-${String(mjIdx).padStart(2, '0')}`;
+          const ver = detectModelVersion(`${chunk.label} ${chunk.body}`, 'v9');
+          cards.push({
+            id,
+            title: `V9 英伦艺术摄影：${heading}`,
+            title_zh: `V9 英伦艺术摄影：${heading}`,
+            type: 'prompt',
+            text: body,
+            params: params || '--v 9',
+            model_version: ver,
+            prompt_provenance: 'verbatim',
+            tags_zh: ['V9原生', '艺术摄影', '人像', '胶片感'],
+            tags_en: ['v9', 'editorial', 'art-photography', 'portrait', 'exp'],
+            use_cases: ['商业/艺术摄影'],
+            source: makeSource(source, sha, path),
+            preview: null,
+            preview_note: imgUrls.length ? 'V9 样图' : null,
+            verified_at: verifiedAt,
           });
-        });
+          imgUrls.forEach((imgUrl, uIdx) => {
+            mediaQueue.push({
+              source_id: source.id,
+              source_sha: sha,
+              card_id: id,
+              bucket: 'styles',
+              filename: uIdx === 0 ? `${id}.jpg` : `${id}-${uIdx + 1}.jpg`,
+              image_index: uIdx,
+              source_url: imgUrl,
+              priority: 960 - mjIdx - uIdx * 0.1,
+              note: 'V9 样图',
+            });
+          });
+        }
       }
     }
   }
@@ -706,7 +797,13 @@ async function parseRockbenben(source, sha, verifiedAt, manifest) {
       description: [it.description, enMatch?.description].filter(Boolean).join(' | ') || undefined,
       tags_zh: uniq([it.object, it.attribute]),
       tags_en: uniq([it.displayName, enMatch?.object, enMatch?.attribute]),
-      source: makeSource(source, sha, 'src/app/data/prompt/prompt-zh.json+prompt-en.json'),
+      source: makeSource(
+        source,
+        sha,
+        'src/app/data/prompt/prompt-zh.json',
+        null,
+        enMatch ? ['src/app/data/prompt/prompt-en.json'] : [],
+      ),
       verified_at: verifiedAt,
     });
   }
@@ -750,7 +847,13 @@ async function parseVigozhao(source, sha, verifiedAt, manifest) {
       similar_styles: similar,
       tags_zh: uniq(['视觉风格', ...(s.tags_zh || [])]),
       tags_en: uniq([s.slug, ...(s.tags || []), ...variables.map((v) => v.toLowerCase()), ...similar]),
-      source: makeSource(source, sha, 'data/catalog.json+site/styles-detail.json'),
+      source: makeSource(
+        source,
+        sha,
+        'data/catalog.json',
+        null,
+        detailStyles[s.slug] ? ['site/styles-detail.json'] : [],
+      ),
       verified_at: verifiedAt,
     });
   }
@@ -1069,6 +1172,21 @@ async function parseObserverfriendly(source, sha, verifiedAt, manifest) {
   return { cards: [], lexicon, mediaQueue: [] };
 }
 
+function isNonPromptVideoSnippet(rawText, lang = '') {
+  const trimmed = String(rawText || '').trim();
+  const l = String(lang || '').trim().toLowerCase();
+  if (!trimmed || trimmed.length < 12) return true;
+  if (/^(?:bash|sh|shell|zsh|json|yaml|yml|js|javascript|ts|typescript|python|py)$/i.test(l)) return true;
+  // Pure comment lines (e.g. "# Low motion (default, subtle)")
+  if (/^(?:#|\/\/|<!--)/.test(trimmed)) return true;
+  // CLI commands (ffprobe / ffmpeg / curl / git / npm / python)
+  if (/(?:^|\n)\s*(?:ffprobe|ffmpeg|curl|git|npm|node|python3?)\s+-/i.test(trimmed)) return true;
+  // Cost/time formulas or handoff protocol templates
+  if (/^[a-z_][a-z0-9_]*\s*=/i.test(trimmed)) return true;
+  if (/^MIDJOURNEY VIDEO HANDOFF\b|Handoff revision:/i.test(trimmed)) return true;
+  return false;
+}
+
 async function parseCalesthio(source, sha, verifiedAt, manifest) {
   const cards = [];
   for (const p of source.include) {
@@ -1077,10 +1195,11 @@ async function parseCalesthio(source, sha, verifiedAt, manifest) {
     let idx = 0;
     for (const sec of sections) {
       const heading = sec.split(/\r?\n/)[0].trim();
-      const blocks = [...sec.matchAll(/```[^\n]*\r?\n([\s\S]*?)\r?\n```/g)];
+      const blocks = [...sec.matchAll(/```([^\n]*)\r?\n([\s\S]*?)\r?\n```/g)];
       for (const b of blocks) {
-        const txt = b[1].trim();
-        if (txt.length < 15) continue;
+        const lang = (b[1] || '').trim();
+        const txt = b[2].trim();
+        if (txt.length < 15 || isNonPromptVideoSnippet(txt, lang)) continue;
         idx += 1;
         const clean = sanitizeVideoPrompt(txt);
         const slug = p.endsWith('EVAL.md') ? 'eval' : 'skill';
@@ -1177,14 +1296,19 @@ async function parseJawhnycooke(source, sha, verifiedAt, manifest) {
       continue;
     }
 
-    // Split multi-example blocks line-by-line when each line is a separate motion command
-    const lines = rawBlock.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+    // Split multi-example blocks line-by-line when each line is a separate motion command, filtering comment lines (#15)
+    const lines = rawBlock
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l && !/^(?:#|\/\/)/.test(l));
     const multiMotionLines = lines.length > 1 && lines.filter((l) => /--motion\b/i.test(l)).length >= 2;
-    const itemsToEmit = multiMotionLines ? lines : [rawBlock];
+    const itemsToEmit = multiMotionLines ? lines : [lines.join('\n').trim()];
 
     for (const itemText of itemsToEmit) {
+      if (isNonPromptVideoSnippet(itemText)) continue;
       vIdx += 1;
       const clean = sanitizeVideoPrompt(itemText);
+      if (!clean.body || isNonPromptVideoSnippet(clean.body)) continue;
       cards.push({
         id: `jawhny-vid-${String(vIdx).padStart(2, '0')}`,
         title: `动漫动效：${heading}`,
@@ -1304,9 +1428,10 @@ async function parseSuperduperai(source, sha, verifiedAt, manifest) {
   const md = curlText(githubRawUrl(source.repo, sha, path), { manifest, sourceId: source.id });
   const cards = [];
   let idx = 0;
-  for (const m of md.matchAll(/```[^\n]*\r?\n([\s\S]*?)\r?\n```/g)) {
-    const txt = m[1].trim();
-    if (txt.length < 20 || txt.length > 800) continue;
+  for (const m of md.matchAll(/```([^\n]*)\r?\n([\s\S]*?)\r?\n```/g)) {
+    const lang = (m[1] || '').trim();
+    const txt = m[2].trim();
+    if (txt.length < 20 || txt.length > 800 || isNonPromptVideoSnippet(txt, lang)) continue;
     idx += 1;
     const clean = sanitizeVideoPrompt(txt);
     cards.push({
@@ -1327,13 +1452,18 @@ async function parseSuperduperai(source, sha, verifiedAt, manifest) {
       verified_at: verifiedAt,
     });
   }
-  if (cards.length < 10) {
-    for (const m of md.matchAll(/^[-*]\s+\*\*([^*]+)\*\*[:\s]+["`]?([^\n"`]{25,400})["`]?/gm)) {
+  // Extract genuine quoted video prompts (e.g. `- **Key:** "... --video"`) — do NOT ingest prose tips or links (#15)
+  const sections = md.split(/^###\s+/m).slice(1);
+  for (const sec of sections) {
+    const secTitle = sec.split(/\r?\n/)[0].trim();
+    for (const m of sec.matchAll(/^[-*]\s+\*\*(?:Key|Prompt|Example)[:：]?\*\*[:\s]+"([^"\n]{20,400})"/gim)) {
+      const rawPrompt = m[1].trim();
+      if (isNonPromptVideoSnippet(rawPrompt)) continue;
       idx += 1;
-      const clean = sanitizeVideoPrompt(m[2].trim());
+      const clean = sanitizeVideoPrompt(rawPrompt);
       cards.push({
         id: `superduper-v1-${String(idx).padStart(2, '0')}`,
-        title: m[1].trim(),
+        title: `Video V1 案例：${secTitle}`,
         type: 'video_prompt',
         text: clean.body,
         params: clean.params,
@@ -1398,6 +1528,7 @@ export async function syncUpstreams({
 
   const summary = [];
   const errors = [];
+  const stagedUpdates = [];
   const queueBySource = new Map();
   for (const item of existingQueue.items || []) {
     if (!queueBySource.has(item.source_id)) queueBySource.set(item.source_id, []);
@@ -1428,45 +1559,9 @@ export async function syncUpstreams({
         throw new Error('解析结果为空（上游结构可能已变更）');
       }
 
-      if (!dryRun) {
-        if (cards.length > 0) {
-          const cardsDir = join(rootDir, 'data/cards');
-          const prevPreviews = new Map();
-          const prevMultiPreviews = new Map();
-          for (const cardFile of listJsonlFiles(cardsDir)) {
-            if (!cardFile.includes(`/${source.id}`)) continue;
-            for (const old of readJsonl(cardFile)) {
-              if (old.id && old.preview && existsSync(join(rootDir, old.preview))) {
-                prevPreviews.set(old.id, old.preview);
-              }
-              if (old.id && Array.isArray(old.previews)) {
-                const valid = old.previews.filter((p) => existsSync(join(rootDir, p)));
-                if (valid.length) prevMultiPreviews.set(old.id, valid);
-              }
-            }
-          }
-          for (const c of cards) {
-            if (!c.preview && prevPreviews.has(c.id)) c.preview = prevPreviews.get(c.id);
-            if (!c.previews && prevMultiPreviews.has(c.id)) c.previews = prevMultiPreviews.get(c.id);
-          }
-          writeShardedJsonl(cardsDir, source.id, cards);
-        }
-        if (lexicon.length > 0) {
-          writeShardedJsonl(join(rootDir, 'data/lexicon'), source.id, lexicon);
-        }
-        queueBySource.set(source.id, mediaQueue);
-        state.sources[source.id] = {
-          repo: source.repo,
-          sync: source.sync,
-          sha,
-          cards: cards.length,
-          lexicon: lexicon.length,
-          media_candidates: mediaQueue.length,
-          synced_at: new Date().toISOString(),
-        };
-      }
+      stagedUpdates.push({ source, sha, cards, lexicon, mediaQueue });
       console.log(`  ✓ ${source.id}: cards=${cards.length}, lexicon=${lexicon.length}, media=${mediaQueue.length}`);
-      summary.push({ id: source.id, sha, status: dryRun ? 'dry-run' : 'updated', cards: cards.length, lexicon: lexicon.length, media: mediaQueue.length });
+      summary.push({ id: source.id, sha, status: dryRun ? 'dry-run' : 'staged', cards: cards.length, lexicon: lexicon.length, media: mediaQueue.length });
     } catch (e) {
       console.error(`  ✗ ${source.id}: ${e.message}`);
       errors.push(`${source.id}: ${e.message}`);
@@ -1474,7 +1569,50 @@ export async function syncUpstreams({
     }
   }
 
-  if (!dryRun) {
+  // Atomic batch commit (#10): only persist cards, lexicon, preview-queue, and state SHAs when ALL targets succeed!
+  if (!dryRun && errors.length === 0 && stagedUpdates.length > 0) {
+    const cardsDir = join(rootDir, 'data/cards');
+    const lexDir = join(rootDir, 'data/lexicon');
+    for (const upd of stagedUpdates) {
+      const { source, sha, cards, lexicon, mediaQueue } = upd;
+      if (cards.length > 0) {
+        const prevPreviews = new Map();
+        const prevMultiPreviews = new Map();
+        for (const cardFile of listJsonlFiles(cardsDir)) {
+          if (!cardFile.includes(`/${source.id}`)) continue;
+          for (const old of readJsonl(cardFile)) {
+            if (old.id && old.preview && existsSync(join(rootDir, old.preview))) {
+              prevPreviews.set(old.id, old.preview);
+            }
+            if (old.id && Array.isArray(old.previews)) {
+              const valid = old.previews.filter((p) => existsSync(join(rootDir, p)));
+              if (valid.length) prevMultiPreviews.set(old.id, valid);
+            }
+          }
+        }
+        for (const c of cards) {
+          if (!c.preview && prevPreviews.has(c.id)) c.preview = prevPreviews.get(c.id);
+          if (!c.previews && prevMultiPreviews.has(c.id)) c.previews = prevMultiPreviews.get(c.id);
+        }
+        writeShardedJsonl(cardsDir, source.id, cards);
+      }
+      if (lexicon.length > 0) {
+        writeShardedJsonl(lexDir, source.id, lexicon);
+      }
+      queueBySource.set(source.id, mediaQueue);
+      state.sources[source.id] = {
+        repo: source.repo,
+        sync: source.sync,
+        sha,
+        cards: cards.length,
+        lexicon: lexicon.length,
+        media_candidates: mediaQueue.length,
+        synced_at: new Date().toISOString(),
+      };
+      const entry = summary.find((x) => x.id === source.id && x.status === 'staged');
+      if (entry) entry.status = 'updated';
+    }
+
     state.updated_at = new Date().toISOString();
     saveState(state, statePath);
     const mergedQueue = [...queueBySource.values()].flat();
@@ -1489,6 +1627,10 @@ export async function syncUpstreams({
       '',
     ].join('\n');
     writeFileSync(queuePath, queueJson, 'utf8');
+  } else if (!dryRun && errors.length > 0) {
+    for (const s of summary) {
+      if (s.status === 'staged') s.status = 'aborted_on_batch_error';
+    }
   }
 
   return { summary, errors };

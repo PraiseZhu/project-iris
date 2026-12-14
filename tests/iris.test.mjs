@@ -15,18 +15,20 @@ import {
   loadAllCards, loadAllLexicon, matchIncludeGlob, walkFiles, writeJsonl,
 } from '../scripts/lib/common.mjs';
 import { validateManifestObject } from '../scripts/validate-manifest.mjs';
-import { validateCardRecord, validateDataDir } from '../scripts/validate-cards.mjs';
-import { checkNoMjViolations } from '../scripts/check-no-mj.mjs';
+import { validateCardRecord, validateDataDir, validateLexiconRecord } from '../scripts/validate-cards.mjs';
+import { checkNoMjViolations, scanScriptContentForMjViolations } from '../scripts/check-no-mj.mjs';
 import { checkReadmeAndMedia } from '../scripts/check-readme.mjs';
 import { hasPermutationSyntax, preflightPrompt } from '../scripts/preflight.mjs';
 import { queryResources } from '../scripts/query.mjs';
 import { createInboxEntry } from '../scripts/intake.mjs';
-import { buildGallery, renderGalleryAndReadme } from '../scripts/build-gallery.mjs';
+import {
+  buildGallery, findPendingGalleryItems, renderGalleryAndReadme, verifyGalleryConsistency,
+} from '../scripts/build-gallery.mjs';
 import { fetchOfficialDocsSnapshot, htmlToPlainText } from '../scripts/fetch-official-docs.mjs';
 import { syncUpstreams } from '../scripts/sync-upstream.mjs';
 import {
   checkDailyUpstreamChanges, classifySshFailure, collectInboxes,
-  isMechanicalAllowedPath, pushWithAppToken, runPrecheck,
+  isCompleteInboxItem, isMechanicalAllowedPath, pushWithAppToken, runPrecheck,
   verifyMechanicalPushSafe,
 } from '../scripts/precheck.mjs';
 
@@ -359,7 +361,10 @@ test('#6 & #8 inbox isolation & integrity: injected homeDir never touches untouc
     const workRoot = join(tmp, 'work-iris');
 
     mkdirSync(join(fakeLocalInbox, 'item-from-fake-home'), { recursive: true });
-    writeFileSync(join(fakeLocalInbox, 'item-from-fake-home/entry.json'), '{"ok":true}\n');
+    writeFileSync(
+      join(fakeLocalInbox, 'item-from-fake-home/entry.json'),
+      JSON.stringify({ schema_version: 1, raw_prompt: 'neon street --v 9', text: 'neon street' }) + '\n',
+    );
 
     mkdirSync(join(decoyInbox, 'precious-real-item'), { recursive: true });
     writeFileSync(join(decoyInbox, 'precious-real-item/entry.json'), '{"precious":true}\n');
@@ -702,6 +707,350 @@ test('query: bilingual synonym expansion and filters work on offline dataset', (
     const res = queryResources('赛博朋克 人像', { type: 'sref', version: 'v9', hasPreview: true, rootDir: tmp });
     assert.equal(res.results.length, 1);
     assert.equal(res.results[0].id, 'sref-cyber');
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('#7 & #11 round-2 push guard: blocks rename-to-gallery, edit-then-revert history, merge commits, and ahead-count failure', () => {
+  const tmp = makeTempDir();
+  try {
+    const { work } = initGitRepoWithBareOrigin(tmp);
+    mkdirSync(join(work, 'docs/gallery'), { recursive: true });
+
+    // Case A: Rename docs/spec/00-overview.md -> docs/gallery/moved.md (committed) MUST be rejected
+    execFileSync('git', ['-C', work, 'mv', 'docs/spec/00-overview.md', 'docs/gallery/moved.md']);
+    execFileSync('git', ['-C', work, 'commit', '-m', 'sneaky rename spec to gallery']);
+    const renameCheck = verifyMechanicalPushSafe(work);
+    assert.equal(renameCheck.ok, false);
+    assert.ok(renameCheck.forbidden.includes('docs/spec/00-overview.md'));
+
+    // Case B: Edit docs/spec/00-overview.md in commit 1, revert in commit 2 (empty net diff!) MUST be rejected
+    execFileSync('git', ['-C', work, 'reset', '--hard', 'origin/main']);
+    const origSpec = readFileSync(join(work, 'docs/spec/00-overview.md'), 'utf8');
+    writeFileSync(join(work, 'docs/spec/00-overview.md'), `${origSpec}\n# temp edit\n`, 'utf8');
+    execFileSync('git', ['-C', work, 'add', 'docs/spec/00-overview.md']);
+    execFileSync('git', ['-C', work, 'commit', '-m', 'commit 1 touches spec']);
+    writeFileSync(join(work, 'docs/spec/00-overview.md'), origSpec, 'utf8');
+    execFileSync('git', ['-C', work, 'add', 'docs/spec/00-overview.md']);
+    execFileSync('git', ['-C', work, 'commit', '-m', 'commit 2 reverts spec']);
+    const revertCheck = verifyMechanicalPushSafe(work);
+    assert.equal(revertCheck.ok, false);
+    assert.ok(revertCheck.forbidden.includes('docs/spec/00-overview.md'));
+
+    // Case C: Unreviewed merge commit MUST be rejected
+    execFileSync('git', ['-C', work, 'reset', '--hard', 'origin/main']);
+    execFileSync('git', ['-C', work, 'checkout', '-b', 'side']);
+    writeFileSync(join(work, 'README.md'), '# side\n', 'utf8');
+    execFileSync('git', ['-C', work, 'add', 'README.md']);
+    execFileSync('git', ['-C', work, 'commit', '-m', 'side commit']);
+    execFileSync('git', ['-C', work, 'checkout', 'main']);
+    writeFileSync(join(work, 'upstream/state.json'), '{"schema_version":1,"sources":{"m":{}}}\n', 'utf8');
+    execFileSync('git', ['-C', work, 'add', 'upstream/state.json']);
+    execFileSync('git', ['-C', work, 'commit', '-m', 'main commit']);
+    execFileSync('git', ['-C', work, 'merge', '--no-ff', 'side', '-m', 'merge side']);
+    const mergeCheck = verifyMechanicalPushSafe(work);
+    assert.equal(mergeCheck.ok, false);
+    assert.ok(mergeCheck.reason.includes('合并提交'));
+
+    // Case D (#11): rev-list --count returning exit 128 MUST throw (never silently report ahead:0 / pushed:false)
+    execFileSync('git', ['-C', work, 'reset', '--hard', 'origin/main']);
+    writeFileSync(join(work, 'upstream/state.json'), '{"schema_version":1,"sources":{"b":{}}}\n', 'utf8');
+    execFileSync('git', ['-C', work, 'add', 'upstream/state.json']);
+    execFileSync('git', ['-C', work, 'commit', '-m', 'mechanical commit']);
+
+    const failAheadSpawner = (cmd, args, opts) => {
+      if (cmd === 'git' && args[0] === 'rev-list' && args[1] === '--count') {
+        return { status: 128, stdout: '', stderr: 'fatal: simulated rev-list failure' };
+      }
+      return spawnSync(cmd, args, opts);
+    };
+    assert.throws(
+      () => pushWithAppToken(work, 'chore: test', { token: 'ghs_test', spawner: failAheadSpawner }),
+      /复核待推提交计数 失败/,
+    );
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('#8 round-2 atomic inbox publish & incomplete item preservation', () => {
+  const tmp = makeTempDir();
+  try {
+    const fakeHome = join(tmp, 'home');
+    const localInbox = join(fakeHome, 'AI-Agent/Claude/projects/Project Iris/inbox');
+    const workRoot = join(tmp, 'work');
+    mkdirSync(join(localInbox, 'partial-writing-item'), { recursive: true });
+    // Only image present, entry.json not written yet
+    writeFileSync(join(localInbox, 'partial-writing-item/output.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+    // Hidden staging dir from concurrent intake.mjs
+    mkdirSync(join(localInbox, '.staging-in-progress'), { recursive: true });
+    writeFileSync(join(localInbox, '.staging-in-progress/output.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+
+    assert.equal(isCompleteInboxItem(join(localInbox, 'partial-writing-item')).ok, false);
+
+    const inbox = collectInboxes({ rootDir: workRoot, skipRemote: true, homeDir: fakeHome });
+    assert.equal(inbox.collected.length, 0);
+    assert.ok(inbox.warnings.some((w) => w.includes('partial-writing-item') && w.includes('不完整')));
+    // Original incomplete item and hidden staging dir MUST remain untouched on source!
+    assert.equal(existsSync(join(localInbox, 'partial-writing-item/output.jpg')), true);
+    assert.equal(existsSync(join(localInbox, '.staging-in-progress/output.jpg')), true);
+
+    // Atomic createInboxEntry leaves zero .staging-* dirs and passes completeness check
+    const img = join(tmp, 'ok.jpg');
+    writeFileSync(img, Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+    const created = createInboxEntry({ prompt: 'clean v9 --v 9', imagePath: img, device: 'm4' }, { rootDir: workRoot });
+    assert.equal(isCompleteInboxItem(created.entryDir).ok, true);
+    assert.equal(existsSync(join(workRoot, 'inbox', `.staging-${created.folderName}`)), false);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('#9 round-2 previous_filename: moving a file OUT of matched directory triggers sync', () => {
+  const tmp = makeTempDir();
+  try {
+    mkdirSync(join(tmp, 'upstream'), { recursive: true });
+    writeFileSync(join(tmp, 'upstream/manifest.json'), JSON.stringify({
+      sources: [
+        { id: 'seosoyoung-blog', repo: 'eiaserinnys/seosoyoung-blog', include: ['content/gallery/mj-*.md'], sync: 'daily', default_branch: 'main' },
+      ],
+    }));
+    writeFileSync(join(tmp, 'upstream/state.json'), JSON.stringify({
+      sources: { 'seosoyoung-blog': { sha: '1111111111111111111111111111111111111111' } },
+    }));
+
+    const res = checkDailyUpstreamChanges({
+      rootDir: tmp,
+      apiFetcher: (endpoint) => {
+        if (endpoint.includes('/git/ref/')) return { object: { sha: '2222222222222222222222222222222222222222' } };
+        if (endpoint.includes('/compare/')) {
+          return {
+            files: [{
+              status: 'renamed',
+              filename: 'content/archive/old-mj-v9-test.md',
+              previous_filename: 'content/gallery/mj-v9-test.md',
+            }],
+            total_commits: 1,
+            commits: [{}],
+          };
+        }
+        throw new Error(endpoint);
+      },
+    });
+    assert.deepEqual(res.errors, []);
+    assert.deepEqual(res.changed.map((c) => c.id), ['seosoyoung-blog']);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('#10 round-2 batch atomicity, independent pending-media rebuild detection, and pre-push consistency check', async () => {
+  const tmp = makeTempDir();
+  try {
+    mkdirSync(join(tmp, 'upstream'), { recursive: true });
+    writeFileSync(join(tmp, 'upstream/manifest.json'), JSON.stringify({
+      sources: [
+        { id: 'src-ok', repo: 'o/ok', include: ['a.md'], sync: 'daily', license: 'MIT', private_only: false, kind: 'prompt', image_hosts: [], preview_quota: 0, notes: '' },
+        { id: 'src-fail', repo: 'o/fail', include: ['b.md'], sync: 'daily', license: 'MIT', private_only: false, kind: 'prompt', image_hosts: [], preview_quota: 0, notes: '' },
+      ],
+    }));
+    writeFileSync(join(tmp, 'upstream/state.json'), JSON.stringify({
+      schema_version: 1,
+      sources: {
+        'src-ok': { sha: '1'.repeat(40), cards: 0, lexicon: 0 },
+        'src-fail': { sha: '2'.repeat(40), cards: 0, lexicon: 0 },
+      },
+    }));
+
+    // Source A succeeds, Source B fails -> Source A's SHA MUST NOT advance!
+    const syncRes = await syncUpstreams({
+      rootDir: tmp,
+      onlyDaily: true,
+      shaProvider: (s) => (s.id === 'src-ok' ? 'a'.repeat(40) : (() => { throw new Error('API 502'); })()),
+      parsers: {
+        'src-ok': async (source, sha, verifiedAt) => ({
+          cards: [{
+            id: 'ok-1', title: 'OK', type: 'prompt', text: 'test', params: '--v 9', model_version: 'v9',
+            prompt_provenance: 'verbatim', tags_zh: [], tags_en: [], use_cases: [],
+            source: { repo: source.repo, path: 'a.md', sha, url: `https://github.com/${source.repo}/blob/${sha}/a.md`, license: 'MIT' },
+            preview: null, preview_note: null, verified_at: verifiedAt,
+          }],
+          lexicon: [],
+          mediaQueue: [{ source_id: 'src-ok', source_sha: sha, card_id: 'ok-1', bucket: 'styles', filename: 'ok-1.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/ok/main/a.jpg', priority: 1 }],
+        }),
+        'src-fail': async () => ({ cards: [], lexicon: [], mediaQueue: [] }),
+      },
+    });
+    assert.equal(syncRes.errors.length, 1);
+    const stateAfter = JSON.parse(readFileSync(join(tmp, 'upstream/state.json'), 'utf8'));
+    assert.equal(stateAfter.sources['src-ok'].sha, '1'.repeat(40));
+    assert.equal(existsSync(join(tmp, 'data/cards/src-ok.jsonl')), false);
+
+    // Pending media triggers findPendingGalleryItems.needsRebuild & fails verifyGalleryConsistency
+    mkdirSync(join(tmp, 'data'), { recursive: true });
+    mkdirSync(join(tmp, 'media'), { recursive: true });
+    writeFileSync(join(tmp, 'data/preview-queue.json'), JSON.stringify({
+      items: [{ source_id: 'src-ok', source_sha: '1'.repeat(40), card_id: 'ok-1', bucket: 'styles', filename: 'ok-1.jpg', source_url: 'https://raw.githubusercontent.com/o/ok/main/a.jpg' }],
+    }));
+    writeFileSync(join(tmp, 'media/manifest.json'), JSON.stringify({ files: {}, pending_retries: [{ card_id: 'ok-1' }] }));
+    const pending = findPendingGalleryItems(tmp);
+    assert.equal(pending.needsRebuild, true);
+    assert.equal(pending.pendingItems.length, 1);
+    const cons = verifyGalleryConsistency(tmp);
+    assert.equal(cons.ok, false);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('#13 & #14 round-2: Remix docs avoid Vary; all :: multi-prompt weight forms rejected in V9', () => {
+  const rules = extractMjRules();
+  // Round-2 counterexamples: space before ::, missing space after ::2, url::2, negative weight, Unicode
+  for (const bad of [
+    'cat ::2 dog --v 9',
+    'cat::2dog --v 9',
+    'cat:: 2 dog --v 9',
+    'still life:: fruit::-0.5 --v 9',
+    '风景::2 森林::1 --v 9',
+    'https://example.com/a.jpg::2 cat --v 9',
+  ]) {
+    const rNormal = preflightPrompt(bad, { rules });
+    const rSubmit = preflightPrompt(bad, { submit: true, rules });
+    assert.equal(rNormal.ok, false, `expected normal preflight to reject: ${bad}`);
+    assert.equal(rSubmit.ok, false, `expected submit preflight to reject: ${bad}`);
+  }
+  // Positive control: image URL + weighted --sref in params MUST pass
+  const okUrlSref = preflightPrompt('https://example.com/ref.jpg editorial portrait --sref 307759394::0.2 2987169189 --v 9', { submit: true, rules });
+  assert.equal(okUrlSref.ok, true);
+
+  // #13 Remix doc assertions
+  const editorMd = readFileSync(join(ROOT_DIR, 'docs/spec/05-editor.md'), 'utf8');
+  const overviewMd = readFileSync(join(ROOT_DIR, 'docs/spec/00-overview.md'), 'utf8');
+  assert.ok(editorMd.includes('不要点 Vary') && editorMd.includes('"Remix"'));
+  assert.ok(overviewMd.includes('切勿点会立即生成的 Vary') && overviewMd.includes('Remix'));
+});
+
+test('#15, #16, #18, #23 round-2 data quality: clean video cards, split MJ/NanoBanana, Sue profile, versions, zero + URLs', () => {
+  const rules = extractMjRules();
+  const cards = loadAllCards(ROOT_DIR);
+  const lexicon = loadAllLexicon(ROOT_DIR);
+
+  // #15 validator rejects comment-only & ffprobe video_prompt cards, and repo has 0 of them
+  const commentVid = {
+    id: 'bad-comment', type: 'video_prompt', text: '# Low motion (default)', params: '',
+    model_version: 'video-v1', tags_zh: [], tags_en: [], use_cases: [],
+    source: { repo: 'o/r', path: 'a.md', sha: 'a'.repeat(40), url: 'https://github.com/o/r/blob/a/a.md', license: null },
+    preview: null, verified_at: '2026-12-14',
+  };
+  assert.ok(validateCardRecord(commentVid, { rootDir: ROOT_DIR, checkPreviewExists: false, rules }).some((e) => e.includes('注释')));
+  const cliVid = { ...commentVid, id: 'bad-cli', text: 'ffprobe -v error -show_streams raw.mp4' };
+  assert.ok(validateCardRecord(cliVid, { rootDir: ROOT_DIR, checkPreviewExists: false, rules }).some((e) => e.includes('命令行')));
+
+  const repoVids = cards.filter((c) => c.type === 'video_prompt');
+  assert.equal(repoVids.filter((c) => /^(?:#|\/\/)/.test(c.text.trim())).length, 0);
+  assert.equal(repoVids.filter((c) => /\b(?:ffprobe|ffmpeg)\s+-/i.test(c.text)).length, 0);
+
+  // #16 seosoyoung model split + Sue profile non-empty + 100% V9 verbatim cards pass preflight
+  const seo01 = cards.find((c) => c.id === 'seo-v9-01');
+  assert.ok(seo01 && !/Nano Banana/i.test(`${seo01.text} ${seo01.params}`));
+  assert.equal(preflightPrompt(`${seo01.text} ${seo01.params}`, { rules }).ok, true);
+  assert.ok(cards.some((c) => c.id.startsWith('seo-ref-') && c.prompt_provenance === 'reference_doc' && c.model_version === 'unknown'));
+
+  const sueProfile = cards.find((c) => c.id === 'sue-mj-v9-triple-moodboard-profile-stack');
+  assert.ok(sueProfile && sueProfile.type === 'profile' && sueProfile.params.includes('--profile ceg9dcm ijhfq54 ewvpm7h'));
+
+  const v9Verbatim = cards.filter((c) => (
+    c.model_version === 'v9'
+    && c.prompt_provenance !== 'reference_doc'
+    && c.prompt_provenance !== 'inferred'
+    && ['prompt', 'sref', 'combo', 'profile'].includes(c.type)
+  ));
+  assert.ok(v9Verbatim.length > 0);
+  for (const c of v9Verbatim) {
+    assert.equal(preflightPrompt(`${c.text} ${c.params}`.trim(), { rules }).ok, true, `V9 card failed preflight: ${c.id}`);
+  }
+
+  // #18 accurate catalog version mapping & documented <512px non-upscaling exception
+  const cat002 = cards.find((c) => c.id === 'seo-cat100-002-1367659478');
+  assert.equal(cat002?.model_version, 'unknown');
+  assert.ok(cat002?.preview_note?.includes('V6.1'));
+  const cat035 = cards.find((c) => c.id === 'seo-cat100-035-1726188841');
+  assert.equal(cat035?.model_version, 'v8');
+  assert.ok(cat035?.preview_note?.includes('V8.1'));
+  const readmeText = readFileSync(join(ROOT_DIR, 'README.md'), 'utf8');
+  assert.ok(readmeText.includes('小于 512px 的小图保持原宽不放大'));
+
+  // #18 checkReadmeAndMedia rejects JPEG wider than 512px
+  const tmpOversize = makeTempDir();
+  try {
+    mkdirSync(join(tmpOversize, 'media/styles'), { recursive: true });
+    writeFileSync(join(tmpOversize, 'README.md'), '仅自用，按各源许可\n## 我的实测\n## 风格墙\n## 视频帧墙\n## 按需求找\n## 给 AI 的入口\n## 最近更新\n');
+    // Minimal JPEG with SOF0 marker: height=512 (0x0200), width=1024 (0x0400)
+    const wideJpg = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x02, 0x00, 0x04, 0x00, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9]);
+    writeFileSync(join(tmpOversize, 'media/styles/wide.jpg'), wideJpg);
+    writeFileSync(join(tmpOversize, 'media/manifest.json'), JSON.stringify({ files: { 'media/styles/wide.jpg': { orig_width: 1024 } } }));
+    assert.ok(checkReadmeAndMedia(tmpOversize).errors.some((e) => e.includes('超过 512px')));
+  } finally {
+    rmSync(tmpOversize, { recursive: true, force: true });
+  }
+
+  // #23 zero + concatenated source paths or URLs across all cards and lexicon
+  assert.ok(validateLexiconRecord({
+    id: 'bad-lex', term_en: 'x',
+    source: { repo: 'o/r', path: 'a.json+b.json', url: 'https://github.com/o/r/blob/sha/a.json+b.json' },
+  }).some((e) => e.includes('+')));
+  for (const entry of lexicon) {
+    assert.equal(entry.source.path.includes('+'), false, `lexicon ${entry.id} has + in source.path`);
+    assert.equal(entry.source.url.includes('+'), false, `lexicon ${entry.id} has + in source.url`);
+  }
+  const rb1 = lexicon.find((e) => e.id === 'rb-00001');
+  assert.deepEqual(rb1?.source?.paths, ['src/app/data/prompt/prompt-zh.json', 'src/app/data/prompt/prompt-en.json']);
+  assert.equal(rb1?.source?.urls?.length, 2);
+});
+
+test('#22 check-no-mj round-2: catches multiline curl, -Ls, docs image requests, bypassed fetch(), and precheck blocks network early', async () => {
+  assert.ok(
+    scanScriptContentForMjViolations('scripts/lib/common.mjs', "spawnSync('curl', [\n  '-sS',\n  '-L',\n  url,\n]);")
+      .some((e) => e.includes('自动跳转')),
+  );
+  assert.ok(
+    scanScriptContentForMjViolations('scripts/lib/common.mjs', "spawnSync('curl', ['-Ls', url]);")
+      .some((e) => e.includes('自动跳转')),
+  );
+  assert.ok(
+    scanScriptContentForMjViolations('scripts/foo.mjs', "curlText('https://docs.midjourney.com/hc/article_attachments/123.png');")
+      .some((e) => e.includes('非纯文字 API')),
+  );
+  assert.ok(
+    scanScriptContentForMjViolations('scripts/foo.mjs', "await fetch('https://example.com/a.jpg');")
+      .some((e) => e.includes('统一下载入口')),
+  );
+
+  // runPrecheck MUST block all network operations BEFORE calling tokenProvider/docsFetcher if check-no-mj fails
+  const tmp = makeTempDir();
+  try {
+    const { work } = initGitRepoWithBareOrigin(tmp);
+    mkdirSync(join(work, 'scripts'), { recursive: true });
+    writeFileSync(join(work, 'upstream/manifest.json'), JSON.stringify({ sources: [] }));
+    writeFileSync(join(work, 'scripts/bad-bypass.mjs'), "await fetch('https://docs.midjourney.com/logo.png');\n", 'utf8');
+    let tokenCalled = false;
+    let docsCalled = false;
+    const res = await runPrecheck({
+      rootDir: work,
+      skipPull: false,
+      skipPush: false,
+      skipRemoteInbox: true,
+      homeDir: tmp,
+      localInboxDir: null,
+      tokenProvider: () => { tokenCalled = true; return 'ghs_x'; },
+      docsFetcher: () => { docsCalled = true; return '{"articles":[]}'; },
+    });
+    assert.equal(res.exitCode, 0);
+    assert.equal(res.report.status, 'WAKE');
+    assert.equal(tokenCalled, false);
+    assert.equal(docsCalled, false);
+    assert.ok(res.report.wake_reasons.some((r) => r.includes('下载前 MJ 条款门禁失败')));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

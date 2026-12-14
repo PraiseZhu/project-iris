@@ -6,8 +6,8 @@
 - 视频模型：**Video V1**（图生视频，默认 5 秒，最多延展 4 次至 21 秒）
 - 编辑模型：**V8.2 Edit Model**（对 V9 图片执行编辑时自动使用 V8.2 Edit Model）
 - 单次任务产出张数（官方文档基准）：
-  - **常规出图**：每次提交固定生成 **1 组 4 张图**（`33329261836941-getting-started-guide.md`）。
-  - **草图模式（`--draft`）**：V7 产出 4 张（半价 GPU）；V8.1 / V8.2 一次产出 **24 张** 512×512 小图（`35577175650957-draft-conversational-modes.md`）。
+  - **常规出图（关闭 Draft）**：每次提交固定生成 **1 组 4 张图**（`33329261836941-getting-started-guide.md`）。
+  - **草图模式（`--draft` 或网页开启 Draft 开关）**：V7 产出 4 张（半价 GPU）；V8.1 / V8.2 一次产出 **24 张** 512×512 小图（`35577175650957-draft-conversational-modes.md`）；**V9 Draft 出图张数待核实**（官方文档未明写，切勿写死张数，代点前务必检查网页 Draft 开关状态）。
   - **视频（Video V1）**：默认每次提交产出 **4 段视频**，可用 `--bs 1` 或 `--bs 2` 设为每次 1 段或 2 段（`37460773864589-video.md`）。
 
 ## 规范卡导航
@@ -29,7 +29,7 @@
 |---|---|---|---|
 | 看图反推提示词 / 找风格词 | **Describe**（拖拽至 Imagine 栏或右键 Describe Image，一次返回 4 条建议） | V8.1 / V8.2 / V9（已升级长描述） | [05-editor.md §4](./05-editor.md#4-describe看图反推提示词) |
 | 微调细节或大幅换构图 | **Variations**（Subtle / Strong）与 **Reframe**（扩图/改画幅） | V9 / V8.2 / V7 / Niji 8 | [05-editor.md §5](./05-editor.md#5-variations微调与强变体) |
-| 在变体基础上改提示词/参数 | **Remix**（网页 Vary / Edit 配合改词；注意改画幅请用 Reframe 而非 Remix） | 常规成图（Edit Model 结果暂不兼容 Remix） | [05-editor.md §6](./05-editor.md#6-remix带改词重混) |
+| 在变体基础上改提示词/参数 | **Remix**（点开图片 → Creation Actions 选 **Remix** → 选 Subtle/Strong，看到 Imagine 栏出现 **Remix** 标签后再改词提交；切勿点会立即生成的 Vary；改画幅请用 Reframe 而非 Remix） | 常规成图（Edit Model 结果暂不兼容 Remix） | [05-editor.md §6](./05-editor.md#6-remix带改词重混) |
 | 画面中精准渲染文字 / 招牌 / 排版 | **双引号文字渲染**（`"words"`，须用英文双引号） | V6 及以上（V9 显著增强长段文字） | [01-image-params.md §双引号文字渲染](./01-image-params.md#双引号文字渲染text-generation) |
 | 交互式筛选并生成专属 `--sref` 风格码 | **Style Creator**（仅限 `midjourney.com` 网页端） | 预览阶段用 V7 引擎，产出 `--sref` 码可用于 V9 | [02-style-reference.md §4](./02-style-reference.md#4-style-creator自建---sref-风格码) |
 | 局部重绘 / 角色一致 / 多图合成 | **V8.2 Edit Model**（Select / Reframe / Add 最多 4 图 / `--edit`，注意不兼容 `--tile`） | V9（自动调用 V8.2 Edit Model）/ V8.2 / Niji 8 专属编辑模型 | [05-editor.md §1–§2](./05-editor.md) |
@@ -50,7 +50,8 @@
     "images_per_job": {
       "default": 4,
       "draft_v7": 4,
-      "draft_v8": 24
+      "draft_v8": 24,
+      "draft_v9": "unverified"
     },
     "videos_per_job": {
       "default": 4,

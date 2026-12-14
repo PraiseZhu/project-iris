@@ -35,16 +35,16 @@
       "cards": 89,
       "lexicon": 0,
       "media_candidates": 0,
-      "synced_at": "2026-12-14T04:53:16.681Z"
+      "synced_at": "2026-12-14T06:13:04.006Z"
     },
     "seosoyoung-blog": {
       "repo": "eiaserinnys/seosoyoung-blog",
       "sync": "daily",
       "sha": "0432e9d32f4642a7baf004e90792970b1ee76f7e",
-      "cards": 106,
+      "cards": 108,
       "lexicon": 0,
       "media_candidates": 208,
-      "synced_at": "2026-12-14T04:54:55.396Z"
+      "synced_at": "2026-12-14T06:11:57.595Z"
     },
     "daiyixiang-video": {
       "repo": "daiyixiang666/awesome-ai-video-prompts",
@@ -62,7 +62,7 @@
       "cards": 0,
       "lexicon": 5040,
       "media_candidates": 0,
-      "synced_at": "2026-12-14T04:53:31.570Z"
+      "synced_at": "2026-12-14T06:12:27.543Z"
     },
     "vigozhao-cookbook": {
       "repo": "VigoZhao/AI-Visual-Prompt-Cookbook",
@@ -71,7 +71,7 @@
       "cards": 0,
       "lexicon": 458,
       "media_candidates": 0,
-      "synced_at": "2026-12-14T04:53:36.006Z"
+      "synced_at": "2026-12-14T06:12:31.689Z"
     },
     "haaaappyday-spec": {
       "repo": "HaaaappyDay/midjourney-prompt-engineering",
@@ -131,19 +131,19 @@
       "repo": "calesthio/generative-media-skills",
       "sync": "once",
       "sha": "8c85352d5d75d4dcbe58480bd138e37b9742bab1",
-      "cards": 4,
+      "cards": 1,
       "lexicon": 0,
       "media_candidates": 0,
-      "synced_at": "2026-12-14T04:54:20.713Z"
+      "synced_at": "2026-12-14T06:12:33.767Z"
     },
     "jawhnycooke-anime": {
       "repo": "jawhnycooke/claude-code-anime-mj",
       "sync": "once",
       "sha": "981c6a207e6be7071058625a5d18d4c8e81e8358",
-      "cards": 44,
+      "cards": 42,
       "lexicon": 0,
       "media_candidates": 0,
-      "synced_at": "2026-12-14T04:54:22.634Z"
+      "synced_at": "2026-12-14T06:12:35.861Z"
     },
     "split-second-video": {
       "repo": "savanasunilkumar/split_second",
@@ -167,11 +167,11 @@
       "repo": "fortunto2/superduperai-landing",
       "sync": "once",
       "sha": "79d57c42ace600e074897a8a0de1dc46b7dae3b0",
-      "cards": 38,
+      "cards": 3,
       "lexicon": 0,
       "media_candidates": 0,
-      "synced_at": "2026-12-14T04:54:26.985Z"
+      "synced_at": "2026-12-14T06:12:36.920Z"
     }
   },
-  "updated_at": "2026-12-14T04:54:55.396Z"
+  "updated_at": "2026-12-14T06:13:04.007Z"
 }
