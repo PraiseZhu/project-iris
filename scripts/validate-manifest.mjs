@@ -1,10 +1,12 @@
 #!/usr/bin/env node
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  MANIFEST_PATH, SOURCE_KINDS, SYNC_MODES, isBlockedMjHost, loadManifest,
+  MANIFEST_PATH, ROOT_DIR, SOURCE_KINDS, SYNC_MODES, isBlockedMjHost, loadManifest,
 } from './lib/common.mjs';
 
-export function validateManifestObject(manifest) {
+export function validateManifestObject(manifest, { rootDir = null, checkLicenseNotices = false } = {}) {
   const errors = [];
   if (!manifest || typeof manifest !== 'object') {
     return ['manifest 必须是 JSON 对象'];
@@ -46,6 +48,17 @@ export function validateManifestObject(manifest) {
     if (s.license === null && s.private_only !== true) {
       errors.push(`${prefix}: 无许可证源必须标明 private_only: true`);
     }
+    if (checkLicenseNotices && rootDir && typeof s.license === 'string' && s.license.length > 0) {
+      const noticePath = join(rootDir, 'docs/licenses/notices', `${s.id}.txt`);
+      if (!existsSync(noticePath)) {
+        errors.push(`${prefix}: 声明了许可 ${s.license}，但缺少许可原文声明 docs/licenses/notices/${s.id}.txt`);
+      } else {
+        const body = readFileSync(noticePath, 'utf8');
+        if (body.length < 120) {
+          errors.push(`${prefix}: docs/licenses/notices/${s.id}.txt 内容过短，须保留完整许可与版权声明`);
+        }
+      }
+    }
     if (!SOURCE_KINDS.includes(s.kind)) {
       errors.push(`${prefix}: kind 须为 ${SOURCE_KINDS.join(' | ')}`);
     }
@@ -73,7 +86,10 @@ export function validateManifestObject(manifest) {
 function main() {
   const path = process.argv[2] || MANIFEST_PATH;
   const manifest = loadManifest(path);
-  const errors = validateManifestObject(manifest);
+  const errors = validateManifestObject(manifest, {
+    rootDir: ROOT_DIR,
+    checkLicenseNotices: path === MANIFEST_PATH,
+  });
   if (errors.length > 0) {
     console.error(`[validate-manifest] 失败（${errors.length} 处错误）：`);
     for (const err of errors) console.error(`  - ${err}`);
@@ -81,7 +97,7 @@ function main() {
   }
   const daily = manifest.sources.filter((s) => s.sync === 'daily').length;
   const once = manifest.sources.filter((s) => s.sync === 'once').length;
-  console.log(`[validate-manifest] 通过：共 ${manifest.sources.length} 个源（daily=${daily}, once=${once}）`);
+  console.log(`[validate-manifest] 通过：共 ${manifest.sources.length} 个源（daily=${daily}, once=${once}），已核验全部有证上游许可声明`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

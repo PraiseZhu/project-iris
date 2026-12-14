@@ -1,7 +1,13 @@
 # 01 — V9 图片参数规范
 
-- 依据：`docs/official/articles/32199405667853-version.md`、`32859204029709-parameter-list.md`、`33329374594957-image-size-resolution.md`、`32016412137741-gpu-speed-fast-relax-turbo.md`、`31894244298125-aspect-ratio.md`
+- 依据：`docs/official/articles/32199405667853-version.md`、`32859204029709-parameter-list.md`、`33329374594957-image-size-resolution.md`、`32016412137741-gpu-speed-fast-relax-turbo.md`、`31894244298125-aspect-ratio.md`、`32502277092109-text-generation.md`、`33329261836941-getting-started-guide.md`、`35577175650957-draft-conversational-modes.md`
 - 默认模型：**V9**（2026-12-09 起成为默认，未加 `--v` 时自动走 V9）。
+
+## 单次任务产出张数（官方文档基准）
+
+- **标准生图（关闭 Draft）**：每次提交固定生成 **1 组 4 张图**（网页 Create 页直接显示 4 张候选图）。
+- **Draft 模式（`--draft` 或网页持续开启 Draft 开关）**：V7 每次 4 张（半价 GPU）；V8.1 / V8.2 每次一次性产出 **24 张** 512×512 小图（0.4 分钟 GPU）；**V9 Draft 出图张数待核实**（官方文档未明写，不写死张数）。
+- **代点防批量约束**：agent 代用户提交前必须核对网页当前模型版本与 Draft 开关状态，并使用 `preflight.mjs --submit` 校验，严禁携带 `--r`/`--repeat` 或 `{a,b}` 排列组合语法；用户需要几组就提交几次。
 
 ## V9 核心变化
 
@@ -23,13 +29,24 @@
 | `--no` | 排除元素 | `--no text, watermark, blur`；每项独立理解，避免含糊词组 |
 | `--hd` / `--sd` | 生成分辨率 | `--sd` 1024px（约 1 min GPU），`--hd` 2048px（约 2 min GPU） |
 | `--thinking` | 推理增强 | 首次生成即生效，耗更多 GPU 时长 |
-| `--draft` | 草图模式 | 半价 GPU 时长（约 0.5 min）快速试构图 |
-| `--tile` | 无缝平铺 | `--tile`（双向）、`--tile x`（水平）、`--tile y`（垂直） |
+| `--draft` | 草图模式 | 半价 GPU 时长快速试构图（注意 V8.1/V8.2 下一次出 24 张） |
+| `--tile` | 无缝平铺 | `--tile`（双向）、`--tile x`（水平，V9）、`--tile y`（垂直，V9）；不兼容 `--edit` |
 | `--seed` | 随机种子 | `0–4294967295`；V9 下约 99% 一致，适合 A/B 对照 |
 | `--iw` | 图生图参考权重 | `0–3`，默认 `1`（配合 Inspiration Images 使用） |
-| `--r` / `--repeat` | 重复提交次数 | Basic 2–4、Standard 2–10、Pro/Mega 2–40；仅 Fast 模式可用（禁与 `--relax` 同用） |
+| `--r` / `--repeat` | 重复提交次数 | Basic 2–4、Standard 2–10、Pro/Mega 2–40；仅 Fast 模式可用（禁与 `--relax` 同用；**agent 代点模式禁止使用**） |
 | `--fast` / `--relax` | GPU 速度 | V9 支持 Fast 与 Relax，**不支持 `--turbo`** |
 | `--stealth` / `--public` | 隐私可见性 | Pro/Mega 套餐支持 `--stealth` |
+
+## 双引号文字渲染（Text Generation）
+
+- **适用版本**：Midjourney **V6 及以上**（V9 显著增强长段文字和排版准确率）。
+- **网页端用法**：在 Imagine 栏正文里，把希望出现在画面中的词句放进**英文双引号 `" "` **（单引号 `' '` 无效），并配合 `with the words` / `written` / `neon sign that says` 等载体说明。
+  - 正确示例：`a pastel watercolor landscape with "imagine" written in the clouds --v 9`
+  - 错误示例：`put the text 'Hello' in a frame`（用了单引号）
+- **最佳实践**：
+  - 拉丁字母（英文短词或短句）最稳；V9 也更能胜任较长段落。
+  - 若字形变形或多余装饰，可加 `--raw`、降低 `--s`（如 `--s 50`），或开启 `--thinking`。
+  - 局部错字可用网页 Editor（Select 局部重绘）修正；Discord 端的 Vary Region 仅作人类用户参考（agent 严禁访问 Discord）。
 
 ## 语法铁律
 

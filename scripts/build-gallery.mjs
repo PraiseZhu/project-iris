@@ -4,14 +4,15 @@ import {
   existsSync, mkdirSync, readdirSync, readFileSync, renameSync,
   statSync, unlinkSync, writeFileSync,
 } from 'node:fs';
-import { dirname, join, relative } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import {
   MEDIA_MAX_FILE_BYTES, MEDIA_MAX_TOTAL_BYTES, ROOT_DIR,
-  isAllowedAssetUrl, isBlockedMjHost, listJsonlFiles, loadManifest,
-  loadState, readJsonl, sha256File, todayShanghai, writeJsonl,
+  downloadFileSafeAsync, extractMjRules, listJsonlFiles, loadManifest,
+  loadState, readJsonl, sha256File, todayShanghai, walkFiles, writeJsonl,
 } from './lib/common.mjs';
+import { preflightPrompt } from './preflight.mjs';
 
 const execFileAsync = promisify(execFile);
 
@@ -28,37 +29,62 @@ async function mapConcurrent(items, limit, worker) {
   return results;
 }
 
-async function downloadFileAsync(url, dest, manifest) {
-  if (isBlockedMjHost(url, { allowDocs: false })) {
-    throw new Error(`禁止下载 MJ 域名：${url}`);
+export function readJpegDimensions(buf) {
+  if (!buf || buf.length < 4 || buf[0] !== 0xff || buf[1] !== 0xd8) return null;
+  let i = 2;
+  while (i + 4 < buf.length) {
+    if (buf[i] !== 0xff) break;
+    const marker = buf[i + 1];
+    if (marker === 0xd9 || marker === 0xda) break;
+    const len = buf.readUInt16BE(i + 2);
+    if (
+      (marker >= 0xc0 && marker <= 0xc3)
+      || (marker >= 0xc5 && marker <= 0xc7)
+      || (marker >= 0xc9 && marker <= 0xcb)
+      || (marker >= 0xcd && marker <= 0xcf)
+    ) {
+      return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+    }
+    i += 2 + len;
   }
-  if (!isAllowedAssetUrl(url, manifest)) {
-    throw new Error(`下载 URL 不在白名单内：${url}`);
-  }
-  mkdirSync(dirname(dest), { recursive: true });
-  const tmp = `${dest}.dl.tmp`;
-  await execFileAsync('curl', ['-fsSL', '--retry', '2', '--max-time', '30', '-o', tmp, url], {
-    timeout: 45_000,
-  });
-  renameSync(tmp, dest);
+  return null;
 }
 
-async function compressImageWithSips(inputPath, outputPath, targetWidth = 512) {
+async function probeImageWidth(inputPath) {
+  try {
+    const { stdout } = await execFileAsync('sips', ['-g', 'pixelWidth', inputPath], { timeout: 10_000 });
+    const m = stdout.match(/pixelWidth:\s*(\d+)/);
+    if (m) return Number(m[1]);
+  } catch { /* fallback ffprobe */ }
+  try {
+    const { stdout } = await execFileAsync('ffprobe', [
+      '-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width',
+      '-of', 'default=noprint_wrappers=1:nokey=1', inputPath,
+    ], { timeout: 10_000 });
+    const w = Number(stdout.trim());
+    if (Number.isFinite(w) && w > 0) return w;
+  } catch { /* ignore */ }
+  return null;
+}
+
+/**
+ * 按宽度压缩至 targetWidth（默认 512px，竖图同样保留 512px 宽；若原图本身窄于 512px 则不放大）。
+ */
+async function compressImageByWidth(inputPath, outputPath, targetWidth = 512) {
   mkdirSync(dirname(outputPath), { recursive: true });
+  const origWidth = await probeImageWidth(inputPath);
+  const effectiveWidth = origWidth && origWidth < targetWidth ? origWidth : targetWidth;
   const tmpOut = `${outputPath}.sips.jpg`;
-  const qualities = [80, 68, 55, 42];
+  const qualities = [80, 68, 55, 42, 32];
+
   for (const q of qualities) {
     try {
-      await execFileAsync('sips', [
-        '-Z', String(targetWidth),
-        '-s', 'format', 'jpeg',
-        '-s', 'formatOptions', String(q),
-        inputPath,
-        '--out', tmpOut,
-      ], { timeout: 25_000 });
+      const sipsArgs = origWidth && origWidth <= targetWidth
+        ? ['-s', 'format', 'jpeg', '-s', 'formatOptions', String(q), inputPath, '--out', tmpOut]
+        : ['--resampleWidth', String(effectiveWidth), '-s', 'format', 'jpeg', '-s', 'formatOptions', String(q), inputPath, '--out', tmpOut];
+      await execFileAsync('sips', sipsArgs, { timeout: 25_000 });
     } catch {
-      // Fallback to ffmpeg if sips cannot decode certain webp/png variants
-      const qv = q >= 75 ? '5' : (q >= 60 ? '8' : '12');
+      const qv = q >= 75 ? '5' : (q >= 60 ? '8' : (q >= 45 ? '12' : '16'));
       await execFileAsync('ffmpeg', [
         '-y', '-loglevel', 'error', '-i', inputPath,
         '-vf', `scale='min(${targetWidth},iw)':-2`,
@@ -67,18 +93,31 @@ async function compressImageWithSips(inputPath, outputPath, targetWidth = 512) {
     }
     if (existsSync(tmpOut) && statSync(tmpOut).size <= MEDIA_MAX_FILE_BYTES) {
       renameSync(tmpOut, outputPath);
-      return statSync(outputPath).size;
+      const dim = readJpegDimensions(readFileSync(outputPath));
+      return {
+        bytes: statSync(outputPath).size,
+        width: dim?.width || effectiveWidth,
+        height: dim?.height || null,
+        origWidth: origWidth || dim?.width || null,
+      };
     }
   }
   if (existsSync(tmpOut)) {
-    // Last-resort shrink width to 384px
+    // Only shrink below 512px if extreme tall portrait still exceeds 150 KB at lowest JPEG quality
     await execFileAsync('ffmpeg', [
       '-y', '-loglevel', 'error', '-i', inputPath,
       '-vf', `scale='min(384,iw)':-2`,
-      '-frames:v', '1', '-q:v', '12', tmpOut,
+      '-frames:v', '1', '-q:v', '16', tmpOut,
     ], { timeout: 25_000 });
     renameSync(tmpOut, outputPath);
-    return statSync(outputPath).size;
+    const dim = readJpegDimensions(readFileSync(outputPath));
+    return {
+      bytes: statSync(outputPath).size,
+      width: dim?.width || 384,
+      height: dim?.height || null,
+      origWidth: origWidth || null,
+      sizeCapped: true,
+    };
   }
   throw new Error(`压缩失败：${inputPath}`);
 }
@@ -101,17 +140,17 @@ export async function extractVideoThreeFrameStrip(videoPath, outputPath, targetW
   mkdirSync(frameDir, { recursive: true });
   const stamps = [0.05, 0.5, 0.95].map((p) => (duration * p).toFixed(3));
   const framePaths = [];
-  const perWidth = Math.floor(targetWidth / 3);
 
   try {
     for (let i = 0; i < stamps.length; i++) {
       const fp = join(frameDir, `f${i}.jpg`);
+      // Render each frame at 256px wide, then hstack and scale to exact targetWidth (512px, #18)
       await execFileAsync('ffmpeg', [
         '-y', '-loglevel', 'error',
         '-ss', stamps[i],
         '-i', videoPath,
         '-frames:v', '1',
-        '-vf', `scale=${perWidth}:-2`,
+        '-vf', 'scale=256:-2',
         '-q:v', '4',
         fp,
       ], { timeout: 25_000 });
@@ -123,12 +162,18 @@ export async function extractVideoThreeFrameStrip(videoPath, outputPath, targetW
       '-i', framePaths[0],
       '-i', framePaths[1],
       '-i', framePaths[2],
-      '-filter_complex', `[0:v][1:v][2:v]hstack=inputs=3,scale='min(${targetWidth},iw)':-2`,
+      '-filter_complex', `[0:v][1:v][2:v]hstack=inputs=3,scale=${targetWidth}:-2`,
       '-q:v', '5',
       tmpOut,
     ], { timeout: 25_000 });
     renameSync(tmpOut, outputPath);
-    return statSync(outputPath).size;
+    const dim = readJpegDimensions(readFileSync(outputPath));
+    return {
+      bytes: statSync(outputPath).size,
+      width: dim?.width || targetWidth,
+      height: dim?.height || null,
+      origWidth: targetWidth,
+    };
   } finally {
     for (const fp of framePaths) {
       try { unlinkSync(fp); } catch { /* ignore */ }
@@ -160,8 +205,9 @@ function buildGridTable(items, cols, relPrefix, linkTargetFn) {
       const href = linkTargetFn(c);
       const label = escapeMdCell((c.title_zh || c.title || c.id).slice(0, 36));
       const paramShort = escapeMdCell((c.params || '').slice(0, 42));
+      const multiCount = Array.isArray(c.previews) && c.previews.length > 1 ? ` (${c.previews.length}图)` : '';
       const badge = c.preview_note ? ` · ${escapeMdCell(c.preview_note)}` : '';
-      return `<a href="${href}"><img src="${imgRel}" width="180" alt="${label}"></a><br>[**${label}**](${href})<br>\`${paramShort || c.model_version}\`${badge}`;
+      return `<a href="${href}"><img src="${imgRel}" width="180" alt="${label}"></a><br>[**${label}**](${href})<br>\`${paramShort || c.model_version}\`${badge}${multiCount}`;
     });
     rows.push(`| ${cells.join(' | ')} |`);
   }
@@ -179,8 +225,20 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
   const allLexicon = listJsonlFiles(join(rootDir, 'data/lexicon')).flatMap(readJsonl);
 
   const cardsWithPreview = allCards.filter((c) => c.preview && existsSync(join(rootDir, c.preview)));
+  // Honest V9 verbatim classification (#16)
+  const v9VerbatimCards = allCards.filter((c) => (
+    c.model_version === 'v9'
+    && c.prompt_provenance !== 'reference_doc'
+    && c.prompt_provenance !== 'inferred'
+    && ['prompt', 'sref', 'combo', 'profile'].includes(c.type)
+  ));
+  const referenceDocCards = allCards.filter((c) => c.prompt_provenance === 'reference_doc');
+
   const v9StyleCards = cardsWithPreview.filter((c) => (
-    c.model_version === 'v9' && ['prompt', 'sref', 'combo', 'profile'].includes(c.type)
+    c.model_version === 'v9'
+    && c.prompt_provenance !== 'reference_doc'
+    && c.prompt_provenance !== 'inferred'
+    && ['prompt', 'sref', 'combo', 'profile'].includes(c.type)
   ));
   const catalogCards = cardsWithPreview.filter((c) => c.id.startsWith('seo-cat100-'));
   const jfStyleCards = cardsWithPreview
@@ -189,17 +247,23 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
   const videoCards = cardsWithPreview.filter((c) => (
     c.type === 'video_prompt' || c.type === 'keyframe' || c.model_version === 'video-v1'
   ));
+  const coveredIds = new Set([
+    ...v9StyleCards.map((c) => c.id),
+    ...catalogCards.map((c) => c.id),
+    ...jfStyleCards.map((c) => c.id),
+    ...videoCards.map((c) => c.id),
+  ]);
+  // Ensure ZERO previewed cards are orphaned (covers Mia V8/Niji8 & Daiyixiang image works, #18)
+  const otherStyleCards = cardsWithPreview.filter((c) => !coveredIds.has(c.id));
   const keyframeCards = allCards.filter((c) => c.type === 'keyframe');
 
   const galleryDir = join(rootDir, 'docs/gallery');
   mkdirSync(galleryDir, { recursive: true });
 
-  // Clean old paginated sref files
   for (const f of readdirSync(galleryDir)) {
     if (/^styles-sref-p\d+\.md$/.test(f)) unlinkSync(join(galleryDir, f));
   }
 
-  // Track gallery page anchor for every card
   const cardGalleryHref = new Map();
 
   function writeDetailGallery(filename, title, intro, items) {
@@ -217,12 +281,20 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
       lines.push(`<a id="${anc}"></a>`);
       lines.push(`### ${escapeMdCell(c.title_zh || c.title || c.id)} (\`${c.id}\`)`);
       lines.push('');
-      if (c.preview) {
-        lines.push(`![${escapeMdCell(c.title || c.id)}](../../${c.preview})`);
+      const imgList = Array.isArray(c.previews) && c.previews.length > 0
+        ? c.previews.filter((p) => existsSync(join(rootDir, p)))
+        : (c.preview ? [c.preview] : []);
+      if (imgList.length === 1) {
+        lines.push(`![${escapeMdCell(c.title || c.id)}](../../${imgList[0]})`);
+        lines.push('');
+      } else if (imgList.length > 1) {
+        const imgsHtml = imgList.map((p, idx) => `<img src="../../${p}" width="240" alt="${escapeMdCell(c.title || c.id)} #${idx + 1}">`).join(' ');
+        lines.push(imgsHtml);
         lines.push('');
       }
       lines.push(`- **类型 / 版本**：\`${c.type}\` / \`${c.model_version}\`${c.preview_note ? `（${c.preview_note}）` : ''}`);
       if (c.params) lines.push(`- **参数**：\`${c.params}\``);
+      if (c.start_frame_prompt) lines.push(`- **首帧提示词（生图阶段）**：${c.start_frame_prompt.replace(/\r?\n/g, ' ').slice(0, 320)}`);
       if (c.text) lines.push(`- **提示词 / 说明**：${c.text.replace(/\r?\n/g, ' ').slice(0, 420)}`);
       const tags = [...(c.tags_zh || []), ...(c.tags_en || []).slice(0, 8)];
       if (tags.length) lines.push(`- **标签**：${tags.join('、')}`);
@@ -233,31 +305,39 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
     writeFileSync(join(galleryDir, filename), `${lines.join('\n')}\n`, 'utf8');
   }
 
-  // 1. V9 native styles & prompts
+  // 1. V9 native verbatim styles & prompts
   writeDetailGallery(
     'styles-v9.md',
-    'V9 原生风格与写实案例墙',
-    '收录 nereo-io、mia981028、jessemetcalfe、seosoyoung V9 实拍/原生案例与风格配方。',
+    'V9 原生风格与写实案例墙（原文可追溯）',
+    '仅收录原文可追溯的 V9 案例与风格配方（nereo-io、mia981028 V9、jessemetcalfe V9 实拍、seosoyoung V9），支持一卡多图展示。',
     v9StyleCards,
   );
 
-  // 2. Same-subject 100 style catalog
+  // 2. Other versions / Niji 8 / V8 styles & MJ image works (zero orphaned previews, #18)
+  writeDetailGallery(
+    'styles-other.md',
+    'V8 / Niji 8 风格配方与 MJ 作品参考墙',
+    '收录非 V9 版本的风格配方（如 Mia V8 / Niji 8）与带封面的 Midjourney 图片作品参考，按真实版本标注。',
+    otherStyleCards,
+  );
+
+  // 3. Same-subject 100 style catalog
   writeDetailGallery(
     'styles-catalog-100.md',
     'MJ 画风目录 100（同主体对照墙）',
-    '同一主体（图书馆捧书少女）在 100+ 风格码下的对照样图；注：多为 V7 / Niji 样图，在 V9 下可能略有差异。',
+    '同一主体（图书馆捧书少女）在 100+ 风格码下的对照样图（含单图与四宫格多图）；注：含 V6.1 / V7 / V8.1 / Niji 6–8 样图（已按原参数标注），在 V9 下可能略有差异。原图宽度 <512px 的小图保持原宽不放大。',
     catalogCards,
   );
 
-  // 3. Video frames wall
+  // 4. Video frames wall
   writeDetailGallery(
     'video-frames.md',
     'MJ 视频帧墙（Video V1 封面 + 三帧横拼图）',
-    '收录 daiyixiang666 Midjourney 视频封面与 split_second 4 段视频的 5%/50%/95% 三帧横拼图。',
+    '收录 daiyixiang666 Midjourney 视频封面与 split_second 4 段视频的 5%/50%/95% 三帧横拼图（均已拆分首帧与视频运镜指令）。',
     videoCards,
   );
 
-  // 4. Paginated SREF library (100 per page)
+  // 5. Paginated SREF library (100 per page)
   const PAGE_SIZE = 100;
   const pageCount = Math.max(1, Math.ceil(jfStyleCards.length / PAGE_SIZE));
   const srefPageLinks = [];
@@ -270,7 +350,7 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
       '',
       '> 来源：`jokerfree/Midjourney-SREF`（sref-midjourney / srefhunt 按收藏数排序前 1,500）。以下样图均为 **V8 样图**，在 V9 下风格码仍可用但表现可能略有不同。',
       '',
-      `返回 [首页 README](../../README.md)`,
+      '返回 [首页 README](../../README.md)',
       '',
       buildGridTable(slice, 4, '../../', (c) => `#${anchorSlug(c.id)}`),
       '## 卡片明细',
@@ -292,9 +372,26 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
   const totalMediaCount = mediaEntries.length;
   const totalMediaMB = (mediaEntries.reduce((s, x) => s + (x.bytes || 0), 0) / (1024 * 1024)).toFixed(2);
 
-  // Curated README picks
-  const featuredV9 = v9StyleCards.slice(0, 12);
-  const featuredCatalog = catalogCards.slice(0, 8);
+  // Curated README picks — prioritize diverse verbatim V9 cards that pass image preflight (#16)
+  const specPath = join(rootDir, 'docs/spec/00-overview.md');
+  const mjRules = existsSync(specPath) ? extractMjRules(specPath) : null;
+  const passesImagePreflight = (c) => {
+    if (!mjRules) return true;
+    const combined = `${c.text || ''} ${c.params || ''}`.trim();
+    return preflightPrompt(combined, { rules: mjRules }).ok;
+  };
+  const preflightV9StyleCards = v9StyleCards.filter(passesImagePreflight);
+  const featuredV9 = [
+    ...preflightV9StyleCards.filter((c) => c.id.startsWith('nereo-')).slice(0, 4),
+    ...preflightV9StyleCards.filter((c) => c.id.startsWith('jesse-gal-')).slice(0, 4),
+    ...preflightV9StyleCards.filter((c) => c.id.startsWith('mia-')).slice(0, 2),
+    ...preflightV9StyleCards.filter((c) => c.id.startsWith('seo-v9-')).slice(0, 2),
+  ];
+  for (const c of preflightV9StyleCards) {
+    if (featuredV9.length >= 12) break;
+    if (!featuredV9.some((x) => x.id === c.id)) featuredV9.push(c);
+  }
+  const featuredCatalog = catalogCards.filter((c) => !c.id.endsWith('-cover')).slice(0, 8);
   const featuredSref = jfStyleCards.slice(0, 8);
   const featuredVideos = [
     ...videoCards.filter((c) => c.id.startsWith('split-')),
@@ -312,10 +409,10 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
   const readmeLines = [
     '# Project Iris — Midjourney 私有资源库',
     '',
-    '> **许可声明：仅自用，按各源许可（本仓包含 10 个未声明开源许可的上游仓，必须保持私有）。**',
+    '> **许可声明：仅自用，按各源许可（9 个开源/CC 许可原文与适用范围见 [docs/licenses/THIRD_PARTY_NOTICES.md](docs/licenses/THIRD_PARTY_NOTICES.md)；其余 10 个未声明开源许可的上游仓仅限私有自用，本仓必须保持私有）。**',
     '> **合规声明：本库与维护伙伴绝不自动化访问 `midjourney.com` / `cdn.midjourney.com` / Discord MJ；仅允许每日最多 1 次从 `docs.midjourney.com` 拉取纯文字官方规范快照。**',
     '',
-    `当前基准：**Midjourney V9**（默认） · **Niji 8** · **Video V1** ｜ 资源卡 **${allCards.length}** 张（V9 原生 **${allCards.filter((c) => c.model_version === 'v9').length}** 张） · 词条 **${allLexicon.length}** 条 · 本地缩略图 **${totalMediaCount}** 张（${totalMediaMB} MB） · 上游源 **${manifest.sources.length}** 个（每日跟踪 ${dailySources} / 一次性收录 ${onceSources}）`,
+    `当前基准：**Midjourney V9**（默认） · **Niji 8** · **Video V1** ｜ 资源卡 **${allCards.length}** 张（V9 原生原文 **${v9VerbatimCards.length}** 张 · 规范与跨模型参考 **${referenceDocCards.length}** 张） · 词条 **${allLexicon.length}** 条 · 本地缩略图 **${totalMediaCount}** 张（${totalMediaMB} MB） · 上游源 **${manifest.sources.length}** 个（每日跟踪 ${dailySources} / 一次性收录 ${onceSources}）`,
     '',
     '---',
     '',
@@ -324,14 +421,16 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
     mineSection,
     '## 2. 风格墙',
     '',
-    '### 2.1 V9 原生案例与风格配方（精选 12 张）',
+    '> 缩略图规格说明：原图宽度 ≥512px 的样图均按宽度 **512px** 等比压缩（单张 ≤150 KB）；**原图本身宽度小于 512px 的小图保持原宽不放大**（避免插值糊化）。',
     '',
-    `查看完整 **${v9StyleCards.length}** 张 V9 原生风格墙：[docs/gallery/styles-v9.md](docs/gallery/styles-v9.md)`,
+    '### 2.1 V9 原生案例与风格配方（精选 12 张 · 原文可追溯）',
     '',
-    buildGridTable(featuredV9, 4, '', (c) => cardGalleryHref.get(c.id) || 'docs/gallery/styles-v9.md'),
+    `查看完整 **${v9StyleCards.length}** 张 V9 原生风格墙：[docs/gallery/styles-v9.md](docs/gallery/styles-v9.md) ｜ V8 / Niji 8 及其他版本样图（**${otherStyleCards.length}** 条）：[docs/gallery/styles-other.md](docs/gallery/styles-other.md)`,
+    '',
+    buildGridTable(featuredV9.slice(0, 12), 4, '', (c) => cardGalleryHref.get(c.id) || 'docs/gallery/styles-v9.md'),
     '### 2.2 同主体画风对照（精选 8 张 · 画风目录 100）',
     '',
-    `查看全部 **${catalogCards.length}** 张同主体对照：[docs/gallery/styles-catalog-100.md](docs/gallery/styles-catalog-100.md)`,
+    `查看全部 **${catalogCards.length}** 条同主体对照（含单图与四宫格多图）：[docs/gallery/styles-catalog-100.md](docs/gallery/styles-catalog-100.md)`,
     '',
     buildGridTable(featuredCatalog, 4, '', (c) => cardGalleryHref.get(c.id) || 'docs/gallery/styles-catalog-100.md'),
     '### 2.3 高收藏 SREF 风格码（精选 8 张 · V8 样图）',
@@ -354,19 +453,19 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
     '| 找 MJ Video V1 运镜提示词 | `node scripts/query.mjs "运镜 电影" --type video_prompt` |',
     '| 找动漫 / Niji 8 风格与动效 | `node scripts/query.mjs "动漫" --version niji8` |',
     '| 中文想法转英文风格词条 | `node scripts/query.mjs "液态金属" --type lexicon` |',
-    '| 校验 Prompt 是否符合 V9 / Video 规范 | `node scripts/preflight.mjs "<prompt>"` |',
+    '| 校验 Prompt（代点提交必加 `--submit`） | `node scripts/preflight.mjs --submit "<prompt>"` |',
     '',
     '## 5. 给 AI 的入口',
     '',
     '- **总入口**：[AGENTS.md](AGENTS.md)（查资源、校验 Prompt、写 inbox、MJ 条款红线）',
-    '- **官方规范卡（7 张）**：[00-overview.md](docs/spec/00-overview.md)（含 `mj-rules` 机器可读规则块） · [01-image-params.md](docs/spec/01-image-params.md) · [02-style-reference.md](docs/spec/02-style-reference.md) · [03-video.md](docs/spec/03-video.md) · [04-niji.md](docs/spec/04-niji.md) · [05-editor.md](docs/spec/05-editor.md) · [06-removed-and-pitfalls.md](docs/spec/06-removed-and-pitfalls.md)',
-    '- **收录真源与清单**：[docs/research/upstream-decision-2026-12-13.md](docs/research/upstream-decision-2026-12-13.md) · [upstream/manifest.json](upstream/manifest.json)',
+    '- **官方规范卡（7 张，含常用创作流程索引）**：[00-overview.md](docs/spec/00-overview.md)（含 `mj-rules` 机器可读规则块） · [01-image-params.md](docs/spec/01-image-params.md) · [02-style-reference.md](docs/spec/02-style-reference.md) · [03-video.md](docs/spec/03-video.md) · [04-niji.md](docs/spec/04-niji.md) · [05-editor.md](docs/spec/05-editor.md) · [06-removed-and-pitfalls.md](docs/spec/06-removed-and-pitfalls.md)',
+    '- **收录真源、清单与第三方许可声明**：[docs/research/upstream-decision-2026-12-13.md](docs/research/upstream-decision-2026-12-13.md) · [upstream/manifest.json](upstream/manifest.json) · [docs/licenses/THIRD_PARTY_NOTICES.md](docs/licenses/THIRD_PARTY_NOTICES.md)',
     '- **官方文档文字快照**：[docs/official/snapshot.json](docs/official/snapshot.json)（仅拉取 `docs.midjourney.com` 文字，用于每日哈希对比）',
     '- **本地自检**：`npm test`（跑清单/资源卡/MJ 禁访/README 与媒体上限/单元测试）',
     '',
     '## 6. 最近更新',
     '',
-    `- **${today}**：完成 Project Iris 首批构建，同步 ${manifest.sources.length} 个上游仓（${allCards.length} 张资源卡、${allLexicon.length} 条词条），生成 ${totalMediaCount} 张本地压缩缩略图（${totalMediaMB} MB），建立 V9 官方规范卡与每日 06:00 自动维护链路。`,
+    `- **${today}**：同步 ${manifest.sources.length} 个上游仓（${allCards.length} 张资源卡、V9 原生原文 ${v9VerbatimCards.length} 张、${allLexicon.length} 条词条），生成 ${totalMediaCount} 张本地压缩缩略图（${totalMediaMB} MB），按宽度 512px 规范压缩并完成画廊全覆盖索引。`,
     ...Object.entries(state.sources || {})
       .slice(0, 6)
       .map(([id, info]) => `- 上游 \`${id}\`（\`${info.repo}\` @ \`${String(info.sha || '').slice(0, 7)}\`）：cards=${info.cards || 0}, lexicon=${info.lexicon || 0}`),
@@ -380,6 +479,8 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
     totalMediaCount,
     totalMediaMB,
     v9Count: v9StyleCards.length,
+    v9VerbatimTotal: v9VerbatimCards.length,
+    otherStyleCount: otherStyleCards.length,
     videoFrameCount: videoCards.length,
   };
 }
@@ -389,6 +490,9 @@ export async function buildGallery({
   skipDownload = false,
   concurrency = 12,
   limit = null,
+  downloader = downloadFileSafeAsync,
+  compressor = compressImageByWidth,
+  videoExtractor = extractVideoThreeFrameStrip,
 } = {}) {
   const manifest = loadManifest(join(rootDir, 'upstream/manifest.json'));
   const queuePath = join(rootDir, 'data/preview-queue.json');
@@ -402,6 +506,8 @@ export async function buildGallery({
   let skipped = 0;
   let failed = 0;
   const failures = [];
+  const failedBySource = {};
+  const pendingRetries = [];
 
   if (!skipDownload && existsSync(queuePath)) {
     const queue = JSON.parse(readFileSync(queuePath, 'utf8')).items || [];
@@ -415,40 +521,60 @@ export async function buildGallery({
     await mapConcurrent(items, concurrency, async (item) => {
       const rel = `media/${item.bucket}/${item.filename}`;
       const absOut = join(rootDir, rel);
-      if (existsSync(absOut)) {
-        if (!mediaManifest.files[rel]) {
-          mediaManifest.files[rel] = {
-            source_id: item.source_id,
-            card_id: item.card_id,
-            source_url: item.source_url,
-            bytes: statSync(absOut).size,
-            sha256: sha256File(absOut),
-            updated_at: new Date().toISOString(),
-          };
+      const existing = mediaManifest.files[rel];
+      const sameSourceUrl = existing?.source_url === item.source_url;
+      const sameSourceSha = !item.source_sha || !existing?.source_sha || existing.source_sha === item.source_sha;
+      let hasWidth512 = existing?.resize_mode === 'width-512';
+      if (!hasWidth512 && existsSync(absOut) && existing && sameSourceUrl && sameSourceSha && existing.bytes > 0) {
+        const dim = readJpegDimensions(readFileSync(absOut));
+        if (dim && dim.width === 512) {
+          existing.width = dim.width;
+          existing.height = dim.height;
+          existing.orig_width = dim.width;
+          existing.resize_mode = 'width-512';
+          existing.source_sha = item.source_sha || existing.source_sha || null;
+          existing.image_index = item.image_index || 0;
+          hasWidth512 = true;
         }
+      }
+
+      // Only skip when file exists AND source_url/source_sha AND width-512 compression match (#10 & #18)
+      if (existsSync(absOut) && existing && sameSourceUrl && sameSourceSha && hasWidth512 && existing.bytes > 0) {
         skipped += 1;
         return;
       }
-      if (totalBytes > MEDIA_MAX_TOTAL_BYTES - 5 * 1024 * 1024) {
+
+      const prevBytes = existing?.bytes || 0;
+      if (totalBytes - prevBytes > MEDIA_MAX_TOTAL_BYTES - 5 * 1024 * 1024) {
         failed += 1;
-        failures.push(`${item.card_id}: 接近 media/ 总量上限，跳过`);
+        failedBySource[item.source_id] = (failedBySource[item.source_id] || 0) + 1;
+        failures.push(`${item.card_id}: 接近 media/ 总量上限，保留待重试`);
+        pendingRetries.push({ card_id: item.card_id, source_id: item.source_id, source_url: item.source_url, reason: 'quota' });
         return;
       }
-      const rawTmp = join(tmpDir, `${item.card_id}.raw`);
+      const rawTmp = join(tmpDir, `${item.filename}.raw`);
       try {
-        await downloadFileAsync(item.source_url, rawTmp, manifest);
-        let bytes;
-        if (item.kind === 'video-3frame') {
-          bytes = await extractVideoThreeFrameStrip(rawTmp, absOut, 512);
-        } else {
-          bytes = await compressImageWithSips(rawTmp, absOut, 512);
-        }
-        totalBytes += bytes;
+        await downloader(item.source_url, rawTmp, {
+          manifest,
+          sourceId: item.source_id,
+          timeoutSec: item.kind === 'video-3frame' ? 90 : 30,
+        });
+        const meta = item.kind === 'video-3frame'
+          ? await videoExtractor(rawTmp, absOut, 512)
+          : await compressor(rawTmp, absOut, 512);
+        totalBytes = totalBytes - prevBytes + meta.bytes;
         mediaManifest.files[rel] = {
           source_id: item.source_id,
+          source_sha: item.source_sha || null,
           card_id: item.card_id,
+          image_index: item.image_index || 0,
           source_url: item.source_url,
-          bytes,
+          bytes: meta.bytes,
+          width: meta.width || null,
+          height: meta.height || null,
+          orig_width: meta.origWidth || null,
+          size_capped: Boolean(meta.sizeCapped),
+          resize_mode: 'width-512',
           sha256: sha256File(absOut),
           updated_at: new Date().toISOString(),
         };
@@ -458,33 +584,56 @@ export async function buildGallery({
         }
       } catch (e) {
         failed += 1;
-        failures.push(`${item.card_id}: ${e.message.slice(0, 120)}`);
+        failedBySource[item.source_id] = (failedBySource[item.source_id] || 0) + 1;
+        const msg = String(e?.message || e).slice(0, 140);
+        failures.push(`${item.card_id}: ${msg}`);
+        pendingRetries.push({ card_id: item.card_id, source_id: item.source_id, source_url: item.source_url, reason: msg });
       } finally {
         try { unlinkSync(rawTmp); } catch { /* ignore */ }
       }
     });
 
+    // Remove obsolete media files that are no longer referenced by queue (when full build ran without --limit)
+    if (!limit && failed === 0) {
+      const queuedRels = new Set(queue.map((it) => `media/${it.bucket}/${it.filename}`));
+      for (const rel of Object.keys(mediaManifest.files)) {
+        if (rel.startsWith('media/mine/')) continue;
+        if (!queuedRels.has(rel)) {
+          delete mediaManifest.files[rel];
+          const abs = join(rootDir, rel);
+          if (existsSync(abs)) {
+            try { unlinkSync(abs); } catch { /* ignore */ }
+          }
+        }
+      }
+    }
+
+    mediaManifest.pending_retries = pendingRetries;
     mediaManifest.updated_at = new Date().toISOString();
-    mkdirSync(dirname(mediaManifestPath), { recursive: true });
-    const tmpM = `${mediaManifestPath}.tmp`;
-    writeFileSync(tmpM, `${JSON.stringify(mediaManifest, null, 2)}\n`, 'utf8');
-    renameSync(tmpM, mediaManifestPath);
+    // Mark render_pending=true before patching cards/gallery/README; cleared ONLY after full sync verification (#10)
+    mediaManifest.render_pending = true;
+    writeMediaManifest(mediaManifestPath, mediaManifest);
   }
 
-  // Patch preview fields on cards from media/manifest.json
-  const cardToRel = new Map();
-  for (const [rel, meta] of Object.entries(mediaManifest.files || {})) {
-    if (meta.card_id && existsSync(join(rootDir, rel))) {
-      cardToRel.set(meta.card_id, rel);
-    }
-  }
+  // Patch preview & previews (multi-image!) fields on cards from media/manifest.json (#18)
+  const cardToEntries = buildCardMediaMap(rootDir, mediaManifest);
+
   for (const cardFile of listJsonlFiles(join(rootDir, 'data/cards'))) {
     const rows = readJsonl(cardFile);
     let dirty = false;
     for (const r of rows) {
-      const rel = cardToRel.get(r.id) || null;
-      if (r.preview !== rel) {
-        r.preview = rel;
+      const list = (cardToEntries.get(r.id) || []).map((x) => x.rel);
+      const primary = list[0] || null;
+      const multi = list.length > 1 ? list : undefined;
+      if (r.preview !== primary) {
+        r.preview = primary;
+        dirty = true;
+      }
+      const prevMultiJson = JSON.stringify(r.previews || null);
+      const nextMultiJson = JSON.stringify(multi || null);
+      if (prevMultiJson !== nextMultiJson) {
+        if (multi) r.previews = multi;
+        else delete r.previews;
         dirty = true;
       }
     }
@@ -492,7 +641,315 @@ export async function buildGallery({
   }
 
   const stats = renderGalleryAndReadme({ rootDir });
-  return { downloaded, skipped, failed, failures: failures.slice(0, 20), ...stats };
+
+  // Verify cards, gallery pages, and README index all match media/manifest.json before clearing render_pending (#10)
+  const syncCheck = verifyCardsAndGallerySync(rootDir, mediaManifest);
+  if (!syncCheck.ok) {
+    mediaManifest.render_pending = true;
+    if (existsSync(mediaManifestPath) || Object.keys(mediaManifest.files || {}).length > 0) {
+      writeMediaManifest(mediaManifestPath, mediaManifest);
+    }
+    throw new Error(`画廊与卡片核对未通过，保留未完成标记：${syncCheck.errors.slice(0, 3).join('；')}`);
+  }
+  if (mediaManifest.render_pending) {
+    delete mediaManifest.render_pending;
+    writeMediaManifest(mediaManifestPath, mediaManifest);
+  }
+
+  return { downloaded, skipped, failed, failedBySource, pendingRetries, failures: failures.slice(0, 20), ...stats };
+}
+
+function writeMediaManifest(mediaManifestPath, mediaManifest) {
+  mkdirSync(dirname(mediaManifestPath), { recursive: true });
+  const tmpM = `${mediaManifestPath}.tmp`;
+  const fileLines = Object.entries(mediaManifest.files || {})
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
+  const headerLines = [
+    '{',
+    `  "schema_version": ${JSON.stringify(mediaManifest.schema_version || 1)},`,
+    `  "updated_at": ${JSON.stringify(mediaManifest.updated_at || new Date().toISOString())},`,
+  ];
+  if (mediaManifest.render_pending) {
+    headerLines.push('  "render_pending": true,');
+  }
+  headerLines.push(
+    `  "pending_retries": ${JSON.stringify(mediaManifest.pending_retries || [])},`,
+    '  "files": {',
+    fileLines.join(',\n'),
+    '  }',
+    '}',
+    '',
+  );
+  writeFileSync(tmpM, headerLines.join('\n'), 'utf8');
+  renameSync(tmpM, mediaManifestPath);
+}
+
+function buildCardMediaMap(rootDir, mediaManifest) {
+  const cardToEntries = new Map();
+  for (const [rel, meta] of Object.entries(mediaManifest?.files || {})) {
+    if (meta?.card_id && existsSync(join(rootDir, rel))) {
+      if (!cardToEntries.has(meta.card_id)) cardToEntries.set(meta.card_id, []);
+      cardToEntries.get(meta.card_id).push({ rel, idx: meta.image_index || 0 });
+    }
+  }
+  for (const list of cardToEntries.values()) {
+    list.sort((a, b) => a.idx - b.idx || a.rel.localeCompare(b.rel));
+  }
+  return cardToEntries;
+}
+
+function extractMarkdownImagePaths(mdFile, rootDir) {
+  const text = readFileSync(mdFile, 'utf8');
+  const refs = new Set();
+  const patterns = [
+    /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g,
+    /<img\b[^>]*\bsrc=["']([^"']+)["']/gi,
+  ];
+  const resolvedRoot = resolve(rootDir);
+  for (const re of patterns) {
+    for (const m of text.matchAll(re)) {
+      const ref = m[1];
+      if (/^https?:\/\//i.test(ref)) continue;
+      const cleanRef = ref.split('#')[0].split('?')[0];
+      let decoded = cleanRef;
+      try { decoded = decodeURIComponent(cleanRef); } catch { /* keep raw */ }
+      const absTarget = resolve(dirname(mdFile), decoded);
+      if (absTarget.startsWith(resolvedRoot) && existsSync(absTarget)) {
+        refs.add(relative(rootDir, absTarget).replace(/\\/g, '/'));
+      }
+    }
+  }
+  return refs;
+}
+
+/**
+ * 双向核对 data/cards/*.jsonl 的 preview/previews 字段、docs/gallery/*.md 画廊页、README.md 索引
+ * 与 media/manifest.json、data/preview-queue.json、media/ 实际文件是否完全一致（#10）：
+ * - 正向：堵住「媒体清单已替换、卡片/画廊未写入」的中断窗口；
+ * - 反向：检出 media/manifest.json、data/preview-queue.json 与 media/ 磁盘中的孤儿媒体（无对应卡片或未被任何卡片引用）。
+ */
+export function verifyCardsAndGallerySync(rootDir = ROOT_DIR, mediaManifest = null) {
+  const errors = [];
+  const mediaManifestPath = join(rootDir, 'media/manifest.json');
+  const queuePath = join(rootDir, 'data/preview-queue.json');
+  const mm = mediaManifest || (
+    existsSync(mediaManifestPath) ? JSON.parse(readFileSync(mediaManifestPath, 'utf8')) : { files: {} }
+  );
+  const cardToEntries = buildCardMediaMap(rootDir, mm);
+  const expectedGalleryImages = new Map(); // relImg -> card_id
+
+  // 1. Build complete card ID & referenced media sets first (never truncate before reverse orphan check!)
+  const allCardIds = new Set();
+  const referencedByCards = new Set();
+
+  for (const mineFile of listJsonlFiles(join(rootDir, 'data/mine'))) {
+    for (const r of readJsonl(mineFile)) {
+      if (r?.id) allCardIds.add(r.id);
+      if (typeof r?.preview === 'string' && r.preview) referencedByCards.add(r.preview);
+      if (Array.isArray(r?.previews)) {
+        for (const p of r.previews) if (typeof p === 'string' && p) referencedByCards.add(p);
+      }
+    }
+  }
+
+  const cardFiles = listJsonlFiles(join(rootDir, 'data/cards'));
+  for (const cardFile of cardFiles) {
+    for (const r of readJsonl(cardFile)) {
+      if (r?.id) allCardIds.add(r.id);
+      if (typeof r?.preview === 'string' && r.preview) referencedByCards.add(r.preview);
+      if (Array.isArray(r?.previews)) {
+        for (const p of r.previews) if (typeof p === 'string' && p) referencedByCards.add(p);
+      }
+      const expectedList = (cardToEntries.get(r.id) || []).map((x) => x.rel);
+      const expectedPrimary = expectedList[0] || null;
+      const expectedMulti = expectedList.length > 1 ? expectedList : undefined;
+      if (errors.length < 20 && (r.preview || null) !== expectedPrimary) {
+        errors.push(`卡片 ${r.id} 的 preview 与 media/manifest.json 不一致（卡片=${r.preview || 'null'}，清单=${expectedPrimary || 'null'}）`);
+      }
+      if (errors.length < 20 && JSON.stringify(r.previews || null) !== JSON.stringify(expectedMulti || null)) {
+        errors.push(`卡片 ${r.id} 的 previews 与 media/manifest.json 不一致`);
+      }
+      for (const relImg of expectedList) {
+        expectedGalleryImages.set(relImg, r.id);
+      }
+    }
+  }
+
+  // 2. Forward check: README index & docs/gallery coverage
+  if (expectedGalleryImages.size > 0) {
+    const readmePath = join(rootDir, 'README.md');
+    if (!existsSync(readmePath)) {
+      errors.push('缺少首页索引 README.md，画廊构建未完成');
+    } else {
+      const readmeText = readFileSync(readmePath, 'utf8');
+      for (const lm of readmeText.matchAll(/\]\((docs\/gallery\/[^)#\s]+\.md)(?:#[^)]*)?\)/g)) {
+        const target = join(rootDir, lm[1]);
+        if (!existsSync(target) && errors.length < 20) {
+          errors.push(`README.md 引用的画廊页不存在：${lm[1]}`);
+        }
+      }
+    }
+
+    const galleryDir = join(rootDir, 'docs/gallery');
+    const galleryReferenced = new Set();
+    if (!existsSync(galleryDir)) {
+      errors.push('缺少画廊目录 docs/gallery，画廊构建未完成');
+    } else {
+      for (const mdFile of walkFiles(galleryDir).filter((f) => f.endsWith('.md'))) {
+        for (const relImg of extractMarkdownImagePaths(mdFile, rootDir)) {
+          galleryReferenced.add(relImg);
+        }
+      }
+      for (const [relImg, cardId] of expectedGalleryImages.entries()) {
+        if (!galleryReferenced.has(relImg)) {
+          errors.push(`画廊 docs/gallery/*.md 缺少卡片 ${cardId} 的样图 ${relImg}`);
+          if (errors.length >= 20) break;
+        }
+      }
+    }
+  }
+
+  // 3. Reverse orphan check (#10): media/manifest.json entries MUST map to an existing card & be referenced
+  const manifestFiles = mm.files || {};
+  for (const [rel, meta] of Object.entries(manifestFiles)) {
+    if (errors.length >= 20) break;
+    const cid = meta?.card_id;
+    if (!cid || !allCardIds.has(cid)) {
+      errors.push(`media/manifest.json 存在孤儿媒体条目（无对应卡片）：${rel} (card_id=${cid || 'missing'})`);
+    } else if (!referencedByCards.has(rel)) {
+      errors.push(`media/manifest.json 存在未被任何卡片引用的孤儿媒体：${rel} (card_id=${cid})`);
+    }
+  }
+
+  // 4. Reverse orphan check (#10): data/preview-queue.json items MUST map to an existing card
+  if (existsSync(queuePath) && errors.length < 20) {
+    const queueItems = JSON.parse(readFileSync(queuePath, 'utf8')).items || [];
+    for (const item of queueItems) {
+      if (errors.length >= 20) break;
+      const cid = item?.card_id;
+      if (!cid || !allCardIds.has(cid)) {
+        errors.push(`data/preview-queue.json 存在孤儿队列项（无对应卡片）：${cid || 'missing'} (${item?.bucket}/${item?.filename})`);
+      }
+    }
+  }
+
+  // 5. Reverse orphan check (#10): files on disk under media/ MUST be registered & referenced by a card
+  const mediaDir = join(rootDir, 'media');
+  if (existsSync(mediaDir) && errors.length < 20) {
+    for (const absFile of walkFiles(mediaDir)) {
+      if (errors.length >= 20) break;
+      const rel = relative(rootDir, absFile).replace(/\\/g, '/');
+      if (rel === 'media/manifest.json' || rel.endsWith('.gitkeep')) continue;
+      if (!manifestFiles[rel]) {
+        errors.push(`media/ 存在未登记于 manifest 的孤儿媒体文件：${rel}`);
+      } else if (!referencedByCards.has(rel)) {
+        errors.push(`media/ 存在未被任何卡片引用的孤儿媒体文件：${rel}`);
+      }
+    }
+  }
+
+  return { ok: errors.length === 0, errors };
+}
+
+/**
+ * 检测是否有待补图或待重建画廊项（用于 #10：即使上游版本未变，待补图、未完成标记或卡片/画廊脱节也能独立触发画廊重建）。
+ */
+export function findPendingGalleryItems(rootDir = ROOT_DIR) {
+  const queuePath = join(rootDir, 'data/preview-queue.json');
+  const mediaManifestPath = join(rootDir, 'media/manifest.json');
+  const queue = existsSync(queuePath) ? (JSON.parse(readFileSync(queuePath, 'utf8')).items || []) : [];
+  const mediaManifest = existsSync(mediaManifestPath)
+    ? JSON.parse(readFileSync(mediaManifestPath, 'utf8'))
+    : { files: {}, pending_retries: [] };
+  const files = mediaManifest.files || {};
+  const pendingRetries = Array.isArray(mediaManifest.pending_retries) ? mediaManifest.pending_retries : [];
+  const renderPending = Boolean(mediaManifest.render_pending);
+
+  const pendingItems = [];
+  for (const item of queue) {
+    const rel = `media/${item.bucket}/${item.filename}`;
+    const absOut = join(rootDir, rel);
+    const existing = files[rel];
+    const missingFile = !existsSync(absOut);
+    const missingMeta = !existing || !(existing.bytes > 0);
+    const urlMismatch = existing && existing.source_url !== item.source_url;
+    const shaMismatch = existing && item.source_sha && existing.source_sha && existing.source_sha !== item.source_sha;
+    if (missingFile || missingMeta || urlMismatch || shaMismatch) {
+      pendingItems.push({
+        rel,
+        card_id: item.card_id,
+        source_id: item.source_id,
+        reason: missingFile
+          ? 'missing_file'
+          : (missingMeta ? 'missing_meta' : (urlMismatch ? 'url_changed' : 'sha_changed')),
+      });
+    }
+  }
+
+  const syncCheck = verifyCardsAndGallerySync(rootDir, mediaManifest);
+
+  return {
+    pendingItems,
+    pendingRetries,
+    renderPending,
+    syncErrors: syncCheck.errors,
+    needsRebuild: pendingItems.length > 0 || pendingRetries.length > 0 || renderPending || !syncCheck.ok,
+  };
+}
+
+/**
+ * 推前一致性核对（#10）：比对 preview-queue、media/manifest.json、render_pending、卡片、画廊与索引、upstream/state.json 与落盘文件 sha256，
+ * 确保不会带着缺图、旧图、未同步卡片/画廊或损坏哈希自动推送。
+ */
+export function verifyGalleryConsistency(rootDir = ROOT_DIR, { checkHashes = true } = {}) {
+  const errors = [];
+  const pending = findPendingGalleryItems(rootDir);
+  if (pending.renderPending) {
+    errors.push('media/manifest.json 带有未完成标记 render_pending=true（卡片、画廊与索引尚未完成核对）');
+  }
+  if (pending.pendingRetries.length > 0) {
+    errors.push(`media/manifest.json 仍有 ${pending.pendingRetries.length} 项 pending_retries 待补图`);
+  }
+  if (pending.pendingItems.length > 0) {
+    const sample = pending.pendingItems.slice(0, 5).map((x) => `${x.card_id}(${x.reason})`).join(', ');
+    errors.push(`preview-queue 有 ${pending.pendingItems.length} 项待补/未更新媒体：${sample}`);
+  }
+  for (const se of pending.syncErrors || []) {
+    errors.push(se);
+    if (errors.length >= 20) break;
+  }
+
+  const mediaManifestPath = join(rootDir, 'media/manifest.json');
+  const statePath = join(rootDir, 'upstream/state.json');
+  const mediaManifest = existsSync(mediaManifestPath)
+    ? JSON.parse(readFileSync(mediaManifestPath, 'utf8'))
+    : { files: {} };
+  const state = existsSync(statePath) ? loadState(statePath) : { sources: {} };
+  const files = mediaManifest.files || {};
+
+  // Compare media source_sha with upstream/state.json when both exist
+  for (const [rel, meta] of Object.entries(files)) {
+    if (rel.startsWith('media/mine/')) continue;
+    const abs = join(rootDir, rel);
+    if (!existsSync(abs)) {
+      errors.push(`media/manifest.json 登记文件不存在：${rel}`);
+      continue;
+    }
+    const stateSha = meta?.source_id ? state.sources?.[meta.source_id]?.sha : null;
+    if (stateSha && meta.source_sha && meta.source_sha !== stateSha) {
+      errors.push(`媒体来源版本与 state.json 不一致：${rel} (media=${meta.source_sha.slice(0, 7)}, state=${stateSha.slice(0, 7)})`);
+    }
+    if (checkHashes && meta.sha256) {
+      const actual = sha256File(abs);
+      if (actual !== meta.sha256) {
+        errors.push(`媒体文件哈希与 manifest 不一致：${rel}`);
+      }
+    }
+    if (errors.length >= 20) break;
+  }
+
+  return { ok: errors.length === 0, errors };
 }
 
 async function main() {

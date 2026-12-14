@@ -1,18 +1,21 @@
-# 05 — V9 图像编辑（V8.2 Edit Model）规范
+# 05 — V9 图像编辑与迭代流程（Edit Model / Describe / Variations / Remix）
 
-- 依据：`docs/official/articles/32199405667853-version.md`、`48495453462797-edit-model.md`、`33329329805581-modifying-your-creations.md`、`32764383466893-editor.md`
+- 依据：`docs/official/articles/32199405667853-version.md`、`48495453462797-edit-model.md`、`33329329805581-modifying-your-creations.md`、`32764383466893-editor.md`、`32497889043981-describe.md`、`32692978437005-variations.md`、`32799074515213-remix.md`
 
-## 1. 架构要点
+## 1. Edit Model 架构要点
 
 - **对 V9 成图进行编辑时，底层使用更新后的 V8.2 Edit Model**（产出的编辑结果为 V8.2 图像，V9 发布时同步增强了跨场景人脸与角色细节保持能力）。
 - Edit Model 已正式取代旧版的 **Omni Reference（`--oref`）**、**Character Reference（`--cref`）** 与独立 **Retexture** 工具。
 - 新版网页已用详情页右侧 **Creation actions** 取代旧 Editor 独立入口，并在右侧维护完整编辑历史链。
+- **官方兼容性限制**：
+  - Edit Model（`--edit`）**不兼容 `--tile`**（`preflight.mjs` 会拦截 `--edit` 与 `--tile` 混用）。
+  - Edit Model 产出的编辑图**暂不兼容 Remix**。
 
-## 2. 常用编辑操作
+## 2. 常用编辑操作（网页 Creation actions / Editor）
 
 | 工具 | 作用 | 写法建议 |
 |---|---|---|
-| **Edit with prompt**（`--edit`） | 自然语言改图 | **只描述要改的部分**（如 `"make it nighttime, add neon reflections"`），不要重写整幅场景 |
+| **Edit with prompt**（Quick Edit / `--edit`） | 自然语言改图 | **只描述要改的部分**（如 `"make it nighttime, add neon reflections"`），不要重写整幅场景 |
 | **Select** | 局部涂抹/点选重绘 | 仅重绘选中区域，未选区域保持不变 |
 | **Reframe** | 扩图 / 平移 / 改画幅 | 替代旧 Pan / Zoom Out，可配文字引导新增空白区域内容 |
 | **Add** | 多图合成与角色/物体迁移 | 除原图外最多再加 **3 张参考图**（共 4 张），用来锁人物脸部或把道具放进新场景 |
@@ -22,3 +25,32 @@
 
 - 使用 Edit Model 编辑画廊图或外部上传图时，结果会自动进入 Create / Organize 页面；若未开启 Stealth Mode，其他成员可见。
 - 编辑外部上传人物图时，须遵守官方 External Image Guidelines，禁止未授权或贬损性伪造。
+
+## 4. Describe（看图反推提示词）
+
+- **适用版本**：已针对 V8.1 / V8.2 及 V9 升级为更长、更细致的自然语言描述（图生文灵感工具，不会原样复制原图，每次运行结果略有差异）。
+- **网页端操作步骤**：
+  - **拖拽**：将本地图片或 Uploads 面板图片拖到 Imagine 栏，松手放入 **"Drop image to describe"** 区域，Create 页会生成 **4 条建议提示词**。
+  - **右键**：在 Create / Organize 页右键任意图片选择 **"Describe Image"**，同样返回 4 条建议。
+  - 点击单条的 **"Use Prompt"** 可填入 Imagine 栏修改后再跑（注意：刷新 Create 页后 Describe 建议会消失；agent 代点时严禁点 "Run all prompts" 一次性批量提交 4 组）。
+- **Discord 参考（仅作人类参考，agent 严禁操作 Discord）**：`/describe` 上传图片或粘贴链接，返回 4 条建议。
+
+## 5. Variations（微调与强变体）
+
+- **作用与分档**：
+  - **Subtle Variations（微调）**：保持整体构图，只细修局部细节。
+  - **Strong Variations（强变体）**：保留核心主题，大幅重排构图与视觉元素。
+- **网页端操作步骤**：在 Create / Organize 页点开目标图片 → 右侧 **Creation Actions** → **Vary** 选择 **Subtle** 或 **Strong**（若未显示，点 More options 勾选 Vary）。每次变体会生成 1 组 4 张新候选图。
+- **Discord 参考（仅作人类参考，agent 严禁操作 Discord）**：网格下方 `V1–V4` 按钮，变体强度由 `/settings` 中的 Strong/Subtle Variation Mode 决定。
+
+## 6. Remix（带改词重混）
+
+- **作用与限制**：在生成变体的同时修改提示词或兼容参数（支持影响变体的参数如 `--ar`、`--no`、`--tile` 等；参数之间必须仍兼容）。
+  - **重要避坑**：用 Remix 直接改 `--ar` 会**拉伸画面**而不是自然扩图；需要改画幅或补齐被裁切边缘时，请改用网页 **Reframe** 或 **Editor**。
+  - Edit Model 生成的图像目前不兼容 Remix。
+- **网页端操作步骤**（依据 `32799074515213-remix.md`）：
+  1. 在 Create 或 Organize 页点开目标图片，在右侧 **Creation Actions** 找到 **Remix**（若未显示，点击 **More options** 并勾选 **Remix**）。
+  2. 选择强度 **Subtle** 或 **Strong**（注意：**不要点 Vary**，Vary 会立即提交新生成而消耗一次任务）。
+  3. 确认 Imagine 栏自动带入原图与原提示词并显示 **"Remix"** 标签后，再修改提示词或兼容参数并提交（若改坏可用 Reset Prompt 恢复原词）。
+  4. 如需同时做扩图/局部重绘与改词，点击 **Editor** 在 **Edit Prompt** 区域修改。
+- **Discord 参考（仅作人类参考，agent 严禁操作 Discord）**：通过 `/settings` 开启 Remix Mode 或 `/prefer remix` 开关，之后点 `V1–V4` / Vary Region / 刷新 / Pan 会弹出提示词编辑框。

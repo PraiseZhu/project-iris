@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { randomBytes } from 'node:crypto';
-import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { hostname } from 'node:os';
 import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -35,44 +35,53 @@ export function createInboxEntry(
   const host = sanitizeSlug(device || hostname().split('.')[0]);
   const shortId = randomBytes(4).toString('hex');
   const folderName = `${date}-${host}-${shortId}`;
-  const entryDir = join(rootDir, 'inbox', folderName);
-  mkdirSync(entryDir, { recursive: true });
+  const inboxRoot = join(rootDir, 'inbox');
+  mkdirSync(inboxRoot, { recursive: true });
+  const entryDir = join(inboxRoot, folderName);
+  const stagingDir = join(inboxRoot, `.staging-${folderName}-${process.pid}-${randomBytes(3).toString('hex')}`);
+  mkdirSync(stagingDir, { recursive: true });
 
-  let savedImage = null;
-  if (imagePath) {
-    if (!existsSync(imagePath)) {
-      throw new Error(`找不到本地图片文件：${imagePath}`);
+  try {
+    let savedImage = null;
+    if (imagePath) {
+      if (!existsSync(imagePath)) {
+        throw new Error(`找不到本地图片文件：${imagePath}`);
+      }
+      const ext = extname(imagePath) || '.jpg';
+      const destName = `output${ext.toLowerCase()}`;
+      copyFileSync(imagePath, join(stagingDir, destName));
+      savedImage = destName;
     }
-    const ext = extname(imagePath) || '.jpg';
-    const destName = `output${ext.toLowerCase()}`;
-    copyFileSync(imagePath, join(entryDir, destName));
-    savedImage = destName;
+
+    const parsed = extractParamsFromPrompt(prompt);
+    const finalParams = params || parsed.params;
+    const entry = {
+      schema_version: 1,
+      id: `mine-${folderName}`,
+      created_at: new Date().toISOString(),
+      verified_at: date,
+      device: host,
+      type: resolvedType,
+      model_version: model || detectModelVersion(prompt, 'v9'),
+      text: parsed.body || prompt.trim(),
+      params: finalParams,
+      raw_prompt: prompt.trim(),
+      image: savedImage,
+      rating: rating !== null ? Number(rating) : null,
+      note: String(note || ''),
+      tags_zh: tags.filter((t) => /[\u4e00-\u9fff]/.test(t)),
+      tags_en: tags.filter((t) => !/[\u4e00-\u9fff]/.test(t)),
+      mj_job_url: mjJobUrl || null,
+    };
+
+    writeFileSync(join(stagingDir, 'entry.json'), `${JSON.stringify(entry, null, 2)}\n`, 'utf8');
+    // Atomic publish: rename completed hidden staging directory to visible folder (#8)
+    renameSync(stagingDir, entryDir);
+    return { folderName, entryDir, entryPath: join(entryDir, 'entry.json'), entry };
+  } catch (e) {
+    rmSync(stagingDir, { recursive: true, force: true });
+    throw e;
   }
-
-  const parsed = extractParamsFromPrompt(prompt);
-  const finalParams = params || parsed.params;
-  const entry = {
-    schema_version: 1,
-    id: `mine-${folderName}`,
-    created_at: new Date().toISOString(),
-    verified_at: date,
-    device: host,
-    type: resolvedType,
-    model_version: model || detectModelVersion(prompt, 'v9'),
-    text: parsed.body || prompt.trim(),
-    params: finalParams,
-    raw_prompt: prompt.trim(),
-    image: savedImage,
-    rating: rating !== null ? Number(rating) : null,
-    note: String(note || ''),
-    tags_zh: tags.filter((t) => /[\u4e00-\u9fff]/.test(t)),
-    tags_en: tags.filter((t) => !/[\u4e00-\u9fff]/.test(t)),
-    mj_job_url: mjJobUrl || null,
-  };
-
-  const entryPath = join(entryDir, 'entry.json');
-  writeFileSync(entryPath, `${JSON.stringify(entry, null, 2)}\n`, 'utf8');
-  return { folderName, entryDir, entryPath, entry };
 }
 
 function parseCli(argv) {

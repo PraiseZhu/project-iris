@@ -45,7 +45,10 @@ function buildHaystack(item, isLexicon) {
       item.term_zh,
       item.term_en,
       item.category,
+      item.category_en,
       item.description,
+      ...(item.anchors || []),
+      ...(item.variables || []),
       ...(item.tags_zh || []),
       ...(item.tags_en || []),
     ].filter(Boolean).join(' ').toLowerCase();
@@ -56,6 +59,7 @@ function buildHaystack(item, isLexicon) {
     item.title_zh,
     item.text,
     item.params,
+    item.start_frame_prompt,
     ...(item.tags_zh || []),
     ...(item.tags_en || []),
     ...(item.use_cases || []),

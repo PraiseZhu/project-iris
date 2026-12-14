@@ -5,17 +5,34 @@
 - 二次元模型：**Niji 8**（`--niji 8`，2026-11-24 发布）
 - 视频模型：**Video V1**（图生视频，默认 5 秒，最多延展 4 次至 21 秒）
 - 编辑模型：**V8.2 Edit Model**（对 V9 图片执行编辑时自动使用 V8.2 Edit Model）
+- 单次任务产出张数（官方文档基准）：
+  - **常规出图（关闭 Draft）**：每次提交固定生成 **1 组 4 张图**（`33329261836941-getting-started-guide.md`）。
+  - **草图模式（`--draft` 或网页开启 Draft 开关）**：V7 产出 4 张（半价 GPU）；V8.1 / V8.2 一次产出 **24 张** 512×512 小图（`35577175650957-draft-conversational-modes.md`）；**V9 Draft 出图张数待核实**（官方文档未明写，切勿写死张数，代点前务必检查网页 Draft 开关状态）。
+  - **视频（Video V1）**：默认每次提交产出 **4 段视频**，可用 `--bs 1` 或 `--bs 2` 设为每次 1 段或 2 段（`37460773864589-video.md`）。
 
 ## 规范卡导航
 
 | 文件 | 内容 |
 |---|---|
-| [01-image-params.md](./01-image-params.md) | V9 图片参数全表、Thinking、4K 放大、单向 `--tile x/y`、分辨率与速度 |
-| [02-style-reference.md](./02-style-reference.md) | `--sref` / `--sw` / `--sv` / `--profile` / Moodboards 与旧 V8 风格码迁移注意 |
+| [01-image-params.md](./01-image-params.md) | V9 图片参数全表、Thinking、4K 放大、单向 `--tile x/y`、单任务出图数与**双引号文字渲染** |
+| [02-style-reference.md](./02-style-reference.md) | `--sref` / `--sw` / `--sv` / `--profile` / Moodboards、旧 V8 风格码迁移与 **Style Creator 自建风格码** |
 | [03-video.md](./03-video.md) | Video V1 图生视频、参数白名单、`--end` 首尾帧、Batch Size 与「MJ 首帧 + Mivo Seedance」双路线 |
 | [04-niji.md](./04-niji.md) | Niji 8 二次元与东方美学模型特性、编辑与一致性 |
-| [05-editor.md](./05-editor.md) | V9 图片编辑（V8.2 Edit Model：Select / Reframe / Add / Change Style） |
+| [05-editor.md](./05-editor.md) | V9 图像编辑（V8.2 Edit Model：Select / Reframe / Add / Change Style）与 **Describe / Variations / Remix** |
 | [06-removed-and-pitfalls.md](./06-removed-and-pitfalls.md) | V9 已移除参数（`--q`/`--cref`/`--cw`/`--oref`/`--ow`/`--stop`/`--turbo`/`::` 权重）与常见写法坑 |
+
+## 按任务选读与常用创作流程索引
+
+> 网页（`midjourney.com`）为默认操作入口；文档中标注的 Discord 命令仅作人类用户参考，agent 严禁操作 Discord。
+
+| 创作需求 | 对应功能 | 支持版本 | 详见位置 |
+|---|---|---|---|
+| 看图反推提示词 / 找风格词 | **Describe**（拖拽至 Imagine 栏或右键 Describe Image，一次返回 4 条建议） | V8.1 / V8.2 / V9（已升级长描述） | [05-editor.md §4](./05-editor.md#4-describe看图反推提示词) |
+| 微调细节或大幅换构图 | **Variations**（Subtle / Strong）与 **Reframe**（扩图/改画幅） | V9 / V8.2 / V7 / Niji 8 | [05-editor.md §5](./05-editor.md#5-variations微调与强变体) |
+| 在变体基础上改提示词/参数 | **Remix**（点开图片 → Creation Actions 选 **Remix** → 选 Subtle/Strong，看到 Imagine 栏出现 **Remix** 标签后再改词提交；切勿点会立即生成的 Vary；改画幅请用 Reframe 而非 Remix） | 常规成图（Edit Model 结果暂不兼容 Remix） | [05-editor.md §6](./05-editor.md#6-remix带改词重混) |
+| 画面中精准渲染文字 / 招牌 / 排版 | **双引号文字渲染**（`"words"`，须用英文双引号） | V6 及以上（V9 显著增强长段文字） | [01-image-params.md §双引号文字渲染](./01-image-params.md#双引号文字渲染text-generation) |
+| 交互式筛选并生成专属 `--sref` 风格码 | **Style Creator**（仅限 `midjourney.com` 网页端） | 预览阶段用 V7 引擎，产出 `--sref` 码可用于 V9 | [02-style-reference.md §4](./02-style-reference.md#4-style-creator自建---sref-风格码) |
+| 局部重绘 / 角色一致 / 多图合成 | **V8.2 Edit Model**（Select / Reframe / Add 最多 4 图 / `--edit`，注意不兼容 `--tile`） | V9（自动调用 V8.2 Edit Model）/ V8.2 / Niji 8 专属编辑模型 | [05-editor.md §1–§2](./05-editor.md) |
 
 ## 机器可读校验规则（`preflight.mjs` 唯一规则来源）
 
@@ -23,9 +40,24 @@
 
 ```json mj-rules
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "verified_at": "2026-12-14",
   "default_version": "9",
+  "unknown_version_policy": "error",
+  "submit_mode": {
+    "forbidden_params": ["--r", "--repeat"],
+    "forbid_permutations": true,
+    "images_per_job": {
+      "default": 4,
+      "draft_v7": 4,
+      "draft_v8": 24,
+      "draft_v9": "unverified"
+    },
+    "videos_per_job": {
+      "default": 4,
+      "supported_bs": ["1", "2", "4"]
+    }
+  },
   "versions": {
     "9": {
       "label": "V9",
@@ -79,7 +111,8 @@
         "--stealth", "--public",
         "--edit"
       ],
-      "supports_multi_prompt_weights": false
+      "supports_multi_prompt_weights": false,
+      "tile_directions": []
     },
     "7": {
       "label": "V7",
@@ -105,7 +138,8 @@
         "--fast", "--relax", "--turbo",
         "--stealth", "--public"
       ],
-      "supports_multi_prompt_weights": true
+      "supports_multi_prompt_weights": true,
+      "tile_directions": []
     },
     "niji8": {
       "label": "Niji 8",
@@ -129,7 +163,8 @@
         "--stealth", "--public",
         "--edit"
       ],
-      "supports_multi_prompt_weights": false
+      "supports_multi_prompt_weights": false,
+      "tile_directions": []
     }
   },
   "removed_in_v9": {
@@ -146,6 +181,7 @@
   "video": {
     "model_version": "video-v1",
     "whitelist": ["--motion", "--raw", "--loop", "--end", "--bs", "--video"],
+    "auto_detect_params": ["--video", "--motion", "--loop", "--end", "--bs"],
     "ranges": {
       "--motion": { "type": "enum", "values": ["low", "high"] },
       "--bs": { "type": "enum", "values": ["1", "2", "4"] },
@@ -171,9 +207,9 @@
     "--r": { "type": "integer", "min": 2, "max": 40 },
     "--repeat": { "type": "integer", "min": 2, "max": 40 },
     "--exp": { "type": "number", "min": 0, "max": 100 },
-    "--v": { "type": "enum", "values": ["9", "8.2", "8.1", "7", "6.1", "6", "5.2", "5.1", "5"] },
-    "--version": { "type": "enum", "values": ["9", "8.2", "8.1", "7", "6.1", "6", "5.2", "5.1", "5"] },
-    "--niji": { "type": "enum", "values": ["8", "7", "6", "5"] },
+    "--v": { "type": "enum", "values": ["9", "8.2", "8", "7"] },
+    "--version": { "type": "enum", "values": ["9", "8.2", "8", "7"] },
+    "--niji": { "type": "enum", "values": ["8"] },
     "--tile": { "type": "optional_enum", "values": ["x", "y"] },
     "--raw": { "type": "flag" },
     "--hd": { "type": "flag" },
@@ -224,6 +260,12 @@
       "aliases": [["--r", "--repeat"], ["--relax"]],
       "severity": "error",
       "reason": "--r/--repeat 仅支持 Fast 模式，不能与 --relax 同时使用"
+    },
+    {
+      "params": ["--edit", "--tile"],
+      "aliases": [["--edit"], ["--tile"]],
+      "severity": "error",
+      "reason": "官方 Edit Model（--edit）当前不兼容 --tile 参数（见 48495453462797-edit-model.md）"
     },
     {
       "params": ["--loop", "--end"],
