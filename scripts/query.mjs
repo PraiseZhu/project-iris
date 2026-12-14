@@ -1,6 +1,10 @@
 #!/usr/bin/env node
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ROOT_DIR, loadAllCards, loadAllLexicon } from './lib/common.mjs';
+import {
+  ROOT_DIR, SPEC_OVERVIEW_PATH, extractMjRules, loadAllCards, loadAllLexicon,
+} from './lib/common.mjs';
 
 const SYNONYM_GROUPS = [
   ['赛博朋克', '赛博', '赛博科幻', 'cyberpunk', 'neon', 'sci-fi', 'scifi', 'futuristic'],
@@ -67,6 +71,23 @@ function buildHaystack(item, isLexicon) {
   ].filter(Boolean).join(' ').toLowerCase();
 }
 
+const VALID_TARGET_CHANNELS = new Set(['mivo', 'mj-web']);
+
+export function parseTarget(target) {
+  if (!target) return null;
+  const s = String(target).trim();
+  const idx = s.lastIndexOf('-');
+  if (idx <= 0 || idx === s.length - 1) {
+    throw new Error(`非法 --target 参数「${target}」，格式须为 <通道>-<版本>（通道仅限 mivo / mj-web，如 mivo-8.2、mj-web-9）`);
+  }
+  const channel = s.slice(0, idx);
+  const version = s.slice(idx + 1).trim();
+  if (!VALID_TARGET_CHANNELS.has(channel) || !version) {
+    throw new Error(`非法 --target 参数「${target}」：通道仅允许 mivo 或 mj-web，且版本不能为空`);
+  }
+  return { channel, version };
+}
+
 export function queryResources(
   queryText = '',
   {
@@ -76,6 +97,9 @@ export function queryResources(
     hasPreview = false,
     limit = 10,
     rootDir = ROOT_DIR,
+    target = null,
+    includeBlocked = false,
+    rules = null,
   } = {},
 ) {
   const isLexicon = type === 'lexicon';
@@ -83,6 +107,26 @@ export function queryResources(
   const terms = String(queryText || '').trim().split(/\s+/).filter(Boolean);
   const expandedGroups = terms.map((t) => ({ raw: t.toLowerCase(), alts: expandTerm(t) }));
   const tagLower = tag ? String(tag).toLowerCase() : null;
+  const parsedTarget = !isLexicon ? parseTarget(target) : null;
+
+  let rejectedSrefVersions = new Set();
+  const verifiedCardIds = new Set();
+  if (parsedTarget) {
+    const specPath = join(rootDir, 'docs/spec/00-overview.md');
+    const r = rules || extractMjRules(existsSync(specPath) ? specPath : SPEC_OVERVIEW_PATH);
+    rejectedSrefVersions = new Set((r.sref_version_rejects?.[parsedTarget.version] || []).map(String));
+    for (const item of items) {
+      if (/(?:^|\/)data\/mine\//.test(String(item._file || '').replace(/\\/g, '/'))) {
+        if (
+          item.card_id
+          && item.channel === parsedTarget.channel
+          && String(item.engine_version || '') === parsedTarget.version
+        ) {
+          verifiedCardIds.add(item.card_id);
+        }
+      }
+    }
+  }
 
   const scored = [];
   for (const item of items) {
@@ -98,6 +142,23 @@ export function queryResources(
     } else if (tagLower) {
       const cat = String(item.category || '').toLowerCase();
       if (!cat.includes(tagLower)) continue;
+    }
+
+    let compat = null;
+    if (parsedTarget) {
+      const sv = item.sref_version !== undefined && item.sref_version !== null
+        ? String(item.sref_version)
+        : null;
+      if (sv !== null && rejectedSrefVersions.has(sv)) {
+        compat = '不可用';
+        if (!includeBlocked) continue;
+      } else if (verifiedCardIds.has(item.id)) {
+        compat = '已实测';
+      } else if (sv !== null && sv === parsedTarget.version) {
+        compat = '同版本样图';
+      } else {
+        compat = '未验证';
+      }
     }
 
     const hay = buildHaystack(item, isLexicon);
@@ -118,15 +179,17 @@ export function queryResources(
     if (expandedGroups.length > 1 && matchedTerms === expandedGroups.length) score += 8;
     // Bonus for V9, mine, preview availability, and popularity
     if (!isLexicon) {
-      if (String(item._file || '').includes('/data/mine/')) score += 6;
+      if (/(?:^|\/)data\/mine\//.test(String(item._file || '').replace(/\\/g, '/'))) score += 6;
       if (item.model_version === 'v9') score += 4;
       if (item.preview) score += 3;
       if (item.favs > 0) score += Math.min(4, Math.log10(item.favs + 1));
+      if (compat === '已实测') score += 8;
+      else if (compat === '同版本样图') score += 5;
     }
 
     const clean = { ...item };
     delete clean._file;
-    scored.push({ score, matchedTerms, item: clean });
+    scored.push({ score, matchedTerms, compat, item: clean });
   }
 
   scored.sort((a, b) => (
@@ -137,18 +200,34 @@ export function queryResources(
 
   return {
     total_matched: scored.length,
-    results: scored.slice(0, limit).map((x) => ({ score: Number(x.score.toFixed(2)), ...x.item })),
+    results: scored.slice(0, limit).map((x) => ({
+      score: Number(x.score.toFixed(2)),
+      ...(x.compat ? { compat: x.compat } : {}),
+      ...x.item,
+    })),
   };
 }
 
 function parseCli(argv) {
-  const opts = { query: [], type: null, version: null, tag: null, hasPreview: false, limit: 10, json: false };
+  const opts = {
+    query: [],
+    type: null,
+    version: null,
+    tag: null,
+    hasPreview: false,
+    limit: 10,
+    json: false,
+    target: null,
+    includeBlocked: false,
+  };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--type' && argv[i + 1]) opts.type = argv[++i];
     else if (a === '--version' && argv[i + 1]) opts.version = argv[++i];
     else if (a === '--tag' && argv[i + 1]) opts.tag = argv[++i];
     else if (a === '--limit' && argv[i + 1]) opts.limit = Number(argv[++i]) || 10;
+    else if (a === '--target' && argv[i + 1]) opts.target = argv[++i];
+    else if (a === '--include-blocked') opts.includeBlocked = true;
     else if (a === '--has-preview') opts.hasPreview = true;
     else if (a === '--json') opts.json = true;
     else opts.query.push(a);
@@ -157,27 +236,33 @@ function parseCli(argv) {
 }
 
 function main() {
-  const opts = parseCli(process.argv.slice(2));
-  const q = opts.query.join(' ');
-  const out = queryResources(q, opts);
-  if (opts.json) {
-    console.log(JSON.stringify(out, null, 2));
-    return;
-  }
-  console.log(`命中 ${out.total_matched} 条，展示前 ${out.results.length} 条（查询="${q}"${opts.type ? ` type=${opts.type}` : ''}${opts.version ? ` version=${opts.version}` : ''}）：\n`);
-  for (const [idx, r] of out.results.entries()) {
-    if (opts.type === 'lexicon') {
-      console.log(`${idx + 1}. [${r.category || '词条'}] ${r.term_zh || ''} / ${r.term_en || ''} (${r.source?.repo})`);
-      if (r.description) console.log(`   ${r.description.slice(0, 120)}`);
-      continue;
+  try {
+    const opts = parseCli(process.argv.slice(2));
+    const q = opts.query.join(' ');
+    const out = queryResources(q, opts);
+    if (opts.json) {
+      console.log(JSON.stringify(out, null, 2));
+      return;
     }
-    const tags = [...(r.tags_zh || []).slice(0, 4), ...(r.tags_en || []).slice(0, 4)].join(', ');
-    console.log(`${idx + 1}. [${r.type}|${r.model_version}] ${r.id}${r.preview ? ` 🖼 ${r.preview}` : ''}`);
-    if (r.title_zh || r.title) console.log(`   标题：${r.title_zh || r.title}`);
-    if (r.params) console.log(`   参数：${r.params}`);
-    if (r.text) console.log(`   正文：${r.text.replace(/\s+/g, ' ').slice(0, 140)}`);
-    if (tags) console.log(`   标签：${tags}`);
-    if (r.mj_job_url) console.log(`   作品页：${r.mj_job_url}`);
+    console.log(`命中 ${out.total_matched} 条，展示前 ${out.results.length} 条（查询="${q}"${opts.type ? ` type=${opts.type}` : ''}${opts.version ? ` version=${opts.version}` : ''}${opts.target ? ` target=${opts.target}` : ''}）：\n`);
+    for (const [idx, r] of out.results.entries()) {
+      if (opts.type === 'lexicon') {
+        console.log(`${idx + 1}. [${r.category || '词条'}] ${r.term_zh || ''} / ${r.term_en || ''} (${r.source?.repo})`);
+        if (r.description) console.log(`   ${r.description.slice(0, 120)}`);
+        continue;
+      }
+      const tags = [...(r.tags_zh || []).slice(0, 4), ...(r.tags_en || []).slice(0, 4)].join(', ');
+      const compatPrefix = r.compat ? `[兼容:${r.compat}] ` : '';
+      console.log(`${compatPrefix}${idx + 1}. [${r.type}|${r.model_version}] ${r.id}${r.preview ? ` 🖼 ${r.preview}` : ''}`);
+      if (r.title_zh || r.title) console.log(`   标题：${r.title_zh || r.title}`);
+      if (r.params) console.log(`   参数：${r.params}`);
+      if (r.text) console.log(`   正文：${r.text.replace(/\s+/g, ' ').slice(0, 140)}`);
+      if (tags) console.log(`   标签：${tags}`);
+      if (r.mj_job_url) console.log(`   作品页：${r.mj_job_url}`);
+    }
+  } catch (e) {
+    console.error(`[query] 失败：${e.message}`);
+    process.exit(1);
   }
 }
 

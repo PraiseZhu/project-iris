@@ -3,10 +3,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ROOT_DIR, curlText, detectModelVersion, extractParamsFromPrompt,
+  DEFAULT_MANIFEST_SHARD_LIMIT, ROOT_DIR, curlText, detectModelVersion, extractParamsFromPrompt,
   fetchTextSafeAsync, ghApiJson, githubRawUrl, isAllowedAssetUrl,
-  isBlockedMjHost, listJsonlFiles, loadManifest, loadState, readJsonl,
-  saveState, todayShanghai, writeShardedJsonl,
+  isBlockedMjHost, listJsonlFiles, loadManifest, loadPreviewQueue, loadState, readJsonl,
+  saveState, todayShanghai, writePreviewQueue, writeShardedJsonl,
 } from './lib/common.mjs';
 
 const VIDEO_PARAM_FLAGS = new Set(['--motion', '--raw', '--loop', '--end', '--bs', '--video']);
@@ -915,16 +915,20 @@ async function parseSpecCrosscheck(source, sha, verifiedAt, manifest, { ghEnv = 
   return { cards, lexicon: [], mediaQueue: [] };
 }
 
-async function parseJokerfree(source, sha, verifiedAt, manifest) {
-  const raw = curlText(githubRawUrl(source.repo, sha, 'data/srefs.json'), { manifest, sourceId: source.id });
+export async function parseJokerfree(source, sha, verifiedAt, manifest, { rawJson = null } = {}) {
+  const raw = rawJson !== null
+    ? (typeof rawJson === 'string' ? rawJson : JSON.stringify(rawJson))
+    : curlText(githubRawUrl(source.repo, sha, 'data/srefs.json'), { manifest, sourceId: source.id });
   const data = JSON.parse(raw);
   const catZhMap = data.meta?.category_zh || {};
   const allowedSources = new Set(['sref-midjourney', 'srefhunt']);
-  const filtered = (data.items || []).filter((it) => (
-    Array.isArray(it.sources) && it.sources.some((s) => allowedSources.has(s))
-  ));
+  const filtered = (data.items || []).filter((it) => {
+    if (!Array.isArray(it.sources)) return false;
+    if (it.sources.some((s) => allowedSources.has(s))) return true;
+    return it.sources.includes('midlibrary') && String(it.version || '').trim() === '8.2';
+  });
 
-  // Deduplicate by code first, then rank entries WITH valid assets/ thumbs to hit exact preview_quota (1500/1500, #18)
+  // Deduplicate by code first, then rank non-8.2 and 8.2 entries with separate preview quotas
   const deduped = [];
   const seenPre = new Set();
   for (const it of filtered) {
@@ -933,11 +937,22 @@ async function parseJokerfree(source, sha, verifiedAt, manifest) {
     seenPre.add(code);
     deduped.push(it);
   }
-  const rankedWithThumb = deduped
-    .filter((it) => it.thumb && /^assets\//.test(it.thumb))
+
+  const hasValidThumb = (it) => Boolean(it.thumb && /^assets\//.test(it.thumb));
+  const quotaNon82 = Number.isInteger(source.preview_quota) ? source.preview_quota : 1500;
+  const quotaV82 = Number.isInteger(source.preview_quota_v82) ? source.preview_quota_v82 : 0;
+
+  const rankedNon82 = deduped
+    .filter((it) => String(it.version || '').trim() !== '8.2' && hasValidThumb(it))
     .sort((a, b) => (b.favs || 0) - (a.favs || 0) || (b.likes || 0) - (a.likes || 0));
-  const quota = source.preview_quota || 1500;
-  const topCodes = new Set(rankedWithThumb.slice(0, quota).map((it) => String(it.code)));
+  const rankedV82 = deduped
+    .filter((it) => String(it.version || '').trim() === '8.2' && hasValidThumb(it))
+    .sort((a, b) => (b.pick === true ? 1 : 0) - (a.pick === true ? 1 : 0));
+
+  const topCodes = new Set([
+    ...rankedNon82.slice(0, quotaNon82).map((it) => String(it.code).trim()),
+    ...rankedV82.slice(0, quotaV82).map((it) => String(it.code).trim()),
+  ]);
 
   const cards = [];
   const mediaQueue = [];
@@ -949,8 +964,13 @@ async function parseJokerfree(source, sha, verifiedAt, manifest) {
     const zhTokens = String(it.zh || '').split(/\s+/).filter(Boolean);
     const tagsZh = uniq([catZh, ...(it.tags || []), ...zhTokens]);
     const tagsEn = uniq([it.category, ...(it.keywords || [])]);
-    const verStr = String(it.version || '');
-    const modelVer = verStr.startsWith('8') ? 'v8' : (verStr.startsWith('7') ? 'v7' : 'v8');
+    const srefVer = String(it.version || '').trim() || null;
+    const modelVer = srefVer === '8.2'
+      ? 'v8'
+      : (srefVer && srefVer.startsWith('7') ? 'v7' : 'unknown');
+    const previewNote = srefVer === '8.2'
+      ? 'V8.2 样图'
+      : (srefVer === '4' ? '旧版码样图（sv4，MJ 8.2 不可复现）' : '版本未知样图');
     const { body, params } = extractParamsFromPrompt(it.prompt || `--sref ${code}`);
 
     cards.push({
@@ -960,13 +980,14 @@ async function parseJokerfree(source, sha, verifiedAt, manifest) {
       text: body || `${it.title || 'style'} (${tagsEn.slice(0, 6).join(', ')})`,
       params: params || `--sref ${code}`,
       model_version: modelVer,
+      sref_version: srefVer,
       prompt_provenance: 'verbatim',
       tags_zh: tagsZh,
       tags_en: tagsEn,
       use_cases: uniq([catZh || it.category || '风格码']),
       source: makeSource(source, sha, 'data/srefs.json', it.source_url || null),
       preview: null,
-      preview_note: topCodes.has(code) ? 'V8 样图' : null,
+      preview_note: topCodes.has(code) ? previewNote : null,
       verified_at: verifiedAt,
       favs: it.favs || 0,
       likes: it.likes || 0,
@@ -981,8 +1002,10 @@ async function parseJokerfree(source, sha, verifiedAt, manifest) {
         filename: `${id}.jpg`,
         image_index: 0,
         source_url: githubRawUrl(source.repo, sha, it.thumb),
-        priority: 500 + Math.min(400, Math.floor((it.favs || 0) / 50)),
-        note: 'V8 样图',
+        priority: srefVer === '8.2'
+          ? (it.pick === true ? 950 : 900)
+          : 500 + Math.min(400, Math.floor((it.favs || 0) / 50)),
+        note: previewNote,
       });
     }
   }
@@ -1514,12 +1537,12 @@ export async function syncUpstreams({
   ghEnv = process.env,
   parsers = PARSERS,
   shaProvider = (source) => getRepoSha(source, { ghEnv }),
+  shardLimit = DEFAULT_MANIFEST_SHARD_LIMIT,
 } = {}) {
   const manifest = loadManifest(join(rootDir, 'upstream/manifest.json'));
   const statePath = join(rootDir, 'upstream/state.json');
   const state = loadState(statePath);
-  const queuePath = join(rootDir, 'data/preview-queue.json');
-  const existingQueue = existsSync(queuePath) ? JSON.parse(readFileSync(queuePath, 'utf8')) : { items: [] };
+  const existingQueue = loadPreviewQueue(rootDir);
   const verifiedAt = todayShanghai();
 
   let targets = manifest.sources;
@@ -1613,20 +1636,11 @@ export async function syncUpstreams({
       if (entry) entry.status = 'updated';
     }
 
+    // Write preview-queue first, then commit state.json last so an interrupted queue write never advances state SHA
+    const mergedQueue = [...queueBySource.values()].flat();
+    writePreviewQueue(rootDir, mergedQueue, { updatedAt: new Date().toISOString(), shardLimit });
     state.updated_at = new Date().toISOString();
     saveState(state, statePath);
-    const mergedQueue = [...queueBySource.values()].flat();
-    mkdirSync(join(rootDir, 'data'), { recursive: true });
-    const queueJson = [
-      '{',
-      `  "updated_at": ${JSON.stringify(new Date().toISOString())},`,
-      '  "items": [',
-      mergedQueue.map((it) => `    ${JSON.stringify(it)}`).join(',\n'),
-      '  ]',
-      '}',
-      '',
-    ].join('\n');
-    writeFileSync(queuePath, queueJson, 'utf8');
   } else if (!dryRun && errors.length > 0) {
     for (const s of summary) {
       if (s.status === 'staged') s.status = 'aborted_on_batch_error';

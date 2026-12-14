@@ -133,6 +133,27 @@ export function validateCardRecord(card, { rootDir = ROOT_DIR, checkPreviewExist
   if (!MODEL_VERSIONS.includes(card.model_version)) {
     errors.push(`${id}: 非法 model_version=${card.model_version}`);
   }
+  if (card.sref_version !== undefined) {
+    const allowsSrefVersion = card.type === 'sref' || card.type === 'combo';
+    if (!allowsSrefVersion) {
+      if (card.sref_version !== null) {
+        errors.push(`${id}: type=${card.type} 不允许设置非空 sref_version (${card.sref_version})`);
+      }
+    } else if (
+      card.sref_version !== null
+      && (typeof card.sref_version !== 'string' || !/^\d+(\.\d+)?$/.test(card.sref_version))
+    ) {
+      errors.push(`${id}: sref_version 须为 null 或形如 4 / 8.2 的数字串，收到 ${JSON.stringify(card.sref_version)}`);
+    }
+  }
+  if (card.sref_version === '4') {
+    if (card.model_version !== 'unknown') {
+      errors.push(`${id}: sref_version=4 的旧版风格码 model_version 须为 unknown（实际 ${card.model_version}）`);
+    }
+    if (card.preview_note !== null && card.preview_note !== undefined && !String(card.preview_note).includes('旧版')) {
+      errors.push(`${id}: sref_version=4 的旧版风格码 preview_note 须为 null 或包含「旧版」（实际 ${card.preview_note}）`);
+    }
+  }
   if (card.prompt_provenance !== undefined && !VALID_PROVENANCE.has(card.prompt_provenance)) {
     errors.push(`${id}: 非法 prompt_provenance=${card.prompt_provenance}`);
   }

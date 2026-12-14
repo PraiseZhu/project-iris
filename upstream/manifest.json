@@ -161,7 +161,8 @@
       "kind": "sref",
       "image_hosts": [],
       "preview_quota": 1500,
-      "notes": "仅收 sref-midjourney 与 srefhunt 来源；按收藏数取前 1,500 张仓内缩略图，样图标「V8 样图」；midlibrary V4 风格词不收"
+      "preview_quota_v82": 1000,
+      "notes": "收 sref-midjourney 与 srefhunt 全部条目，以及 midlibrary 的 version=8.2 条目；保留来源 sref_version，非 8.2 按收藏取前 1,500 张仓内缩略图，8.2 按 pick 优先取前 1,000 张仓内缩略图"
     },
     {
       "id": "bloginya-sref",

@@ -8,9 +8,11 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import {
-  MEDIA_MAX_FILE_BYTES, MEDIA_MAX_TOTAL_BYTES, ROOT_DIR,
-  downloadFileSafeAsync, extractMjRules, listJsonlFiles, loadManifest,
-  loadState, readJsonl, sha256File, todayShanghai, walkFiles, writeJsonl,
+  DEFAULT_MANIFEST_SHARD_LIMIT, MEDIA_MAX_FILE_BYTES, MEDIA_MAX_TOTAL_BYTES, ROOT_DIR,
+  cleanupMediaManifestGarbage, cleanupPreviewQueueGarbage, downloadFileSafeAsync, extractMjRules,
+  findUnexpectedShardEntries, hasMediaManifestFiles, listJsonlFiles, loadManifest,
+  loadMediaManifest, loadPreviewQueue, loadState, readJsonl, sha256File, todayShanghai,
+  walkFiles, writeJsonl, writeMediaManifest,
 } from './lib/common.mjs';
 import { preflightPrompt } from './preflight.mjs';
 
@@ -206,7 +208,10 @@ function buildGridTable(items, cols, relPrefix, linkTargetFn) {
       const label = escapeMdCell((c.title_zh || c.title || c.id).slice(0, 36));
       const paramShort = escapeMdCell((c.params || '').slice(0, 42));
       const multiCount = Array.isArray(c.previews) && c.previews.length > 1 ? ` (${c.previews.length}图)` : '';
-      const badge = c.preview_note ? ` · ${escapeMdCell(c.preview_note)}` : '';
+      const badgeText = c.sref_version === '4'
+        ? '旧版码·Mivo 不可用'
+        : (c.preview_note || '');
+      const badge = badgeText ? ` · ${escapeMdCell(badgeText)}` : '';
       return `<a href="${href}"><img src="${imgRel}" width="180" alt="${label}"></a><br>[**${label}**](${href})<br>\`${paramShort || c.model_version}\`${badge}${multiCount}`;
     });
     rows.push(`| ${cells.join(' | ')} |`);
@@ -240,10 +245,31 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
     && c.prompt_provenance !== 'inferred'
     && ['prompt', 'sref', 'combo', 'profile'].includes(c.type)
   ));
+  const WALL_TARGET_VERSION = '8.2';
+  const verifiedMineCardIds = new Set(
+    mineCards
+      .filter((m) => (
+        m.card_id
+        && m.channel === 'mivo'
+        && String(m.engine_version || '') === WALL_TARGET_VERSION
+      ))
+      .map((m) => m.card_id),
+  );
   const catalogCards = cardsWithPreview.filter((c) => c.id.startsWith('seo-cat100-'));
+  const jfGroupRank = (c) => {
+    if (c.sref_version === '4') return 3;
+    if (verifiedMineCardIds.has(c.id)) return 0;
+    if (c.sref_version === WALL_TARGET_VERSION) return 1;
+    return 2;
+  };
   const jfStyleCards = cardsWithPreview
     .filter((c) => c.id.startsWith('jf-sref-'))
-    .sort((a, b) => (b.favs || 0) - (a.favs || 0));
+    .sort((a, b) => (
+      jfGroupRank(a) - jfGroupRank(b)
+      || (b.favs || 0) - (a.favs || 0)
+    ));
+  const jfV82Count = jfStyleCards.filter((c) => c.sref_version === '8.2').length;
+  const jfSv4Count = jfStyleCards.filter((c) => c.sref_version === '4').length;
   const videoCards = cardsWithPreview.filter((c) => (
     c.type === 'video_prompt' || c.type === 'keyframe' || c.model_version === 'video-v1'
   ));
@@ -344,11 +370,19 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
   for (let p = 0; p < pageCount; p++) {
     const slice = jfStyleCards.slice(p * PAGE_SIZE, (p + 1) * PAGE_SIZE);
     const fname = `styles-sref-p${p + 1}.md`;
+    const sliceHasV82 = slice.some((c) => c.sref_version === '8.2');
+    const sliceHasSv4 = slice.some((c) => c.sref_version === '4');
+    const sliceHasOther = slice.some((c) => c.sref_version !== '8.2' && c.sref_version !== '4');
+    const verLabels = [];
+    if (sliceHasV82) verLabels.push('V8.2 样图');
+    if (sliceHasOther) verLabels.push('版本未知样图');
+    if (sliceHasSv4) verLabels.push('旧版码·Mivo 不可用（sv4）');
+    const pageVersionLabel = verLabels.join(' / ') || '无';
     srefPageLinks.push(`[第 ${p + 1} 页（${p * PAGE_SIZE + 1}–${p * PAGE_SIZE + slice.length}）](docs/gallery/${fname})`);
     const lines = [
-      `# 风格码缩略图库 — 第 ${p + 1} / ${pageCount} 页（V8 样图）`,
+      `# 风格码缩略图库 — 第 ${p + 1} / ${pageCount} 页（样图版本：${pageVersionLabel}）`,
       '',
-      '> 来源：`jokerfree/Midjourney-SREF`（sref-midjourney / srefhunt 按收藏数排序前 1,500）。以下样图均为 **V8 样图**，在 V9 下风格码仍可用但表现可能略有不同。',
+      '> 来源：`jokerfree/Midjourney-SREF`（含 `midlibrary` V8.2 样图与 `sref-midjourney` / `srefhunt` 存量样图）。标有「旧版码·Mivo 不可用」的 sv4 风格码在 MJ 8.2 下会被拒绝或风格完全脱钩，仅作历史归档展示。',
       '',
       '返回 [首页 README](../../README.md)',
       '',
@@ -359,15 +393,17 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
     for (const c of slice) {
       const anc = anchorSlug(c.id);
       cardGalleryHref.set(c.id, `docs/gallery/${fname}#${anc}`);
+      const itemBadge = c.sref_version === '4'
+        ? '旧版码·Mivo 不可用'
+        : (c.preview_note || `sref_version=${c.sref_version || 'unknown'}`);
       lines.push(`<a id="${anc}"></a>`);
-      lines.push(`- **${escapeMdCell(c.title)}** (\`${c.id}\`) · \`${c.params}\` · 收藏 ${c.favs || 0} · 标签：${[...(c.tags_zh || []).slice(0, 6), ...(c.tags_en || []).slice(0, 5)].join(' / ')}`);
+      lines.push(`- **${escapeMdCell(c.title)}** (\`${c.id}\`) · \`${c.params}\` · [${itemBadge}] · 收藏 ${c.favs || 0} · 标签：${[...(c.tags_zh || []).slice(0, 6), ...(c.tags_en || []).slice(0, 5)].join(' / ')}`);
     }
     writeFileSync(join(galleryDir, fname), `${lines.join('\n')}\n`, 'utf8');
   }
 
-  // Compute media stats
-  const mediaManifestPath = join(rootDir, 'media/manifest.json');
-  const mediaManifest = existsSync(mediaManifestPath) ? JSON.parse(readFileSync(mediaManifestPath, 'utf8')) : { files: {} };
+  // Compute media stats (primary + shards)
+  const mediaManifest = loadMediaManifest(rootDir);
   const mediaEntries = Object.values(mediaManifest.files || {});
   const totalMediaCount = mediaEntries.length;
   const totalMediaMB = (mediaEntries.reduce((s, x) => s + (x.bytes || 0), 0) / (1024 * 1024)).toFixed(2);
@@ -391,8 +427,10 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
     if (featuredV9.length >= 12) break;
     if (!featuredV9.some((x) => x.id === c.id)) featuredV9.push(c);
   }
-  const featuredCatalog = catalogCards.filter((c) => !c.id.endsWith('-cover')).slice(0, 8);
-  const featuredSref = jfStyleCards.slice(0, 8);
+  const featuredCatalog = catalogCards.filter((c) => !c.id.endsWith('-cover') && c.sref_version !== '4').slice(0, 8);
+  const featuredSref = jfStyleCards
+    .filter((c) => c.sref_version !== '4' && (c.sref_version === WALL_TARGET_VERSION || verifiedMineCardIds.has(c.id)))
+    .slice(0, 8);
   const featuredVideos = [
     ...videoCards.filter((c) => c.id.startsWith('split-')),
     ...videoCards.filter((c) => c.id.startsWith('dyx-')).slice(0, 8),
@@ -433,9 +471,9 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
     `查看全部 **${catalogCards.length}** 条同主体对照（含单图与四宫格多图）：[docs/gallery/styles-catalog-100.md](docs/gallery/styles-catalog-100.md)`,
     '',
     buildGridTable(featuredCatalog, 4, '', (c) => cardGalleryHref.get(c.id) || 'docs/gallery/styles-catalog-100.md'),
-    '### 2.3 高收藏 SREF 风格码（精选 8 张 · V8 样图）',
+    '### 2.3 精选 SREF 风格码（精选 8 张 · V8.2 样图 / 已实测）',
     '',
-    `分页浏览全部 **${jfStyleCards.length}** 张 SREF 缩略图：${srefPageLinks.join(' · ')}`,
+    `分页浏览全部 **${jfStyleCards.length}** 张 SREF 缩略图（V8.2 样图 **${jfV82Count}** 张 · 旧版 sv4 归档 **${jfSv4Count}** 张）：${srefPageLinks.join(' · ')}`,
     '',
     buildGridTable(featuredSref, 4, '', (c) => cardGalleryHref.get(c.id) || 'docs/gallery/styles-sref-p1.md'),
     '## 3. 视频帧墙',
@@ -493,13 +531,11 @@ export async function buildGallery({
   downloader = downloadFileSafeAsync,
   compressor = compressImageByWidth,
   videoExtractor = extractVideoThreeFrameStrip,
+  shardLimit = DEFAULT_MANIFEST_SHARD_LIMIT,
 } = {}) {
   const manifest = loadManifest(join(rootDir, 'upstream/manifest.json'));
   const queuePath = join(rootDir, 'data/preview-queue.json');
-  const mediaManifestPath = join(rootDir, 'media/manifest.json');
-  const mediaManifest = existsSync(mediaManifestPath)
-    ? JSON.parse(readFileSync(mediaManifestPath, 'utf8'))
-    : { schema_version: 1, files: {} };
+  const mediaManifest = loadMediaManifest(rootDir);
   if (!mediaManifest.files) mediaManifest.files = {};
 
   let downloaded = 0;
@@ -510,7 +546,7 @@ export async function buildGallery({
   const pendingRetries = [];
 
   if (!skipDownload && existsSync(queuePath)) {
-    const queue = JSON.parse(readFileSync(queuePath, 'utf8')).items || [];
+    const queue = loadPreviewQueue(rootDir).items || [];
     const ordered = [...queue].sort((a, b) => (b.priority || 0) - (a.priority || 0));
     const items = limit ? ordered.slice(0, limit) : ordered;
     const tmpDir = join(rootDir, '_tmp/media-dl');
@@ -612,7 +648,7 @@ export async function buildGallery({
     mediaManifest.updated_at = new Date().toISOString();
     // Mark render_pending=true before patching cards/gallery/README; cleared ONLY after full sync verification (#10)
     mediaManifest.render_pending = true;
-    writeMediaManifest(mediaManifestPath, mediaManifest);
+    writeMediaManifest(rootDir, mediaManifest, { shardLimit });
   }
 
   // Patch preview & previews (multi-image!) fields on cards from media/manifest.json (#18)
@@ -642,47 +678,28 @@ export async function buildGallery({
 
   const stats = renderGalleryAndReadme({ rootDir });
 
+  // Sweep ONLY unreferenced valid shards & own .tmp files before strict consistency check
+  // (unknown files like images or subdirectories are never deleted and will fail verification below)
+  if (hasMediaManifestFiles(rootDir)) {
+    cleanupMediaManifestGarbage(rootDir, mediaManifest);
+  }
+  cleanupPreviewQueueGarbage(rootDir);
+
   // Verify cards, gallery pages, and README index all match media/manifest.json before clearing render_pending (#10)
   const syncCheck = verifyCardsAndGallerySync(rootDir, mediaManifest);
   if (!syncCheck.ok) {
     mediaManifest.render_pending = true;
-    if (existsSync(mediaManifestPath) || Object.keys(mediaManifest.files || {}).length > 0) {
-      writeMediaManifest(mediaManifestPath, mediaManifest);
+    if (hasMediaManifestFiles(rootDir) || Object.keys(mediaManifest.files || {}).length > 0) {
+      writeMediaManifest(rootDir, mediaManifest, { shardLimit });
     }
     throw new Error(`画廊与卡片核对未通过，保留未完成标记：${syncCheck.errors.slice(0, 3).join('；')}`);
   }
   if (mediaManifest.render_pending) {
     delete mediaManifest.render_pending;
-    writeMediaManifest(mediaManifestPath, mediaManifest);
+    writeMediaManifest(rootDir, mediaManifest, { shardLimit });
   }
 
   return { downloaded, skipped, failed, failedBySource, pendingRetries, failures: failures.slice(0, 20), ...stats };
-}
-
-function writeMediaManifest(mediaManifestPath, mediaManifest) {
-  mkdirSync(dirname(mediaManifestPath), { recursive: true });
-  const tmpM = `${mediaManifestPath}.tmp`;
-  const fileLines = Object.entries(mediaManifest.files || {})
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
-  const headerLines = [
-    '{',
-    `  "schema_version": ${JSON.stringify(mediaManifest.schema_version || 1)},`,
-    `  "updated_at": ${JSON.stringify(mediaManifest.updated_at || new Date().toISOString())},`,
-  ];
-  if (mediaManifest.render_pending) {
-    headerLines.push('  "render_pending": true,');
-  }
-  headerLines.push(
-    `  "pending_retries": ${JSON.stringify(mediaManifest.pending_retries || [])},`,
-    '  "files": {',
-    fileLines.join(',\n'),
-    '  }',
-    '}',
-    '',
-  );
-  writeFileSync(tmpM, headerLines.join('\n'), 'utf8');
-  renameSync(tmpM, mediaManifestPath);
 }
 
 function buildCardMediaMap(rootDir, mediaManifest) {
@@ -731,11 +748,14 @@ function extractMarkdownImagePaths(mdFile, rootDir) {
  */
 export function verifyCardsAndGallerySync(rootDir = ROOT_DIR, mediaManifest = null) {
   const errors = [];
-  const mediaManifestPath = join(rootDir, 'media/manifest.json');
-  const queuePath = join(rootDir, 'data/preview-queue.json');
-  const mm = mediaManifest || (
-    existsSync(mediaManifestPath) ? JSON.parse(readFileSync(mediaManifestPath, 'utf8')) : { files: {} }
-  );
+  let mm = mediaManifest;
+  if (!mm) {
+    try {
+      mm = loadMediaManifest(rootDir);
+    } catch (e) {
+      return { ok: false, errors: [e.message] };
+    }
+  }
   const cardToEntries = buildCardMediaMap(rootDir, mm);
   const expectedGalleryImages = new Map(); // relImg -> card_id
 
@@ -822,9 +842,17 @@ export function verifyCardsAndGallerySync(rootDir = ROOT_DIR, mediaManifest = nu
     }
   }
 
-  // 4. Reverse orphan check (#10): data/preview-queue.json items MUST map to an existing card
-  if (existsSync(queuePath) && errors.length < 20) {
-    const queueItems = JSON.parse(readFileSync(queuePath, 'utf8')).items || [];
+  // 4. Reverse orphan check (#10): data/preview-queue.json (+ shards) items MUST map to an existing card
+  let activeQueueShards = new Set();
+  if (errors.length < 20) {
+    let queueItems = [];
+    try {
+      const qObj = loadPreviewQueue(rootDir);
+      queueItems = qObj.items || [];
+      activeQueueShards = new Set(Array.isArray(qObj.shards) ? qObj.shards : []);
+    } catch (e) {
+      errors.push(e.message);
+    }
     for (const item of queueItems) {
       if (errors.length >= 20) break;
       const cid = item?.card_id;
@@ -835,17 +863,40 @@ export function verifyCardsAndGallerySync(rootDir = ROOT_DIR, mediaManifest = nu
   }
 
   // 5. Reverse orphan check (#10): files on disk under media/ MUST be registered & referenced by a card
+  // Only primary media/manifest.json and shards explicitly listed in its `shards` array are exempt.
+  const activeManifestShards = new Set(Array.isArray(mm?.shards) ? mm.shards : []);
   const mediaDir = join(rootDir, 'media');
   if (existsSync(mediaDir) && errors.length < 20) {
     for (const absFile of walkFiles(mediaDir)) {
       if (errors.length >= 20) break;
       const rel = relative(rootDir, absFile).replace(/\\/g, '/');
-      if (rel === 'media/manifest.json' || rel.endsWith('.gitkeep')) continue;
+      if (rel === 'media/manifest.json' || activeManifestShards.has(rel) || rel.endsWith('.gitkeep')) continue;
       if (!manifestFiles[rel]) {
         errors.push(`media/ 存在未登记于 manifest 的孤儿媒体文件：${rel}`);
       } else if (!referencedByCards.has(rel)) {
         errors.push(`media/ 存在未被任何卡片引用的孤儿媒体文件：${rel}`);
       }
+    }
+  }
+
+  // 6. Strict shard directory check: neither media/manifest.d/ nor data/preview-queue.d/ may contain
+  //    any entry (subdirectory, image, .tmp, or unreferenced shard) not listed in primary `shards`.
+  if (errors.length < 20) {
+    for (const u of findUnexpectedShardEntries(rootDir, {
+      kind: 'manifest',
+      activeShards: activeManifestShards,
+      allowOwnGarbage: false,
+    })) {
+      if (errors.length >= 20) break;
+      errors.push(`media/manifest.d 存在未登记条目：${u}`);
+    }
+    for (const u of findUnexpectedShardEntries(rootDir, {
+      kind: 'queue',
+      activeShards: activeQueueShards,
+      allowOwnGarbage: false,
+    })) {
+      if (errors.length >= 20) break;
+      errors.push(`data/preview-queue.d 存在未登记条目：${u}`);
     }
   }
 
@@ -856,12 +907,28 @@ export function verifyCardsAndGallerySync(rootDir = ROOT_DIR, mediaManifest = nu
  * 检测是否有待补图或待重建画廊项（用于 #10：即使上游版本未变，待补图、未完成标记或卡片/画廊脱节也能独立触发画廊重建）。
  */
 export function findPendingGalleryItems(rootDir = ROOT_DIR) {
-  const queuePath = join(rootDir, 'data/preview-queue.json');
-  const mediaManifestPath = join(rootDir, 'media/manifest.json');
-  const queue = existsSync(queuePath) ? (JSON.parse(readFileSync(queuePath, 'utf8')).items || []) : [];
-  const mediaManifest = existsSync(mediaManifestPath)
-    ? JSON.parse(readFileSync(mediaManifestPath, 'utf8'))
-    : { files: {}, pending_retries: [] };
+  let queue = [];
+  let mediaManifest = { files: {}, pending_retries: [] };
+  const loadErrors = [];
+  try {
+    queue = loadPreviewQueue(rootDir).items || [];
+  } catch (e) {
+    loadErrors.push(e.message);
+  }
+  try {
+    mediaManifest = loadMediaManifest(rootDir);
+  } catch (e) {
+    loadErrors.push(e.message);
+  }
+  if (loadErrors.length > 0) {
+    return {
+      pendingItems: [],
+      pendingRetries: Array.isArray(mediaManifest.pending_retries) ? mediaManifest.pending_retries : [],
+      renderPending: Boolean(mediaManifest.render_pending),
+      syncErrors: loadErrors,
+      needsRebuild: true,
+    };
+  }
   const files = mediaManifest.files || {};
   const pendingRetries = Array.isArray(mediaManifest.pending_retries) ? mediaManifest.pending_retries : [];
   const renderPending = Boolean(mediaManifest.render_pending);
@@ -920,11 +987,14 @@ export function verifyGalleryConsistency(rootDir = ROOT_DIR, { checkHashes = tru
     if (errors.length >= 20) break;
   }
 
-  const mediaManifestPath = join(rootDir, 'media/manifest.json');
   const statePath = join(rootDir, 'upstream/state.json');
-  const mediaManifest = existsSync(mediaManifestPath)
-    ? JSON.parse(readFileSync(mediaManifestPath, 'utf8'))
-    : { files: {} };
+  let mediaManifest;
+  try {
+    mediaManifest = loadMediaManifest(rootDir);
+  } catch (e) {
+    if (!errors.includes(e.message)) errors.push(e.message);
+    return { ok: false, errors };
+  }
   const state = existsSync(statePath) ? loadState(statePath) : { sources: {} };
   const files = mediaManifest.files || {};
 

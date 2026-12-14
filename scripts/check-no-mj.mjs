@@ -3,7 +3,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ROOT_DIR, isAllowedAssetUrl, isAllowedOfficialDocsUrl, isBlockedMjHost, loadManifest, walkFiles,
+  MEDIA_MANIFEST_SHARD_RE, ROOT_DIR, findUnexpectedShardEntries, hasMediaManifestFiles,
+  isAllowedAssetUrl, isAllowedOfficialDocsUrl, isBlockedMjHost, isOwnManifestTmpFile,
+  loadManifest, loadMediaManifest, loadPreviewQueue, walkFiles,
 } from './lib/common.mjs';
 
 const UNIFIED_NET_OWNER = 'scripts/lib/common.mjs';
@@ -760,7 +762,7 @@ export function scanScriptContentForMjViolations(rel, content) {
   return errors;
 }
 
-export function checkNoMjViolations(rootDir = ROOT_DIR) {
+export function checkNoMjViolations(rootDir = ROOT_DIR, { allowPendingQueuedMedia = false } = {}) {
   const errors = [];
   const manifestPath = join(rootDir, 'upstream/manifest.json');
   const manifest = existsSync(manifestPath) ? loadManifest(manifestPath) : { sources: [] };
@@ -782,21 +784,61 @@ export function checkNoMjViolations(rootDir = ROOT_DIR) {
     errors.push(...scanScriptContentForMjViolations(rel, content));
   }
 
-  // 3. Check media/ provenance manifest
+  // 3. Check media/ provenance manifest (primary + listed shards ONLY) and shard directory hygiene
+  let mediaManifest = { shards: [], files: {} };
+  let manifestLoaded = false;
+  if (hasMediaManifestFiles(rootDir)) {
+    try {
+      mediaManifest = loadMediaManifest(rootDir);
+      manifestLoaded = true;
+    } catch (e) {
+      errors.push(e.message);
+    }
+  }
+  const activeManifestShards = new Set(Array.isArray(mediaManifest.shards) ? mediaManifest.shards : []);
+
+  let previewQueue = { shards: [], items: [] };
+  if (existsSync(join(rootDir, 'data/preview-queue.json'))) {
+    try {
+      previewQueue = loadPreviewQueue(rootDir);
+    } catch (e) {
+      errors.push(e.message);
+    }
+  }
+  const activeQueueShards = new Set(Array.isArray(previewQueue.shards) ? previewQueue.shards : []);
+
   const mediaDir = join(rootDir, 'media');
   const mediaFiles = walkFiles(mediaDir)
     .map((f) => relative(rootDir, f).replace(/\\/g, '/'))
-    .filter((rel) => !rel.endsWith('media/manifest.json') && !rel.endsWith('.gitkeep'));
+    .filter((rel) => {
+      if (rel === 'media/manifest.json' || rel.endsWith('.gitkeep')) return false;
+      if (activeManifestShards.has(rel)) return false;
+      if (allowPendingQueuedMedia && (MEDIA_MANIFEST_SHARD_RE.test(rel) || isOwnManifestTmpFile(rel))) {
+        return false;
+      }
+      return true;
+    });
 
-  const mediaManifestPath = join(rootDir, 'media/manifest.json');
-  let mediaManifest = { files: {} };
-  if (existsSync(mediaManifestPath)) {
-    mediaManifest = JSON.parse(readFileSync(mediaManifestPath, 'utf8'));
-  } else if (mediaFiles.length > 0) {
+  if (!hasMediaManifestFiles(rootDir) && mediaFiles.length > 0) {
     errors.push('media/ 存在文件但缺少 media/manifest.json 来源登记表');
   }
 
-  const entries = mediaManifest.files || {};
+  for (const u of findUnexpectedShardEntries(rootDir, {
+    kind: 'manifest',
+    activeShards: activeManifestShards,
+    allowOwnGarbage: allowPendingQueuedMedia,
+  })) {
+    errors.push(`media/manifest.d 存在未登记条目：${u}`);
+  }
+  for (const u of findUnexpectedShardEntries(rootDir, {
+    kind: 'queue',
+    activeShards: activeQueueShards,
+    allowOwnGarbage: allowPendingQueuedMedia,
+  })) {
+    errors.push(`data/preview-queue.d 存在未登记条目：${u}`);
+  }
+
+  const entries = manifestLoaded ? (mediaManifest.files || {}) : {};
   for (const [rel, meta] of Object.entries(entries)) {
     const srcUrl = meta?.source_url || '';
     if (srcUrl === 'local-inbox' && rel.startsWith('media/mine/')) continue;
@@ -811,8 +853,29 @@ export function checkNoMjViolations(rootDir = ROOT_DIR) {
     }
   }
 
+  let pendingQueuedByRel = null;
+  if (allowPendingQueuedMedia) {
+    pendingQueuedByRel = new Map();
+    for (const it of previewQueue.items || []) {
+      if (it?.bucket && it?.filename) {
+        pendingQueuedByRel.set(`media/${it.bucket}/${it.filename}`, it);
+      }
+    }
+  }
+
   for (const rel of mediaFiles) {
     if (!entries[rel]) {
+      if (allowPendingQueuedMedia && pendingQueuedByRel?.has(rel)) {
+        const qItem = pendingQueuedByRel.get(rel);
+        const qUrl = qItem?.source_url || '';
+        if (
+          qUrl
+          && !isBlockedMjHost(qUrl, { allowDocs: false })
+          && isAllowedAssetUrl(qUrl, manifest, { sourceId: qItem?.source_id || null })
+        ) {
+          continue;
+        }
+      }
       errors.push(`media 文件未登记来源：${rel}`);
     }
   }

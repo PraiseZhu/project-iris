@@ -8,8 +8,9 @@ import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ROOT_DIR, buildGhAuthEnv, buildGitAuthEnv, getIrisAppToken, ghApiJson,
-  loadManifest, loadState, matchIncludeGlob, saveState, sha256File, walkFiles,
+  MEDIA_MANIFEST_SHARD_RE, PREVIEW_QUEUE_SHARD_RE, ROOT_DIR, buildGhAuthEnv, buildGitAuthEnv,
+  cleanupShardGarbage, getIrisAppToken, ghApiJson, loadManifest, loadState, matchIncludeGlob,
+  readPrimaryShardSet, saveState, sha256File, walkFiles,
 } from './lib/common.mjs';
 import { fetchOfficialDocsSnapshot } from './fetch-official-docs.mjs';
 import { syncUpstreams } from './sync-upstream.mjs';
@@ -46,7 +47,7 @@ export const NEVER_AUTO_PUSH_PREFIXES = Object.freeze([
   '.github/',
 ]);
 
-export function isMechanicalAllowedPath(relPath) {
+export function isMechanicalAllowedPath(relPath, { allowedShards = null, rootDir = null } = {}) {
   const norm = String(relPath || '').replace(/\\/g, '/').replace(/^\.\//, '');
   if (!norm) return false;
   for (const denied of NEVER_AUTO_PUSH_PREFIXES) {
@@ -56,36 +57,85 @@ export function isMechanicalAllowedPath(relPath) {
       return false;
     }
   }
-  return MECHANICAL_ALLOWED_PREFIXES.some((allowed) => (
+  if (MECHANICAL_ALLOWED_PREFIXES.some((allowed) => (
     allowed.endsWith('/') ? norm.startsWith(allowed) : norm === allowed
-  ));
+  ))) {
+    return true;
+  }
+  if (MEDIA_MANIFEST_SHARD_RE.test(norm) || PREVIEW_QUEUE_SHARD_RE.test(norm)) {
+    let shardSet = null;
+    if (allowedShards instanceof Set) {
+      shardSet = allowedShards;
+    } else if (Array.isArray(allowedShards)) {
+      shardSet = new Set(allowedShards);
+    } else if (rootDir) {
+      shardSet = readPrimaryShardSet(rootDir).allShards;
+    }
+    return Boolean(shardSet && shardSet.has(norm));
+  }
+  return false;
+}
+
+function isAllowedMechanicalEntry({ path: relPath, isDelete = false }, allowedShards) {
+  const norm = String(relPath || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  if (isMechanicalAllowedPath(norm, { allowedShards })) return true;
+  // Retiring an old valid shard file (deletion during shard rotation/shrink) never introduces files to main
+  if (isDelete && (MEDIA_MANIFEST_SHARD_RE.test(norm) || PREVIEW_QUEUE_SHARD_RE.test(norm))) {
+    return true;
+  }
+  return false;
 }
 
 function runGit(args, { cwd = ROOT_DIR, env = process.env, timeout = 60_000, spawner = spawnSync } = {}) {
   return spawner('git', args, { cwd, env, encoding: 'utf8', timeout });
 }
 
-function parsePorcelainZ(stdout) {
+function readCommitActiveShards(rootDir, commitSha, spawner) {
+  const shards = new Set();
+  const pairs = [
+    ['media/manifest.json', MEDIA_MANIFEST_SHARD_RE],
+    ['data/preview-queue.json', PREVIEW_QUEUE_SHARD_RE],
+  ];
+  for (const [primaryRel, re] of pairs) {
+    const res = runGit(['show', `${commitSha}:${primaryRel}`], { cwd: rootDir, spawner });
+    if (res.error || res.status !== 0 || !res.stdout) continue;
+    try {
+      const obj = JSON.parse(res.stdout);
+      for (const s of Array.isArray(obj.shards) ? obj.shards : []) {
+        const norm = String(s || '').replace(/\\/g, '/').replace(/^\.\//, '');
+        if (re.test(norm)) shards.add(norm);
+      }
+    } catch { /* ignore unparseable primary; strict gates catch it */ }
+  }
+  return shards;
+}
+
+function parsePorcelainEntriesZ(stdout, rootDir) {
   const tokens = String(stdout || '').split('\0');
-  const paths = [];
+  const entries = [];
   for (let i = 0; i < tokens.length; i++) {
     const entry = tokens[i];
     if (!entry || entry.length < 4) continue;
     const xy = entry.slice(0, 2);
     const pathA = entry.slice(3);
-    if (pathA) paths.push(pathA);
+    if (pathA) {
+      const pureDelete = (xy === ' D' || xy === 'D ') && !existsSync(join(rootDir, pathA));
+      entries.push({ path: pathA, isDelete: pureDelete });
+    }
     if (xy[0] === 'R' || xy[0] === 'C' || xy[1] === 'R' || xy[1] === 'C') {
       const pathB = tokens[i + 1];
-      if (pathB) paths.push(pathB);
+      if (pathB) {
+        entries.push({ path: pathB, isDelete: !existsSync(join(rootDir, pathB)) });
+      }
       i += 1;
     }
   }
-  return [...new Set(paths)];
+  return entries;
 }
 
-function parseNameStatusZ(stdout) {
+function parseNameStatusEntriesZ(stdout) {
   const tokens = String(stdout || '').split('\0');
-  const paths = [];
+  const entries = [];
   let i = 0;
   while (i < tokens.length) {
     const status = tokens[i];
@@ -94,16 +144,17 @@ function parseNameStatusZ(stdout) {
       continue;
     }
     const p1 = tokens[i + 1];
-    if (p1) paths.push(p1);
     if (/^[RC]/.test(status)) {
       const p2 = tokens[i + 2];
-      if (p2) paths.push(p2);
+      if (p1) entries.push({ path: p1, isDelete: status.startsWith('R') });
+      if (p2) entries.push({ path: p2, isDelete: false });
       i += 3;
     } else {
+      if (p1) entries.push({ path: p1, isDelete: status === 'D' });
       i += 2;
     }
   }
-  return [...new Set(paths)];
+  return entries;
 }
 
 function parseStrictNonNegInt(res, label) {
@@ -186,7 +237,9 @@ export function verifyMechanicalPushSafe(rootDir = ROOT_DIR, { spawner = spawnSy
   if (statusRes.error || statusRes.status !== 0) {
     return { ok: false, branch, headSha, reason: `git status 失败：${(statusRes.stderr || statusRes.error?.message || '').trim()}` };
   }
-  const dirtyFiles = parsePorcelainZ(statusRes.stdout);
+  const dirtyEntries = parsePorcelainEntriesZ(statusRes.stdout, rootDir);
+  const dirtyFiles = [...new Set(dirtyEntries.map((e) => e.path))];
+  const currentAllowedShards = readPrimaryShardSet(rootDir).allShards;
 
   const committedUnpushedFiles = [];
   const unpushedCommits = [];
@@ -232,8 +285,14 @@ export function verifyMechanicalPushSafe(rootDir = ROOT_DIR, { spawner = spawnSy
           reason: `无法核查待推提交 ${commitSha.slice(0, 7)} 路径：${(dtRes.stderr || dtRes.error?.message || '').trim()}`,
         };
       }
-      const commitPaths = parseNameStatusZ(dtRes.stdout);
-      const badInCommit = commitPaths.filter((p) => !isMechanicalAllowedPath(p));
+      const commitEntries = parseNameStatusEntriesZ(dtRes.stdout);
+      const commitPaths = [...new Set(commitEntries.map((e) => e.path))];
+      const commitAllowedShards = readCommitActiveShards(rootDir, commitSha, spawner);
+      const badInCommit = [...new Set(
+        commitEntries
+          .filter((e) => !isAllowedMechanicalEntry(e, commitAllowedShards))
+          .map((e) => e.path),
+      )];
       if (badInCommit.length > 0) {
         return {
           ok: false,
@@ -252,8 +311,11 @@ export function verifyMechanicalPushSafe(rootDir = ROOT_DIR, { spawner = spawnSy
   }
 
   const uniqueCommitted = [...new Set(committedUnpushedFiles)];
-  const allTouched = [...new Set([...dirtyFiles, ...uniqueCommitted])];
-  const forbidden = allTouched.filter((p) => !isMechanicalAllowedPath(p));
+  const forbidden = [...new Set(
+    dirtyEntries
+      .filter((e) => !isAllowedMechanicalEntry(e, currentAllowedShards))
+      .map((e) => e.path),
+  )];
   if (forbidden.length > 0) {
     return {
       ok: false,
@@ -708,13 +770,18 @@ export function pushWithAppToken(
     if (stagedRes.error || stagedRes.status !== 0) {
       throw new Error(`读取暂存区差异失败：${stagedRes.stderr || stagedRes.error?.message || ''}`);
     }
-    const stagedFiles = parseNameStatusZ(stagedRes.stdout);
-    const badStaged = stagedFiles.filter((p) => !isMechanicalAllowedPath(p));
+    const stagedEntries = parseNameStatusEntriesZ(stagedRes.stdout);
+    const stagedAllowedShards = readPrimaryShardSet(rootDir).allShards;
+    const badStaged = [...new Set(
+      stagedEntries
+        .filter((e) => !isAllowedMechanicalEntry(e, stagedAllowedShards))
+        .map((e) => e.path),
+    )];
     if (badStaged.length > 0) {
       throw new Error(`暂存区包含非机械路径，已中止提交：${badStaged.join(', ')}`);
     }
 
-    if (stagedFiles.length > 0) {
+    if (stagedEntries.length > 0) {
       const commitRes = runGit(
         ['-c', 'user.name=PraiseBuild[bot]', '-c', 'user.email=290989140+PraiseZhu@users.noreply.github.com',
           'commit', '-m', commitMessage],
@@ -769,14 +836,17 @@ export async function runPrecheck({
   reportPath = null,
   tokenProvider = () => getIrisAppToken({ owner: 'PraiseZhu', repo: 'project-iris' }),
   docsFetcher = undefined,
+  galleryBuilder = buildGallery,
+  testRunner = (cwd) => spawnSync('npm', ['test'], { cwd, encoding: 'utf8', timeout: 120_000 }),
 } = {}) {
   const startedAt = new Date().toISOString();
   const wakeReasons = [];
   const actions = [];
 
   // 0a. Run MJ compliance gate BEFORE any network fetch/download/sync (#22)
+  // Allow pending queued media from an interrupted prior write to self-heal in Step 5; Step 6 re-runs strict check!
   let networkBlockedByCompliance = false;
-  const preMjRes = checkNoMjViolations(rootDir);
+  const preMjRes = checkNoMjViolations(rootDir, { allowPendingQueuedMedia: true });
   if (preMjRes.errors.length > 0) {
     networkBlockedByCompliance = true;
     wakeReasons.push(`下载前 MJ 条款门禁失败，已中止全部联网同步：${preMjRes.errors[0]}`);
@@ -870,6 +940,13 @@ export async function runPrecheck({
     }
   }
 
+  // Unconditionally sweep ONLY unreferenced valid shards & own .tmp files before pending check / Step 6
+  // (regardless of needsRebuild). Unknown files (e.g. jpg, subdirs) are NEVER deleted so strict Step 6 catches them.
+  if (!networkBlockedByCompliance) {
+    const preRemoved = cleanupShardGarbage(rootDir);
+    if (preRemoved > 0) actions.push(`已清理 ${preRemoved} 个未引用分片或残留临时文件`);
+  }
+
   const pendingGallery = findPendingGalleryItems(rootDir);
   if (!networkBlockedByCompliance && (syncSucceeded || pendingGallery.needsRebuild)) {
     if (!syncSucceeded && pendingGallery.needsRebuild) {
@@ -877,27 +954,36 @@ export async function runPrecheck({
         `检测到 ${pendingGallery.pendingItems.length} 项待补/未同步媒体、${pendingGallery.pendingRetries.length} 项待重试、renderPending=${pendingGallery.renderPending}、同步差异 ${pendingGallery.syncErrors?.length || 0} 项，独立触发画廊重建`,
       );
     }
-    const galRes = await buildGallery({ rootDir });
-    actions.push(`画廊刷新完成：新增下载 ${galRes.downloaded} 张，总计 ${galRes.totalMediaCount} 张（${galRes.totalMediaMB} MB）`);
-    if (galRes.failed > 0) {
-      galleryFailures = galRes.failures || [];
-      // Roll back state SHA for sources that had media failures so next run retries them (#10)
-      const curState = loadState(statePath);
-      const failedSources = Object.keys(galRes.failedBySource || {});
-      for (const sid of failedSources) {
-        if (prevStateSnapshot.sources?.[sid]) {
-          curState.sources[sid] = {
-            ...prevStateSnapshot.sources[sid],
-            pending_media_failures: galRes.failedBySource[sid],
-          };
-        } else if (curState.sources?.[sid]) {
-          curState.sources[sid].sha = null;
-          curState.sources[sid].pending_media_failures = galRes.failedBySource[sid];
+    try {
+      const galRes = await galleryBuilder({ rootDir });
+      actions.push(`画廊刷新完成：新增下载 ${galRes.downloaded} 张，总计 ${galRes.totalMediaCount} 张（${galRes.totalMediaMB} MB）`);
+      if (galRes.failed > 0) {
+        galleryFailures = galRes.failures || [];
+        // Roll back state SHA for sources that had media failures so next run retries them (#10)
+        const curState = loadState(statePath);
+        const failedSources = Object.keys(galRes.failedBySource || {});
+        for (const sid of failedSources) {
+          if (prevStateSnapshot.sources?.[sid]) {
+            curState.sources[sid] = {
+              ...prevStateSnapshot.sources[sid],
+              pending_media_failures: galRes.failedBySource[sid],
+            };
+          } else if (curState.sources?.[sid]) {
+            curState.sources[sid].sha = null;
+            curState.sources[sid].pending_media_failures = galRes.failedBySource[sid];
+          }
         }
+        saveState(curState, statePath);
+        wakeReasons.push(`画廊媒体有 ${galRes.failed} 项下载/压缩失败（已回退对应源版本并保留待重试）：${galleryFailures.slice(0, 3).join('；')}`);
       }
-      saveState(curState, statePath);
-      wakeReasons.push(`画廊媒体有 ${galRes.failed} 项下载/压缩失败（已回退对应源版本并保留待重试）：${galleryFailures.slice(0, 3).join('；')}`);
+    } catch (e) {
+      wakeReasons.push(`画廊重建异常中断（已停写保留现场）：${String(e?.message || e).slice(0, 200)}`);
     }
+  }
+
+  // Sweep once more right before strict Step 6 gates in case Step 5 left valid unreferenced shards or own .tmp
+  if (!networkBlockedByCompliance) {
+    cleanupShardGarbage(rootDir);
   }
 
   // 6. Run validations, gallery/queue/hash consistency check (#10), & tests
@@ -915,7 +1001,7 @@ export async function runPrecheck({
   if (!galConsistency.ok) wakeReasons.push(`画廊/队列/哈希一致性校验失败：${galConsistency.errors[0]}`);
 
   if (wakeReasons.length === 0) {
-    const testRes = spawnSync('npm', ['test'], { cwd: rootDir, encoding: 'utf8', timeout: 120_000 });
+    const testRes = testRunner(rootDir);
     if (testRes.status !== 0) {
       wakeReasons.push(`npm test 未通过：${(testRes.stderr || testRes.stdout || '').trim().slice(-240)}`);
     }

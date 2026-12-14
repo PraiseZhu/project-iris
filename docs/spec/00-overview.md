@@ -15,7 +15,7 @@
 | 文件 | 内容 |
 |---|---|
 | [01-image-params.md](./01-image-params.md) | V9 图片参数全表、Thinking、4K 放大、单向 `--tile x/y`、单任务出图数与**双引号文字渲染** |
-| [02-style-reference.md](./02-style-reference.md) | `--sref` / `--sw` / `--sv` / `--profile` / Moodboards、旧 V8 风格码迁移与 **Style Creator 自建风格码** |
+| [02-style-reference.md](./02-style-reference.md) | `--sref` / `--sw` / `--sv` / `--profile` / Moodboards、sv4 旧码在 MJ 8.2 不兼容实测与 **Style Creator 自建风格码** |
 | [03-video.md](./03-video.md) | Video V1 图生视频、参数白名单、`--end` 首尾帧、Batch Size 与「MJ 首帧 + Mivo Seedance」双路线 |
 | [04-niji.md](./04-niji.md) | Niji 8 二次元与东方美学模型特性、编辑与一致性 |
 | [05-editor.md](./05-editor.md) | V9 图像编辑（V8.2 Edit Model：Select / Reframe / Add / Change Style）与 **Describe / Variations / Remix** |
@@ -23,7 +23,7 @@
 
 ## 按任务选读与常用创作流程索引
 
-> 网页（`midjourney.com`）为默认操作入口；文档中标注的 Discord 命令仅作人类用户参考，agent 严禁操作 Discord。
+> 图片常规生成在 Cindy 内默认走 **Mivo 通道**（以 `aigc_ability` 实时能力为准），仅用户当次明确要求时走 `midjourney.com` 网页代点；Style Creator、Editor、Video V1 等仅限 `midjourney.com` 网页端；文档中标注的 Discord 命令仅作人类用户参考，agent 严禁操作 Discord。
 
 | 创作需求 | 对应功能 | 支持版本 | 详见位置 |
 |---|---|---|---|
@@ -40,10 +40,21 @@
 
 ```json mj-rules
 {
-  "schema_version": 2,
+  "schema_version": 3,
   "verified_at": "2026-12-14",
   "default_version": "9",
   "unknown_version_policy": "error",
+  "sref_version_rejects": {
+    "8.2": ["4"]
+  },
+  "channels": {
+    "mivo": {
+      "capability": "mivo.image.midjourney",
+      "ratio_flags": ["--ar", "--aspect"],
+      "version_flags": ["--v", "--version", "--niji"],
+      "smarted": false
+    }
+  },
   "submit_mode": {
     "forbidden_params": ["--r", "--repeat"],
     "forbid_permutations": true,

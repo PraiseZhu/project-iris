@@ -1,240 +1,236 @@
-# 风格码缩略图库 — 第 2 / 15 页（V8 样图）
+# 风格码缩略图库 — 第 2 / 25 页（样图版本：V8.2 样图）
 
-> 来源：`jokerfree/Midjourney-SREF`（sref-midjourney / srefhunt 按收藏数排序前 1,500）。以下样图均为 **V8 样图**，在 V9 下风格码仍可用但表现可能略有不同。
+> 来源：`jokerfree/Midjourney-SREF`（含 `midlibrary` V8.2 样图与 `sref-midjourney` / `srefhunt` 存量样图）。标有「旧版码·Mivo 不可用」的 sv4 风格码在 MJ 8.2 下会被拒绝或风格完全脱钩，仅作历史归档展示。
 
 返回 [首页 README](../../README.md)
 
 | 作品 / 风格 | 作品 / 风格 | 作品 / 风格 | 作品 / 风格 |
 | :---: | :---: | :---: | :---: |
-| <a href="#jf-sref-3516226552"><img src="../../media/styles/jf-sref-3516226552.jpg" width="180" alt="Moody Digital Portrait"></a><br>[**Moody Digital Portrait**](#jf-sref-3516226552)<br>`--sref 3516226552` · V8 样图 | <a href="#jf-sref-817937851"><img src="../../media/styles/jf-sref-817937851.jpg" width="180" alt="Dreamy Sunset"></a><br>[**Dreamy Sunset**](#jf-sref-817937851)<br>`--sref 817937851` · V8 样图 | <a href="#jf-sref-1851881805"><img src="../../media/styles/jf-sref-1851881805.jpg" width="180" alt="Vintage Gentleman Portrait"></a><br>[**Vintage Gentleman Portrait**](#jf-sref-1851881805)<br>`--sref 1851881805` · V8 样图 | <a href="#jf-sref-3349094118"><img src="../../media/styles/jf-sref-3349094118.jpg" width="180" alt="Pop Art Glow"></a><br>[**Pop Art Glow**](#jf-sref-3349094118)<br>`--sref 3349094118` · V8 样图 |
-| <a href="#jf-sref-50764201"><img src="../../media/styles/jf-sref-50764201.jpg" width="180" alt="Surreal Emotive Lemon"></a><br>[**Surreal Emotive Lemon**](#jf-sref-50764201)<br>`--sref 50764201` · V8 样图 | <a href="#jf-sref-1738164590"><img src="../../media/styles/jf-sref-1738164590.jpg" width="180" alt="Comic Book"></a><br>[**Comic Book**](#jf-sref-1738164590)<br>`--sref 1738164590` · V8 样图 | <a href="#jf-sref-3941225886"><img src="../../media/styles/jf-sref-3941225886.jpg" width="180" alt="Rustic Runes"></a><br>[**Rustic Runes**](#jf-sref-3941225886)<br>`--sref 3941225886` · V8 样图 | <a href="#jf-sref-1630759617"><img src="../../media/styles/jf-sref-1630759617.jpg" width="180" alt="Regal Anime"></a><br>[**Regal Anime**](#jf-sref-1630759617)<br>`--sref 1630759617` · V8 样图 |
-| <a href="#jf-sref-2175683983"><img src="../../media/styles/jf-sref-2175683983.jpg" width="180" alt="Psychedelic Retro Pop"></a><br>[**Psychedelic Retro Pop**](#jf-sref-2175683983)<br>`--sref 2175683983` · V8 样图 | <a href="#jf-sref-882031366"><img src="../../media/styles/jf-sref-882031366.jpg" width="180" alt="Pixel Art"></a><br>[**Pixel Art**](#jf-sref-882031366)<br>`--sref 882031366` · V8 样图 | <a href="#jf-sref-116437024"><img src="../../media/styles/jf-sref-116437024.jpg" width="180" alt="Mystical Forest Portal"></a><br>[**Mystical Forest Portal**](#jf-sref-116437024)<br>`--sref 116437024` · V8 样图 | <a href="#jf-sref-1263353395"><img src="../../media/styles/jf-sref-1263353395.jpg" width="180" alt="Vibrant Neon Portrait"></a><br>[**Vibrant Neon Portrait**](#jf-sref-1263353395)<br>`--sref 1263353395` · V8 样图 |
-| <a href="#jf-sref-2332700790"><img src="../../media/styles/jf-sref-2332700790.jpg" width="180" alt="Vintage Elegance"></a><br>[**Vintage Elegance**](#jf-sref-2332700790)<br>`--sref 2332700790` · V8 样图 | <a href="#jf-sref-2071456541"><img src="../../media/styles/jf-sref-2071456541.jpg" width="180" alt="Anime Melancholy"></a><br>[**Anime Melancholy**](#jf-sref-2071456541)<br>`--sref 2071456541` · V8 样图 | <a href="#jf-sref-1846519362"><img src="../../media/styles/jf-sref-1846519362.jpg" width="180" alt="Surrealism Bold Colors"></a><br>[**Surrealism Bold Colors**](#jf-sref-1846519362)<br>`--sref 1846519362` · V8 样图 | <a href="#jf-sref-2092203353"><img src="../../media/styles/jf-sref-2092203353.jpg" width="180" alt="Pastel Dreamwaves"></a><br>[**Pastel Dreamwaves**](#jf-sref-2092203353)<br>`--sref 2092203353` · V8 样图 |
-| <a href="#jf-sref-2447067291"><img src="../../media/styles/jf-sref-2447067291.jpg" width="180" alt="Gothic Elegance"></a><br>[**Gothic Elegance**](#jf-sref-2447067291)<br>`--sref 2447067291` · V8 样图 | <a href="#jf-sref-1643627595"><img src="../../media/styles/jf-sref-1643627595.jpg" width="180" alt="Soft Touch"></a><br>[**Soft Touch**](#jf-sref-1643627595)<br>`--sref 1643627595` · V8 样图 | <a href="#jf-sref-2793820794"><img src="../../media/styles/jf-sref-2793820794.jpg" width="180" alt="Cobalt Melancholia"></a><br>[**Cobalt Melancholia**](#jf-sref-2793820794)<br>`--sref 2793820794` · V8 样图 | <a href="#jf-sref-1412790155"><img src="../../media/styles/jf-sref-1412790155.jpg" width="180" alt="Abstract Emotional Portrait"></a><br>[**Abstract Emotional Portrait**](#jf-sref-1412790155)<br>`--sref 1412790155` · V8 样图 |
-| <a href="#jf-sref-1949725487"><img src="../../media/styles/jf-sref-1949725487.jpg" width="180" alt="Mediterranean Vibes"></a><br>[**Mediterranean Vibes**](#jf-sref-1949725487)<br>`--sref 1949725487` · V8 样图 | <a href="#jf-sref-2907424065"><img src="../../media/styles/jf-sref-2907424065.jpg" width="180" alt="Chic Azure"></a><br>[**Chic Azure**](#jf-sref-2907424065)<br>`--sref 2907424065` · V8 样图 | <a href="#jf-sref-2632365266"><img src="../../media/styles/jf-sref-2632365266.jpg" width="180" alt="Neon Dreamscape Portrait"></a><br>[**Neon Dreamscape Portrait**](#jf-sref-2632365266)<br>`--sref 2632365266` · V8 样图 | <a href="#jf-sref-2297136427"><img src="../../media/styles/jf-sref-2297136427.jpg" width="180" alt="Delicate Patterns"></a><br>[**Delicate Patterns**](#jf-sref-2297136427)<br>`--sref 2297136427` · V8 样图 |
-| <a href="#jf-sref-3888887470"><img src="../../media/styles/jf-sref-3888887470.jpg" width="180" alt="Ethereal Mosaic Impressionism"></a><br>[**Ethereal Mosaic Impressionism**](#jf-sref-3888887470)<br>`--sref 3888887470` · V8 样图 | <a href="#jf-sref-1080106253"><img src="../../media/styles/jf-sref-1080106253.jpg" width="180" alt="Moody Neon Glow"></a><br>[**Moody Neon Glow**](#jf-sref-1080106253)<br>`--sref 1080106253` · V8 样图 | <a href="#jf-sref-1426171712"><img src="../../media/styles/jf-sref-1426171712.jpg" width="180" alt="Neon City Hero"></a><br>[**Neon City Hero**](#jf-sref-1426171712)<br>`--sref 1426171712` · V8 样图 | <a href="#jf-sref-680572301"><img src="../../media/styles/jf-sref-680572301.jpg" width="180" alt="Whimsical Sunny Cat Portrait"></a><br>[**Whimsical Sunny Cat Portrait**](#jf-sref-680572301)<br>`--sref 680572301` · V8 样图 |
-| <a href="#jf-sref-2059623354"><img src="../../media/styles/jf-sref-2059623354.jpg" width="180" alt="Ultramarine Velvet"></a><br>[**Ultramarine Velvet**](#jf-sref-2059623354)<br>`--sref 2059623354` · V8 样图 | <a href="#jf-sref-3846026342"><img src="../../media/styles/jf-sref-3846026342.jpg" width="180" alt="Psycho Trip"></a><br>[**Psycho Trip**](#jf-sref-3846026342)<br>`--sref 3846026342` · V8 样图 | <a href="#jf-sref-2979542835"><img src="../../media/styles/jf-sref-2979542835.jpg" width="180" alt="Mystical Comic Book Art"></a><br>[**Mystical Comic Book Art**](#jf-sref-2979542835)<br>`--sref 2979542835` · V8 样图 | <a href="#jf-sref-2657852514"><img src="../../media/styles/jf-sref-2657852514.jpg" width="180" alt="Romantic Watercolor Wedding"></a><br>[**Romantic Watercolor Wedding**](#jf-sref-2657852514)<br>`--sref 2657852514` · V8 样图 |
-| <a href="#jf-sref-2830794930"><img src="../../media/styles/jf-sref-2830794930.jpg" width="180" alt="Graphite Echoform"></a><br>[**Graphite Echoform**](#jf-sref-2830794930)<br>`--sref 2830794930` · V8 样图 | <a href="#jf-sref-1335589211"><img src="../../media/styles/jf-sref-1335589211.jpg" width="180" alt="Retro Pop Art"></a><br>[**Retro Pop Art**](#jf-sref-1335589211)<br>`--sref 1335589211  --sref 680572301` · V8 样图 | <a href="#jf-sref-1481334287"><img src="../../media/styles/jf-sref-1481334287.jpg" width="180" alt="Illusion of Reality"></a><br>[**Illusion of Reality**](#jf-sref-1481334287)<br>`--sref 1481334287` · V8 样图 | <a href="#jf-sref-4204816104"><img src="../../media/styles/jf-sref-4204816104.jpg" width="180" alt="Realistic Digital Portrait"></a><br>[**Realistic Digital Portrait**](#jf-sref-4204816104)<br>`--sref 4204816104` · V8 样图 |
-| <a href="#jf-sref-4146350552"><img src="../../media/styles/jf-sref-4146350552.jpg" width="180" alt="Serene Minimalist Portrait"></a><br>[**Serene Minimalist Portrait**](#jf-sref-4146350552)<br>`--sref 4146350552` · V8 样图 | <a href="#jf-sref-1803718622"><img src="../../media/styles/jf-sref-1803718622.jpg" width="180" alt="Surreal Urban Dreamscape"></a><br>[**Surreal Urban Dreamscape**](#jf-sref-1803718622)<br>`--sref 1803718622` · V8 样图 | <a href="#jf-sref-727822953"><img src="../../media/styles/jf-sref-727822953.jpg" width="180" alt="Emerald Serenity"></a><br>[**Emerald Serenity**](#jf-sref-727822953)<br>`--sref 727822953` · V8 样图 | <a href="#jf-sref-1"><img src="../../media/styles/jf-sref-1.jpg" width="180" alt="Retro Pastel Charm"></a><br>[**Retro Pastel Charm**](#jf-sref-1)<br>`--sref 1` · V8 样图 |
-| <a href="#jf-sref-2006630393"><img src="../../media/styles/jf-sref-2006630393.jpg" width="180" alt="Ethereal Minimalism"></a><br>[**Ethereal Minimalism**](#jf-sref-2006630393)<br>`--sref 2006630393` · V8 样图 | <a href="#jf-sref-3814135322"><img src="../../media/styles/jf-sref-3814135322.jpg" width="180" alt="Melancholic Pencil Portrait"></a><br>[**Melancholic Pencil Portrait**](#jf-sref-3814135322)<br>`--sref 3814135322` · V8 样图 | <a href="#jf-sref-1183625093"><img src="../../media/styles/jf-sref-1183625093.jpg" width="180" alt="Abstract Linear Portrait"></a><br>[**Abstract Linear Portrait**](#jf-sref-1183625093)<br>`--sref 1183625093` · V8 样图 | <a href="#jf-sref-20240806"><img src="../../media/styles/jf-sref-20240806.jpg" width="180" alt="Retro Sci-Fi Adventure"></a><br>[**Retro Sci-Fi Adventure**](#jf-sref-20240806)<br>`--sref 20240806` · V8 样图 |
-| <a href="#jf-sref-3318271189"><img src="../../media/styles/jf-sref-3318271189.jpg" width="180" alt="Sculpted Silence"></a><br>[**Sculpted Silence**](#jf-sref-3318271189)<br>`--sref 3318271189` · V8 样图 | <a href="#jf-sref-114511625"><img src="../../media/styles/jf-sref-114511625.jpg" width="180" alt="Ethereal Ember Landscapes"></a><br>[**Ethereal Ember Landscapes**](#jf-sref-114511625)<br>`--sref 114511625` · V8 样图 | <a href="#jf-sref-1571844914"><img src="../../media/styles/jf-sref-1571844914.jpg" width="180" alt="Coloring Book"></a><br>[**Coloring Book**](#jf-sref-1571844914)<br>`--sref 1571844914` · V8 样图 | <a href="#jf-sref-1776780395"><img src="../../media/styles/jf-sref-1776780395.jpg" width="180" alt="Dappled Soliloquy"></a><br>[**Dappled Soliloquy**](#jf-sref-1776780395)<br>`--sref 1776780395` · V8 样图 |
-| <a href="#jf-sref-739048661"><img src="../../media/styles/jf-sref-739048661.jpg" width="180" alt="Dreamlike Serenity in Pastel Tones"></a><br>[**Dreamlike Serenity in Pastel Tones**](#jf-sref-739048661)<br>`--sref 739048661` · V8 样图 | <a href="#jf-sref-672013221"><img src="../../media/styles/jf-sref-672013221.jpg" width="180" alt="Desert Tranquility"></a><br>[**Desert Tranquility**](#jf-sref-672013221)<br>`--sref 672013221` · V8 样图 | <a href="#jf-sref-1880366379"><img src="../../media/styles/jf-sref-1880366379.jpg" width="180" alt="Neon Twilight Dreamscapes"></a><br>[**Neon Twilight Dreamscapes**](#jf-sref-1880366379)<br>`--sref 1880366379 222778832 1531259205` · V8 样图 | <a href="#jf-sref-418306101"><img src="../../media/styles/jf-sref-418306101.jpg" width="180" alt="Celestial Manga Reverie"></a><br>[**Celestial Manga Reverie**](#jf-sref-418306101)<br>`--sref 418306101` · V8 样图 |
-| <a href="#jf-sref-1109142280"><img src="../../media/styles/jf-sref-1109142280.jpg" width="180" alt="Calm Doodle"></a><br>[**Calm Doodle**](#jf-sref-1109142280)<br>`--sref 1109142280` · V8 样图 | <a href="#jf-sref-3531966236"><img src="../../media/styles/jf-sref-3531966236.jpg" width="180" alt="Dreamy Floral Anime Portrait"></a><br>[**Dreamy Floral Anime Portrait**](#jf-sref-3531966236)<br>`--sref 3531966236` · V8 样图 | <a href="#jf-sref-1586624611"><img src="../../media/styles/jf-sref-1586624611.jpg" width="180" alt="Dynamic Comic Vibrance"></a><br>[**Dynamic Comic Vibrance**](#jf-sref-1586624611)<br>`--sref 1586624611` · V8 样图 | <a href="#jf-sref-222778832"><img src="../../media/styles/jf-sref-222778832.jpg" width="180" alt="Neon Glow Silhouettes"></a><br>[**Neon Glow Silhouettes**](#jf-sref-222778832)<br>`--sref 222778832` · V8 样图 |
-| <a href="#jf-sref-608595319"><img src="../../media/styles/jf-sref-608595319.jpg" width="180" alt="Whimsical Floral Portrait"></a><br>[**Whimsical Floral Portrait**](#jf-sref-608595319)<br>`--sref 608595319` · V8 样图 | <a href="#jf-sref-2528157502"><img src="../../media/styles/jf-sref-2528157502.jpg" width="180" alt="Luminous Reptilian Elegance"></a><br>[**Luminous Reptilian Elegance**](#jf-sref-2528157502)<br>`--sref 2528157502` · V8 样图 | <a href="#jf-sref-4248876758"><img src="../../media/styles/jf-sref-4248876758.jpg" width="180" alt="Flames & Order"></a><br>[**Flames & Order**](#jf-sref-4248876758)<br>`--sref 4248876758` · V8 样图 | <a href="#jf-sref-3732761639"><img src="../../media/styles/jf-sref-3732761639.jpg" width="180" alt="Edgy Grunge"></a><br>[**Edgy Grunge**](#jf-sref-3732761639)<br>`--sref 3732761639` · V8 样图 |
-| <a href="#jf-sref-3861771670"><img src="../../media/styles/jf-sref-3861771670.jpg" width="180" alt="Cinematic Moody Nostalgia"></a><br>[**Cinematic Moody Nostalgia**](#jf-sref-3861771670)<br>`--sref 3861771670` · V8 样图 | <a href="#jf-sref-3905903484"><img src="../../media/styles/jf-sref-3905903484.jpg" width="180" alt="Dark Blue Red"></a><br>[**Dark Blue Red**](#jf-sref-3905903484)<br>`--sref 3905903484` · V8 样图 | <a href="#jf-sref-19797"><img src="../../media/styles/jf-sref-19797.jpg" width="180" alt="Intricate Pen and Ink Surrealism"></a><br>[**Intricate Pen and Ink Surrealism**](#jf-sref-19797)<br>`--sref 19797` · V8 样图 | <a href="#jf-sref-2770200552"><img src="../../media/styles/jf-sref-2770200552.jpg" width="180" alt="Comic Book Noir"></a><br>[**Comic Book Noir**](#jf-sref-2770200552)<br>`--sref 2770200552` · V8 样图 |
-| <a href="#jf-sref-3403886932"><img src="../../media/styles/jf-sref-3403886932.jpg" width="180" alt="Expressive Sketch Portrait"></a><br>[**Expressive Sketch Portrait**](#jf-sref-3403886932)<br>`--sref 3403886932` · V8 样图 | <a href="#jf-sref-3651093099"><img src="../../media/styles/jf-sref-3651093099.jpg" width="180" alt="Contemporary Architectural Elegance"></a><br>[**Contemporary Architectural Elegance**](#jf-sref-3651093099)<br>`--sref 3651093099` · V8 样图 | <a href="#jf-sref-2749571961"><img src="../../media/styles/jf-sref-2749571961.jpg" width="180" alt="Dystopian Shadows"></a><br>[**Dystopian Shadows**](#jf-sref-2749571961)<br>`--sref 2749571961` · V8 样图 | <a href="#jf-sref-1177177668"><img src="../../media/styles/jf-sref-1177177668.jpg" width="180" alt="Ethereal Neon Cityscape"></a><br>[**Ethereal Neon Cityscape**](#jf-sref-1177177668)<br>`--ar 16:9 --sref 1177177668 --personalize` · V8 样图 |
-| <a href="#jf-sref-383978262"><img src="../../media/styles/jf-sref-383978262.jpg" width="180" alt="Warm Glow Portrait"></a><br>[**Warm Glow Portrait**](#jf-sref-383978262)<br>`--sref 383978262` · V8 样图 | <a href="#jf-sref-3611125414"><img src="../../media/styles/jf-sref-3611125414.jpg" width="180" alt="Charming Claymation Animals"></a><br>[**Charming Claymation Animals**](#jf-sref-3611125414)<br>`--sref 3611125414` · V8 样图 | <a href="#jf-sref-2959860992"><img src="../../media/styles/jf-sref-2959860992.jpg" width="180" alt="White Bride"></a><br>[**White Bride**](#jf-sref-2959860992)<br>`--sref 2959860992` · V8 样图 | <a href="#jf-sref-312345678"><img src="../../media/styles/jf-sref-312345678.jpg" width="180" alt="Iridescent Waves"></a><br>[**Iridescent Waves**](#jf-sref-312345678)<br>`--sref 312345678` · V8 样图 |
-| <a href="#jf-sref-1867856172"><img src="../../media/styles/jf-sref-1867856172.jpg" width="180" alt="Chromatic Dreamscape"></a><br>[**Chromatic Dreamscape**](#jf-sref-1867856172)<br>`--sref 1867856172` · V8 样图 | <a href="#jf-sref-1890934837"><img src="../../media/styles/jf-sref-1890934837.jpg" width="180" alt="Dynamic Contrast in Classical Confli"></a><br>[**Dynamic Contrast in Classical Confli**](#jf-sref-1890934837)<br>`--sref 1890934837` · V8 样图 | <a href="#jf-sref-3649034944"><img src="../../media/styles/jf-sref-3649034944.jpg" width="180" alt="Realistic Portrait with Subdued Tone"></a><br>[**Realistic Portrait with Subdued Tone**](#jf-sref-3649034944)<br>`--sref 3649034944` · V8 样图 | <a href="#jf-sref-1855712653"><img src="../../media/styles/jf-sref-1855712653.jpg" width="180" alt="Renaissance Forest Fantasy"></a><br>[**Renaissance Forest Fantasy**](#jf-sref-1855712653)<br>`--sref 1855712653` · V8 样图 |
-| <a href="#jf-sref-2460938662"><img src="../../media/styles/jf-sref-2460938662.jpg" width="180" alt="Vibrant Orchard Symphony"></a><br>[**Vibrant Orchard Symphony**](#jf-sref-2460938662)<br>`--sref 2460938662` · V8 样图 | <a href="#jf-sref-1113391764"><img src="../../media/styles/jf-sref-1113391764.jpg" width="180" alt="Dystopian Noir"></a><br>[**Dystopian Noir**](#jf-sref-1113391764)<br>`--sref 1113391764` · V8 样图 | <a href="#jf-sref-797507388"><img src="../../media/styles/jf-sref-797507388.jpg" width="180" alt="Radiant Elegance"></a><br>[**Radiant Elegance**](#jf-sref-797507388)<br>`--sref 797507388` · V8 样图 | <a href="#jf-sref-2254199778"><img src="../../media/styles/jf-sref-2254199778.jpg" width="180" alt="Soft Anime Portrait"></a><br>[**Soft Anime Portrait**](#jf-sref-2254199778)<br>`--sref 2254199778` · V8 样图 |
-| <a href="#jf-sref-3718835205"><img src="../../media/styles/jf-sref-3718835205.jpg" width="180" alt="Whimsical Portrait in Soft Colors"></a><br>[**Whimsical Portrait in Soft Colors**](#jf-sref-3718835205)<br>`--sref 3718835205` · V8 样图 | <a href="#jf-sref-2376093316"><img src="../../media/styles/jf-sref-2376093316.jpg" width="180" alt="Renaissance Cartoon in Enchanted For"></a><br>[**Renaissance Cartoon in Enchanted For**](#jf-sref-2376093316)<br>`--sref 2376093316 1855712653 --sw 500 --st` · V8 样图 | <a href="#jf-sref-3829298331"><img src="../../media/styles/jf-sref-3829298331.jpg" width="180" alt="Adams Family is here"></a><br>[**Adams Family is here**](#jf-sref-3829298331)<br>`--sref 3829298331` · V8 样图 | <a href="#jf-sref-564141148"><img src="../../media/styles/jf-sref-564141148.jpg" width="180" alt="Tranquil Blue Dreamscape"></a><br>[**Tranquil Blue Dreamscape**](#jf-sref-564141148)<br>`--sref 564141148` · V8 样图 |
-| <a href="#jf-sref-374661277"><img src="../../media/styles/jf-sref-374661277.jpg" width="180" alt="Art Deco"></a><br>[**Art Deco**](#jf-sref-374661277)<br>`--sref 374661277` · V8 样图 | <a href="#jf-sref-2885873428"><img src="../../media/styles/jf-sref-2885873428.jpg" width="180" alt="Expressive Sketch Portrait"></a><br>[**Expressive Sketch Portrait**](#jf-sref-2885873428)<br>`--sref 2885873428` · V8 样图 | <a href="#jf-sref-4169"><img src="../../media/styles/jf-sref-4169.jpg" width="180" alt="Silhouette on Vibrant Background"></a><br>[**Silhouette on Vibrant Background**](#jf-sref-4169)<br>`--sref 4169` · V8 样图 | <a href="#jf-sref-1531259205"><img src="../../media/styles/jf-sref-1531259205.jpg" width="180" alt="Fluorescent Silhouettes"></a><br>[**Fluorescent Silhouettes**](#jf-sref-1531259205)<br>`--sref 1880366379 222778832 1531259205` · V8 样图 |
-| <a href="#jf-sref-139598779"><img src="../../media/styles/jf-sref-139598779.jpg" width="180" alt="Colorful Fragmentation"></a><br>[**Colorful Fragmentation**](#jf-sref-139598779)<br>`--sref 139598779` · V8 样图 | <a href="#jf-sref-3653930635"><img src="../../media/styles/jf-sref-3653930635.jpg" width="180" alt="Surreal Tranquility"></a><br>[**Surreal Tranquility**](#jf-sref-3653930635)<br>`--sref 3653930635  Thanks for the tip @kat` · V8 样图 | <a href="#jf-sref-1604642655"><img src="../../media/styles/jf-sref-1604642655.jpg" width="180" alt="Futuristic Organic Architecture in W"></a><br>[**Futuristic Organic Architecture in W**](#jf-sref-1604642655)<br>`--sref 1604642655` · V8 样图 | <a href="#jf-sref-2787958479"><img src="../../media/styles/jf-sref-2787958479.jpg" width="180" alt="Stippled Sonata"></a><br>[**Stippled Sonata**](#jf-sref-2787958479)<br>`--sref 2787958479` · V8 样图 |
-| <a href="#jf-sref-404095891"><img src="../../media/styles/jf-sref-404095891.jpg" width="180" alt="Moody Introspection"></a><br>[**Moody Introspection**](#jf-sref-404095891)<br>`--sref 404095891` · V8 样图 | <a href="#jf-sref-160693"><img src="../../media/styles/jf-sref-160693.jpg" width="180" alt="Bold Abstract Expressionism"></a><br>[**Bold Abstract Expressionism**](#jf-sref-160693)<br>`--sref 160693` · V8 样图 | <a href="#jf-sref-2018885586"><img src="../../media/styles/jf-sref-2018885586.jpg" width="180" alt="Gold Radiant Elegance"></a><br>[**Gold Radiant Elegance**](#jf-sref-2018885586)<br>`--sref 2018885586` · V8 样图 | <a href="#jf-sref-2421107575"><img src="../../media/styles/jf-sref-2421107575.jpg" width="180" alt="Vivid Textured Portrait"></a><br>[**Vivid Textured Portrait**](#jf-sref-2421107575)<br>`--sref 2421107575` · V8 样图 |
-| <a href="#jf-sref-3487868627"><img src="../../media/styles/jf-sref-3487868627.jpg" width="180" alt="Surreal Arboreal Entity"></a><br>[**Surreal Arboreal Entity**](#jf-sref-3487868627)<br>`--sref 3487868627` · V8 样图 | <a href="#jf-sref-4172525597"><img src="../../media/styles/jf-sref-4172525597.jpg" width="180" alt="Orange Contrast"></a><br>[**Orange Contrast**](#jf-sref-4172525597)<br>`--sref 4172525597` · V8 样图 | <a href="#jf-sref-2659786226"><img src="../../media/styles/jf-sref-2659786226.jpg" width="180" alt="Neon Dreamscape"></a><br>[**Neon Dreamscape**](#jf-sref-2659786226)<br>`--sref 2659786226` · V8 样图 | <a href="#jf-sref-512846974"><img src="../../media/styles/jf-sref-512846974.jpg" width="180" alt="Dark Moody Grunge"></a><br>[**Dark Moody Grunge**](#jf-sref-512846974)<br>`--sref 512846974` · V8 样图 |
+| <a href="#jf-sref-1077786441"><img src="../../media/styles/jf-sref-1077786441.jpg" width="180" alt="Pixelstrophe"></a><br>[**Pixelstrophe**](#jf-sref-1077786441)<br>`--sref 1077786441 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1081117189"><img src="../../media/styles/jf-sref-1081117189.jpg" width="180" alt="Lotus Hammerwash"></a><br>[**Lotus Hammerwash**](#jf-sref-1081117189)<br>`--sref 1081117189 --v 8.2` · V8.2 样图 | <a href="#jf-sref-108441461"><img src="../../media/styles/jf-sref-108441461.jpg" width="180" alt="Floraloclasm"></a><br>[**Floraloclasm**](#jf-sref-108441461)<br>`--sref 108441461 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1084641583"><img src="../../media/styles/jf-sref-1084641583.jpg" width="180" alt="Archivist Copperplate"></a><br>[**Archivist Copperplate**](#jf-sref-1084641583)<br>`--sref 1084641583 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1085755258"><img src="../../media/styles/jf-sref-1085755258.jpg" width="180" alt="Pastoral Maskwater"></a><br>[**Pastoral Maskwater**](#jf-sref-1085755258)<br>`--sref 1085755258 --v 8.2` · V8.2 样图 | <a href="#jf-sref-108581191"><img src="../../media/styles/jf-sref-108581191.jpg" width="180" alt="Television Ash"></a><br>[**Television Ash**](#jf-sref-108581191)<br>`--sref 108581191 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1086517581"><img src="../../media/styles/jf-sref-1086517581.jpg" width="180" alt="Refraction Naivete"></a><br>[**Refraction Naivete**](#jf-sref-1086517581)<br>`--sref 1086517581 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1086720107"><img src="../../media/styles/jf-sref-1086720107.jpg" width="180" alt="Gothicrosia"></a><br>[**Gothicrosia**](#jf-sref-1086720107)<br>`--sref 1086720107 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1087163215"><img src="../../media/styles/jf-sref-1087163215.jpg" width="180" alt="Chromascour"></a><br>[**Chromascour**](#jf-sref-1087163215)<br>`--sref 1087163215 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1087261496"><img src="../../media/styles/jf-sref-1087261496.jpg" width="180" alt="Lumenclay"></a><br>[**Lumenclay**](#jf-sref-1087261496)<br>`--sref 1087261496 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1087267556"><img src="../../media/styles/jf-sref-1087267556.jpg" width="180" alt="Lepidopteran Paradeism"></a><br>[**Lepidopteran Paradeism**](#jf-sref-1087267556)<br>`--sref 1087267556 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1087284553"><img src="../../media/styles/jf-sref-1087284553.jpg" width="180" alt="Starhusk Migration"></a><br>[**Starhusk Migration**](#jf-sref-1087284553)<br>`--sref 1087284553 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1087451187"><img src="../../media/styles/jf-sref-1087451187.jpg" width="180" alt="Sunmask Mazurka"></a><br>[**Sunmask Mazurka**](#jf-sref-1087451187)<br>`--sref 1087451187 --v 8.2` · V8.2 样图 | <a href="#jf-sref-108846482"><img src="../../media/styles/jf-sref-108846482.jpg" width="180" alt="Graphite Grottoism"></a><br>[**Graphite Grottoism**](#jf-sref-108846482)<br>`--sref 108846482 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1088833197"><img src="../../media/styles/jf-sref-1088833197.jpg" width="180" alt="Mimicry Orchard"></a><br>[**Mimicry Orchard**](#jf-sref-1088833197)<br>`--sref 1088833197 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1089332902"><img src="../../media/styles/jf-sref-1089332902.jpg" width="180" alt="Cranecloud Aria"></a><br>[**Cranecloud Aria**](#jf-sref-1089332902)<br>`--sref 1089332902 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1092794111"><img src="../../media/styles/jf-sref-1092794111.jpg" width="180" alt="Codex Anatomique"></a><br>[**Codex Anatomique**](#jf-sref-1092794111)<br>`--sref 1092794111 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1094333381"><img src="../../media/styles/jf-sref-1094333381.jpg" width="180" alt="Latexodus"></a><br>[**Latexodus**](#jf-sref-1094333381)<br>`--sref 1094333381 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1095142637"><img src="../../media/styles/jf-sref-1095142637.jpg" width="180" alt="Chromasketch"></a><br>[**Chromasketch**](#jf-sref-1095142637)<br>`--sref 1095142637 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1095819297"><img src="../../media/styles/jf-sref-1095819297.jpg" width="180" alt="Screamburst Tableau"></a><br>[**Screamburst Tableau**](#jf-sref-1095819297)<br>`--sref 1095819297 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1095880087"><img src="../../media/styles/jf-sref-1095880087.jpg" width="180" alt="Fluorodye Gridism"></a><br>[**Fluorodye Gridism**](#jf-sref-1095880087)<br>`--sref 1095880087 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1096963429"><img src="../../media/styles/jf-sref-1096963429.jpg" width="180" alt="Chromarble"></a><br>[**Chromarble**](#jf-sref-1096963429)<br>`--sref 1096963429 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1098708660"><img src="../../media/styles/jf-sref-1098708660.jpg" width="180" alt="Mountainscreen"></a><br>[**Mountainscreen**](#jf-sref-1098708660)<br>`--sref 1098708660 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1098892790"><img src="../../media/styles/jf-sref-1098892790.jpg" width="180" alt="Velvetclast"></a><br>[**Velvetclast**](#jf-sref-1098892790)<br>`--sref 1098892790 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1099635631"><img src="../../media/styles/jf-sref-1099635631.jpg" width="180" alt="Petalplane Expressionism"></a><br>[**Petalplane Expressionism**](#jf-sref-1099635631)<br>`--sref 1099635631 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1100335454"><img src="../../media/styles/jf-sref-1100335454.jpg" width="180" alt="Sunspatter Realism"></a><br>[**Sunspatter Realism**](#jf-sref-1100335454)<br>`--sref 1100335454 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1101547202"><img src="../../media/styles/jf-sref-1101547202.jpg" width="180" alt="Millefleur Cutshape"></a><br>[**Millefleur Cutshape**](#jf-sref-1101547202)<br>`--sref 1101547202 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1101607735"><img src="../../media/styles/jf-sref-1101607735.jpg" width="180" alt="Glowterrain"></a><br>[**Glowterrain**](#jf-sref-1101607735)<br>`--sref 1101607735 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-110261218"><img src="../../media/styles/jf-sref-110261218.jpg" width="180" alt="Storybloomery"></a><br>[**Storybloomery**](#jf-sref-110261218)<br>`--sref 110261218 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1104268036"><img src="../../media/styles/jf-sref-1104268036.jpg" width="180" alt="Panelhorizon"></a><br>[**Panelhorizon**](#jf-sref-1104268036)<br>`--sref 1104268036 --v 8.2` · V8.2 样图 | <a href="#jf-sref-110567160"><img src="../../media/styles/jf-sref-110567160.jpg" width="180" alt="Mythorizon"></a><br>[**Mythorizon**](#jf-sref-110567160)<br>`--sref 110567160 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1105753901"><img src="../../media/styles/jf-sref-1105753901.jpg" width="180" alt="Atelier Copydust"></a><br>[**Atelier Copydust**](#jf-sref-1105753901)<br>`--sref 1105753901 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1106302374"><img src="../../media/styles/jf-sref-1106302374.jpg" width="180" alt="Threshold Mile"></a><br>[**Threshold Mile**](#jf-sref-1106302374)<br>`--sref 1106302374 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1107378590"><img src="../../media/styles/jf-sref-1107378590.jpg" width="180" alt="Ceremosaic"></a><br>[**Ceremosaic**](#jf-sref-1107378590)<br>`--sref 1107378590 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1107593347"><img src="../../media/styles/jf-sref-1107593347.jpg" width="180" alt="Pueblo Horizon School"></a><br>[**Pueblo Horizon School**](#jf-sref-1107593347)<br>`--sref 1107593347 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1108534575"><img src="../../media/styles/jf-sref-1108534575.jpg" width="180" alt="Cloudvatics"></a><br>[**Cloudvatics**](#jf-sref-1108534575)<br>`--sref 1108534575 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1109036098"><img src="../../media/styles/jf-sref-1109036098.jpg" width="180" alt="Hatchwild"></a><br>[**Hatchwild**](#jf-sref-1109036098)<br>`--sref 1109036098 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1109206572"><img src="../../media/styles/jf-sref-1109206572.jpg" width="180" alt="Galechromatic"></a><br>[**Galechromatic**](#jf-sref-1109206572)<br>`--sref 1109206572 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1109890837"><img src="../../media/styles/jf-sref-1109890837.jpg" width="180" alt="Letterpress Solar Arcade"></a><br>[**Letterpress Solar Arcade**](#jf-sref-1109890837)<br>`--sref 1109890837 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1111059839"><img src="../../media/styles/jf-sref-1111059839.jpg" width="180" alt="Parchment Tessellurgy"></a><br>[**Parchment Tessellurgy**](#jf-sref-1111059839)<br>`--sref 1111059839 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-111111"><img src="../../media/styles/jf-sref-111111.jpg" width="180" alt="Prismarchipelago"></a><br>[**Prismarchipelago**](#jf-sref-111111)<br>`--sref 111111 --v 8.2` · V8.2 样图 | <a href="#jf-sref-11111111"><img src="../../media/styles/jf-sref-11111111.jpg" width="180" alt="Scalacanto"></a><br>[**Scalacanto**](#jf-sref-11111111)<br>`--sref 11111111 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1111567759"><img src="../../media/styles/jf-sref-1111567759.jpg" width="180" alt="Orchestrion Veinwork"></a><br>[**Orchestrion Veinwork**](#jf-sref-1111567759)<br>`--sref 1111567759 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1112375768"><img src="../../media/styles/jf-sref-1112375768.jpg" width="180" alt="Chromatoga"></a><br>[**Chromatoga**](#jf-sref-1112375768)<br>`--sref 1112375768 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1113496891"><img src="../../media/styles/jf-sref-1113496891.jpg" width="180" alt="Pomegranate Glasshouse"></a><br>[**Pomegranate Glasshouse**](#jf-sref-1113496891)<br>`--sref 1113496891 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1114282181"><img src="../../media/styles/jf-sref-1114282181.jpg" width="180" alt="Balloonerie"></a><br>[**Balloonerie**](#jf-sref-1114282181)<br>`--sref 1114282181 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1114618752"><img src="../../media/styles/jf-sref-1114618752.jpg" width="180" alt="Silversalt Tableaux"></a><br>[**Silversalt Tableaux**](#jf-sref-1114618752)<br>`--sref 1114618752 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1118045642"><img src="../../media/styles/jf-sref-1118045642.jpg" width="180" alt="Charcoal Orbit"></a><br>[**Charcoal Orbit**](#jf-sref-1118045642)<br>`--sref 1118045642 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1118466736"><img src="../../media/styles/jf-sref-1118466736.jpg" width="180" alt="The Indigo Ash Archive"></a><br>[**The Indigo Ash Archive**](#jf-sref-1118466736)<br>`--sref 1118466736 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1120065279"><img src="../../media/styles/jf-sref-1120065279.jpg" width="180" alt="Migratory Storyform"></a><br>[**Migratory Storyform**](#jf-sref-1120065279)<br>`--sref 1120065279 --v 8.2` · V8.2 样图 | <a href="#jf-sref-112013650"><img src="../../media/styles/jf-sref-112013650.jpg" width="180" alt="Trapdoor Moon Mechanics"></a><br>[**Trapdoor Moon Mechanics**](#jf-sref-112013650)<br>`--sref 112013650 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1121000792"><img src="../../media/styles/jf-sref-1121000792.jpg" width="180" alt="Redline Palimpsest"></a><br>[**Redline Palimpsest**](#jf-sref-1121000792)<br>`--sref 1121000792 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1121354852"><img src="../../media/styles/jf-sref-1121354852.jpg" width="180" alt="Painted Escarpmentia"></a><br>[**Painted Escarpmentia**](#jf-sref-1121354852)<br>`--sref 1121354852 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1121462317"><img src="../../media/styles/jf-sref-1121462317.jpg" width="180" alt="Stripecrow Paperglyphics"></a><br>[**Stripecrow Paperglyphics**](#jf-sref-1121462317)<br>`--sref 1121462317 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1121513228"><img src="../../media/styles/jf-sref-1121513228.jpg" width="180" alt="Aerographia"></a><br>[**Aerographia**](#jf-sref-1121513228)<br>`--sref 1121513228 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1122455209"><img src="../../media/styles/jf-sref-1122455209.jpg" width="180" alt="Viscerascale"></a><br>[**Viscerascale**](#jf-sref-1122455209)<br>`--sref 1122455209 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1122679837"><img src="../../media/styles/jf-sref-1122679837.jpg" width="180" alt="Apocalypse Tide"></a><br>[**Apocalypse Tide**](#jf-sref-1122679837)<br>`--sref 1122679837 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1122938831"><img src="../../media/styles/jf-sref-1122938831.jpg" width="180" alt="Sternum Serpent"></a><br>[**Sternum Serpent**](#jf-sref-1122938831)<br>`--sref 1122938831 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1123169913"><img src="../../media/styles/jf-sref-1123169913.jpg" width="180" alt="Autumnal Dotwork"></a><br>[**Autumnal Dotwork**](#jf-sref-1123169913)<br>`--sref 1123169913 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1123700792"><img src="../../media/styles/jf-sref-1123700792.jpg" width="180" alt="Spring Dragonwood"></a><br>[**Spring Dragonwood**](#jf-sref-1123700792)<br>`--sref 1123700792 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1125101603"><img src="../../media/styles/jf-sref-1125101603.jpg" width="180" alt="Opal Ribbon Rondo"></a><br>[**Opal Ribbon Rondo**](#jf-sref-1125101603)<br>`--sref 1125101603 --v 8.2` · V8.2 样图 | <a href="#jf-sref-112625958"><img src="../../media/styles/jf-sref-112625958.jpg" width="180" alt="Ceruleanvast"></a><br>[**Ceruleanvast**](#jf-sref-112625958)<br>`--sref 112625958 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1127129252"><img src="../../media/styles/jf-sref-1127129252.jpg" width="180" alt="Cypress Tension"></a><br>[**Cypress Tension**](#jf-sref-1127129252)<br>`--sref 1127129252 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1128042312"><img src="../../media/styles/jf-sref-1128042312.jpg" width="180" alt="Rimewild"></a><br>[**Rimewild**](#jf-sref-1128042312)<br>`--sref 1128042312 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1128098688"><img src="../../media/styles/jf-sref-1128098688.jpg" width="180" alt="Scanotype"></a><br>[**Scanotype**](#jf-sref-1128098688)<br>`--sref 1128098688 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1128686599"><img src="../../media/styles/jf-sref-1128686599.jpg" width="180" alt="Crimson Collision"></a><br>[**Crimson Collision**](#jf-sref-1128686599)<br>`--sref 1128686599 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1129047328"><img src="../../media/styles/jf-sref-1129047328.jpg" width="180" alt="Mushroomarket"></a><br>[**Mushroomarket**](#jf-sref-1129047328)<br>`--sref 1129047328 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1129773966"><img src="../../media/styles/jf-sref-1129773966.jpg" width="180" alt="Mechafloric"></a><br>[**Mechafloric**](#jf-sref-1129773966)<br>`--sref 1129773966 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1130194863"><img src="../../media/styles/jf-sref-1130194863.jpg" width="180" alt="Moonstone Lithographs"></a><br>[**Moonstone Lithographs**](#jf-sref-1130194863)<br>`--sref 1130194863 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1130732087"><img src="../../media/styles/jf-sref-1130732087.jpg" width="180" alt="Spiremeltdown"></a><br>[**Spiremeltdown**](#jf-sref-1130732087)<br>`--sref 1130732087 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1131734679"><img src="../../media/styles/jf-sref-1131734679.jpg" width="180" alt="Graphitome"></a><br>[**Graphitome**](#jf-sref-1131734679)<br>`--sref 1131734679 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1133284517"><img src="../../media/styles/jf-sref-1133284517.jpg" width="180" alt="Stratabloom Baroque"></a><br>[**Stratabloom Baroque**](#jf-sref-1133284517)<br>`--sref 1133284517 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1133821573"><img src="../../media/styles/jf-sref-1133821573.jpg" width="180" alt="Folkloramic"></a><br>[**Folkloramic**](#jf-sref-1133821573)<br>`--sref 1133821573 --v 8.2` · V8.2 样图 | <a href="#jf-sref-113489551"><img src="../../media/styles/jf-sref-113489551.jpg" width="180" alt="Neon Permafrost"></a><br>[**Neon Permafrost**](#jf-sref-113489551)<br>`--sref 113489551 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1135394023"><img src="../../media/styles/jf-sref-1135394023.jpg" width="180" alt="Chrysalid Interior Bureau"></a><br>[**Chrysalid Interior Bureau**](#jf-sref-1135394023)<br>`--sref 1135394023 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1135932637"><img src="../../media/styles/jf-sref-1135932637.jpg" width="180" alt="Riverlight Almanac"></a><br>[**Riverlight Almanac**](#jf-sref-1135932637)<br>`--sref 1135932637 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1136906303"><img src="../../media/styles/jf-sref-1136906303.jpg" width="180" alt="Sepiarch"></a><br>[**Sepiarch**](#jf-sref-1136906303)<br>`--sref 1136906303 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1137133158"><img src="../../media/styles/jf-sref-1137133158.jpg" width="180" alt="Cliffcomic"></a><br>[**Cliffcomic**](#jf-sref-1137133158)<br>`--sref 1137133158 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1138977314"><img src="../../media/styles/jf-sref-1138977314.jpg" width="180" alt="Vantaface"></a><br>[**Vantaface**](#jf-sref-1138977314)<br>`--sref 1138977314 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1139347432"><img src="../../media/styles/jf-sref-1139347432.jpg" width="180" alt="Washetching"></a><br>[**Washetching**](#jf-sref-1139347432)<br>`--sref 1139347432 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1139747387"><img src="../../media/styles/jf-sref-1139747387.jpg" width="180" alt="Bowtie Coloratura"></a><br>[**Bowtie Coloratura**](#jf-sref-1139747387)<br>`--sref 1139747387 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1140297368"><img src="../../media/styles/jf-sref-1140297368.jpg" width="180" alt="Atelier Talus"></a><br>[**Atelier Talus**](#jf-sref-1140297368)<br>`--sref 1140297368 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1140507400"><img src="../../media/styles/jf-sref-1140507400.jpg" width="180" alt="Crimsonclast"></a><br>[**Crimsonclast**](#jf-sref-1140507400)<br>`--sref 1140507400 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1140520039"><img src="../../media/styles/jf-sref-1140520039.jpg" width="180" alt="Balloonshore"></a><br>[**Balloonshore**](#jf-sref-1140520039)<br>`--sref 1140520039 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1140909102"><img src="../../media/styles/jf-sref-1140909102.jpg" width="180" alt="Folkbrute Theatrics"></a><br>[**Folkbrute Theatrics**](#jf-sref-1140909102)<br>`--sref 1140909102 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1141838326"><img src="../../media/styles/jf-sref-1141838326.jpg" width="180" alt="Chromogear Anime"></a><br>[**Chromogear Anime**](#jf-sref-1141838326)<br>`--sref 1141838326 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1142682798"><img src="../../media/styles/jf-sref-1142682798.jpg" width="180" alt="Carminova"></a><br>[**Carminova**](#jf-sref-1142682798)<br>`--sref 1142682798 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1142972611"><img src="../../media/styles/jf-sref-1142972611.jpg" width="180" alt="Scarpfire"></a><br>[**Scarpfire**](#jf-sref-1142972611)<br>`--sref 1142972611 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1143864630"><img src="../../media/styles/jf-sref-1143864630.jpg" width="180" alt="Bluemajolica"></a><br>[**Bluemajolica**](#jf-sref-1143864630)<br>`--sref 1143864630 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1145069778"><img src="../../media/styles/jf-sref-1145069778.jpg" width="180" alt="Petalscale"></a><br>[**Petalscale**](#jf-sref-1145069778)<br>`--sref 1145069778 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1148938255"><img src="../../media/styles/jf-sref-1148938255.jpg" width="180" alt="Redthorn Ligature"></a><br>[**Redthorn Ligature**](#jf-sref-1148938255)<br>`--sref 1148938255 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1149190604"><img src="../../media/styles/jf-sref-1149190604.jpg" width="180" alt="Solarchism"></a><br>[**Solarchism**](#jf-sref-1149190604)<br>`--sref 1149190604 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1150487903"><img src="../../media/styles/jf-sref-1150487903.jpg" width="180" alt="Ruinvein"></a><br>[**Ruinvein**](#jf-sref-1150487903)<br>`--sref 1150487903 --v 8.2` · V8.2 样图 | <a href="#jf-sref-115136241"><img src="../../media/styles/jf-sref-115136241.jpg" width="180" alt="Mecanicalia"></a><br>[**Mecanicalia**](#jf-sref-115136241)<br>`--sref 115136241 --v 8.2` · V8.2 样图 | <a href="#jf-sref-115160688"><img src="../../media/styles/jf-sref-115160688.jpg" width="180" alt="Herbarium Vigil"></a><br>[**Herbarium Vigil**](#jf-sref-115160688)<br>`--sref 115160688 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1152035651"><img src="../../media/styles/jf-sref-1152035651.jpg" width="180" alt="Anatomoposter"></a><br>[**Anatomoposter**](#jf-sref-1152035651)<br>`--sref 1152035651 --v 8.2` · V8.2 样图 |
+| <a href="#jf-sref-1152450113"><img src="../../media/styles/jf-sref-1152450113.jpg" width="180" alt="Engraviturgia"></a><br>[**Engraviturgia**](#jf-sref-1152450113)<br>`--sref 1152450113 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1152872015"><img src="../../media/styles/jf-sref-1152872015.jpg" width="180" alt="Atelier Softstone"></a><br>[**Atelier Softstone**](#jf-sref-1152872015)<br>`--sref 1152872015 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1153044595"><img src="../../media/styles/jf-sref-1153044595.jpg" width="180" alt="Dragonresist"></a><br>[**Dragonresist**](#jf-sref-1153044595)<br>`--sref 1153044595 --v 8.2` · V8.2 样图 | <a href="#jf-sref-1155866679"><img src="../../media/styles/jf-sref-1155866679.jpg" width="180" alt="Lumen Lobe"></a><br>[**Lumen Lobe**](#jf-sref-1155866679)<br>`--sref 1155866679 --v 8.2` · V8.2 样图 |
 
 ## 卡片明细
 
-<a id="jf-sref-3516226552"></a>
-- **Moody Digital Portrait** (`jf-sref-3516226552`) · `--sref 3516226552` · 收藏 2539 · 标签：人像 / 数字艺术 / 表现力 / 低沉 / 动漫 / 氛围感 / portrait / digital art / expressive / moody / soft lighting
-<a id="jf-sref-817937851"></a>
-- **Dreamy Sunset** (`jf-sref-817937851`) · `--sref 817937851` · 收藏 2536 · 标签：摄影 / 梦幻 / 内省 / 沉思 / 温馨 / 空灵 / photography / dreamy / introspective / soft lighting / ambient
-<a id="jf-sref-1851881805"></a>
-- **Vintage Gentleman Portrait** (`jf-sref-1851881805`) · `--sref 1851881805` · 收藏 2523 · 标签：复古 / 极简 / 精致 / 优雅 / 宁静 / 平静 / retro / minimalist / vintage / sophisticated / elegant
-<a id="jf-sref-3349094118"></a>
-- **Pop Art Glow** (`jf-sref-3349094118`) · `--sref 3349094118` · 收藏 2519 · 标签：漫画 / 波普艺术 / 复古 / 霓虹 / 超现实 / 沉思 / comic / pop art / retro / bold contrasts / neon
-<a id="jf-sref-50764201"></a>
-- **Surreal Emotive Lemon** (`jf-sref-50764201`) · `--sref 50764201` · 收藏 2509 · 标签：漫画 / 俏皮 / 超现实 / 卡通 / 奇幻 / 对比 / comic / playful / surreal / blue / cartoon
-<a id="jf-sref-1738164590"></a>
-- **Comic Book** (`jf-sref-1738164590`) · `--sref 1738164590` · 收藏 2498 · 标签：漫画 / 动感 / 黑色电影 / 美漫 / 高对比 / comic / comic style / dynamic / bold colors / bold lines
-<a id="jf-sref-3941225886"></a>
-- **Rustic Runes** (`jf-sref-3941225886`) · `--sref 3941225886` · 收藏 2494 · 标签：人像 / 复古 / 插画 / 怀旧 / 奇趣 / 表现力 / portrait / vintage / illustration / nostalgic / whimsical
-<a id="jf-sref-1630759617"></a>
-- **Regal Anime** (`jf-sref-1630759617`) · `--sref 1630759617` · 收藏 2488 · 标签：动漫 / 优雅 / 空灵 / 浪漫 / 平静 / 多彩 / anime / elegant / ethereal / anime style / detailed features
-<a id="jf-sref-2175683983"></a>
-- **Psychedelic Retro Pop** (`jf-sref-2175683983`) · `--sref 2175683983` · 收藏 2483 · 标签：复古 / 波普艺术 / 对比 / 活力 / 俏皮 / 鲜艳 / retro / pop art / Pop Art / bold colors / bold outlines
-<a id="jf-sref-882031366"></a>
-- **Pixel Art** (`jf-sref-882031366`) · `--sref 882031366` · 收藏 2483 · 标签：材质肌理 / 像素艺术 / 数字艺术 / 神秘主义 / 氛围感 / 对比 / texture / pixel art / vibrant colors / digital art / mystical
-<a id="jf-sref-116437024"></a>
-- **Mystical Forest Portal** (`jf-sref-116437024`) · `--sref 116437024` · 收藏 2473 · 标签：自然风景 / 自然 / 宁静 / 插画感 / 氛围感 / 平静 / nature / serene / illustrative / atmospheric / calm
-<a id="jf-sref-1263353395"></a>
-- **Vibrant Neon Portrait** (`jf-sref-1263353395`) · `--sref 1263353395` · 收藏 2468 · 标签：人像 / 多彩 / 梦幻 / 空灵 / 发光 / 霓虹 / portrait / colorful / dreamy / ethereal / glow
-<a id="jf-sref-2332700790"></a>
-- **Vintage Elegance** (`jf-sref-2332700790`) · `--sref 2332700790` · 收藏 2458 · 标签：复古 / 人像 / 宁静 / 怀旧 / 质感 / 平静 / retro / artistic / portrait / vintage / muted colors
-<a id="jf-sref-2071456541"></a>
-- **Anime Melancholy** (`jf-sref-2071456541`) · `--sref 2071456541` · 收藏 2454 · 标签：动漫 / 动感 / 戏剧性 / 强烈 / 鲜艳 / 电影感 / anime / detailed / dynamic / dramatic / intense
-<a id="jf-sref-1846519362"></a>
-- **Surrealism Bold Colors** (`jf-sref-1846519362`) · `--sref 1846519362` · 收藏 2453 · 标签：超现实 / 超现实主义 / 大胆 / surreal
-<a id="jf-sref-2092203353"></a>
-- **Pastel Dreamwaves** (`jf-sref-2092203353`) · `--sref 2092203353` · 收藏 2449 · 标签：可爱童话 / 柔彩 / 俏皮 / 可爱 / 柔和 / 卡通 / cute / pastel / playful / blue / pink
-<a id="jf-sref-2447067291"></a>
-- **Gothic Elegance** (`jf-sref-2447067291`) · `--sref 2447067291` · 收藏 2443 · 标签：暗黑哥特 / 优雅 / 戏剧性 / 低沉 / 神秘 / 人像 / dark / elegant / dark tones / dramatic / moody
-<a id="jf-sref-1643627595"></a>
-- **Soft Touch** (`jf-sref-1643627595`) · `--sref 1643627595` · 收藏 2432 · 标签：人像 / 空灵 / 细腻 / 梦幻 / 柔和 / 超现实 / portrait / ethereal / delicate / dreamy / gentle
-<a id="jf-sref-2793820794"></a>
-- **Cobalt Melancholia** (`jf-sref-2793820794`) · `--sref 2793820794` · 收藏 2416 · 标签：人像 / 梦幻 / 柔和 / 抽象 / 空灵 / 宁静 / portrait / blue / dreamy / soft / abstract
-<a id="jf-sref-1412790155"></a>
-- **Abstract Emotional Portrait** (`jf-sref-1412790155`) · `--sref 1412790155` · 收藏 2385 · 标签：人像 / 神秘主义 / 对比 / 超现实 / 超现实主义 / 忧郁 / portrait / mystical / contrast / surreal / surrealism
-<a id="jf-sref-1949725487"></a>
-- **Mediterranean Vibes** (`jf-sref-1949725487`) · `--sref 1949725487` · 收藏 2384 · 标签：人像 / 宁静 / 平静 / 抽象 / 数字艺术 / portrait / serene / calm / soft lighting / warm tones
-<a id="jf-sref-2907424065"></a>
-- **Chic Azure** (`jf-sref-2907424065`) · `--sref 2907424065` · 收藏 2378 · 标签：极简 / 宁静 / 几何 / 精致 / minimal / serene / azure / geometric / minimalist
-<a id="jf-sref-2632365266"></a>
-- **Neon Dreamscape Portrait** (`jf-sref-2632365266`) · `--sref 2632365266` · 收藏 2344 · 标签：人像 / 数字艺术 / 未来感 / 高对比 / 鲜艳 / 3D / portrait / digital art / futuristic / blue and pink hues / high contrast
-<a id="jf-sref-2297136427"></a>
-- **Delicate Patterns** (`jf-sref-2297136427`) · `--sref 2297136427` · 收藏 2342 · 标签：人像 / 细腻 / 空灵 / 平静 / 梦境 / 情绪化 / portrait / delicate / ethereal / calm / calm atmosphere
-<a id="jf-sref-3888887470"></a>
-- **Ethereal Mosaic Impressionism** (`jf-sref-3888887470`) · `--sref 3888887470` · 收藏 2304 · 标签：油画绘画 / 平静 / 沉思 / 梦境 / 梦幻 / 空灵 / painting / intricate / mosaic / artistic / calm
-<a id="jf-sref-1080106253"></a>
-- **Moody Neon Glow** (`jf-sref-1080106253`) · `--sref 1080106253` · 收藏 2297 · 标签：霓虹光影 / 低沉 / 梦境 / 神秘主义 / 人像 / 氛围感 / neon / moody / dark background / dreamlike / mystical
-<a id="jf-sref-1426171712"></a>
-- **Neon City Hero** (`jf-sref-1426171712`) · `--sref 1426171712` · 收藏 2265 · 标签：赛博科幻 / 霓虹 / 未来感 / 发光 / 赛博朋克 / 对比 / cyberpunk / neon / futuristic / glow / contrast
-<a id="jf-sref-680572301"></a>
-- **Whimsical Sunny Cat Portrait** (`jf-sref-680572301`) · `--sref 680572301` · 收藏 2236 · 标签：人像 / 超现实 / 多彩 / 俏皮 / 鲜明 / 对比 / portrait / surreal / colorful / playful / vivid
-<a id="jf-sref-2059623354"></a>
-- **Ultramarine Velvet** (`jf-sref-2059623354`) · `--sref 2059623354` · 收藏 2212 · 标签：插画 / 高饱和 / 质感 / 大胆 / 插画感 / illustration / saturated / Saturated / Tense / minimal
-<a id="jf-sref-3846026342"></a>
-- **Psycho Trip** (`jf-sref-3846026342`) · `--sref 3846026342` · 收藏 2212 · 标签：漫画 / 超现实 / 鲜艳 / 抽象 / 奇趣 / 俏皮 / comic / psychedelic / surreal / vibrant / abstract
-<a id="jf-sref-2979542835"></a>
-- **Mystical Comic Book Art** (`jf-sref-2979542835`) · `--sref 2979542835` · 收藏 2194 · 标签：漫画 / 黑白 / 高对比 / 插画感 / 单色 / 神秘主义 / comic / black and white / bold lines / high contrast / illustrative
-<a id="jf-sref-2657852514"></a>
-- **Romantic Watercolor Wedding** (`jf-sref-2657852514`) · `--sref 2657852514` · 收藏 2180 · 标签：水彩水墨 / 亲密 / 浪漫 / 梦幻 / 欢快 / 柔彩 / watercolor / intimate / romantic / dreamy / joyful
-<a id="jf-sref-2830794930"></a>
-- **Graphite Echoform** (`jf-sref-2830794930`) · `--sref 2830794930` · 收藏 2161 · 标签：素描线稿 / 单色 / 极简 / 俏皮 / sketch / monochrome / sketchy / grayscale / linework
-<a id="jf-sref-1335589211"></a>
-- **Retro Pop Art** (`jf-sref-1335589211`) · `--sref 1335589211  --sref 680572301` · 收藏 2151 · 标签：漫画 / 抽象 / 几何 / 大胆 / 对比 / 多彩 / comic / abstract / modern / graphic / geometric
-<a id="jf-sref-1481334287"></a>
-- **Illusion of Reality** (`jf-sref-1481334287`) · `--sref 1481334287` · 收藏 2131 · 标签：人像 / 霓虹 / 未来感 / 抽象 / 多彩 / 鲜艳 / portrait / neon / digital / futuristic / abstract
-<a id="jf-sref-4204816104"></a>
-- **Realistic Digital Portrait** (`jf-sref-4204816104`) · `--sref 4204816104` · 收藏 2130 · 标签：人像 / 数字艺术 / 优雅 / 表现力 / 宁静 / 平静 / portrait / detailed / digital art / elegant / expressive
-<a id="jf-sref-4146350552"></a>
-- **Serene Minimalist Portrait** (`jf-sref-4146350552`) · `--sref 4146350552` · 收藏 2104 · 标签：人像 / 细腻 / 空灵 / 宁静 / 梦境 / 平静 / portrait / delicate / ethereal / serene / dreamlike
-<a id="jf-sref-1803718622"></a>
-- **Surreal Urban Dreamscape** (`jf-sref-1803718622`) · `--sref 1803718622` · 收藏 2101 · 标签：插画 / 奇趣 / 插画感 / 超现实 / 梦境 / 表现力 / illustration / whimsical / illustrative / surreal / dreamlike
-<a id="jf-sref-727822953"></a>
-- **Emerald Serenity** (`jf-sref-727822953`) · `--sref 727822953` · 收藏 2099 · 标签：赛博科幻 / 未来感 / 空灵 / 氛围感 / 剪影 / 赛博朋克 / cyberpunk / futuristic / ethereal / atmospheric / silhouette
-<a id="jf-sref-1"></a>
-- **Retro Pastel Charm** (`jf-sref-1`) · `--sref 1` · 收藏 2098 · 标签：可爱童话 / 奇趣 / 俏皮 / 水下 / 空灵 / 宁静 / cute / whimsical / playful / underwater / ethereal
-<a id="jf-sref-2006630393"></a>
-- **Ethereal Minimalism** (`jf-sref-2006630393`) · `--sref 2006630393` · 收藏 2065 · 标签：极简 / 梦境 / 宁静 / 空灵 / 未来感 / 超现实 / minimal / dreamlike / serene / ethereal / futuristic
-<a id="jf-sref-3814135322"></a>
-- **Melancholic Pencil Portrait** (`jf-sref-3814135322`) · `--sref 3814135322` · 收藏 2042 · 标签：素描线稿 / 复古 / 单色 / 细腻 / 空灵 / 忧郁 / sketch / vintage / monochrome / delicate / ethereal
-<a id="jf-sref-1183625093"></a>
-- **Abstract Linear Portrait** (`jf-sref-1183625093`) · `--sref 1183625093` · 收藏 2032 · 标签：人像 / 质感 / 复古 / 抽象 / 单色 / 对比 / portrait / textured / vintage / abstract / graphic
-<a id="jf-sref-20240806"></a>
-- **Retro Sci-Fi Adventure** (`jf-sref-20240806`) · `--sref 20240806` · 收藏 2015 · 标签：复古 / 冒险 / 怀旧 / 80年代 / 粗粝 / 低沉 / retro / adventure / nostalgic / 80s / action
-<a id="jf-sref-3318271189"></a>
-- **Sculpted Silence** (`jf-sref-3318271189`) · `--sref 3318271189` · 收藏 2008 · 标签：自然风景 / 单色 / 平静 / 超现实 / 极简 / 柔和 / nature / monochrome / calm / surreal / minimalist
-<a id="jf-sref-114511625"></a>
-- **Ethereal Ember Landscapes** (`jf-sref-114511625`) · `--sref 114511625` · 收藏 2007 · 标签：超现实 / 梦境 / 安宁 / 空灵 / 神秘主义 / 对比 / surreal / dreamlike / tranquil / ethereal / mystical
-<a id="jf-sref-1571844914"></a>
-- **Coloring Book** (`jf-sref-1571844914`) · `--sref 1571844914` · 收藏 2002 · 标签：可爱童话 / 黑白 / 极简 / 可爱 / 俏皮 / 卡通化 / cute / coloring book / black and white / minimalist / playful
-<a id="jf-sref-1776780395"></a>
-- **Dappled Soliloquy** (`jf-sref-1776780395`) · `--sref 1776780395` · 收藏 1989 · 标签：油画绘画 / 明亮 / 质感 / 柔彩 / 宁静 / 轻盈 / painting / Luminous / Textured / Pastel / Impressionistic
-<a id="jf-sref-739048661"></a>
-- **Dreamlike Serenity in Pastel Tones** (`jf-sref-739048661`) · `--sref 739048661` · 收藏 1980 · 标签：可爱童话 / 梦境 / 空灵 / 超现实 / 对比 / 奇幻 / cute / dreamlike / ethereal / surreal / contrast
-<a id="jf-sref-672013221"></a>
-- **Desert Tranquility** (`jf-sref-672013221`) · `--sref 672013221` · 收藏 1974 · 标签：自然风景 / 宁静 / 复古 / 平静 / 对比 / 极简 / nature / serene / warm tones / vintage / calm
-<a id="jf-sref-1880366379"></a>
-- **Neon Twilight Dreamscapes** (`jf-sref-1880366379`) · `--sref 1880366379 222778832 1531259205` · 收藏 1950 · 标签：霓虹光影 / 剪影 / 未来感 / 神秘 / 神秘主义 / 霓虹 / neon / silhouette / futuristic / mysterious / mystical
-<a id="jf-sref-418306101"></a>
-- **Celestial Manga Reverie** (`jf-sref-418306101`) · `--sref 418306101` · 收藏 1949 · 标签：动漫 / 日漫 / 空灵 / 氛围感 / anime / manga / detailed / ethereal / expressive eyes
-<a id="jf-sref-1109142280"></a>
-- **Calm Doodle** (`jf-sref-1109142280`) · `--sref 1109142280` · 收藏 1942 · 标签：插画 / 卡通 / 可爱 / 俏皮 / 极简 / 多彩 / illustration / blue / cartoon / cute / bright
-<a id="jf-sref-3531966236"></a>
-- **Dreamy Floral Anime Portrait** (`jf-sref-3531966236`) · `--sref 3531966236` · 收藏 1932 · 标签：人像 / 青春 / 动漫 / 梦幻 / 空灵 / 表现力 / portrait / youthful / anime / anime style / blue tones
-<a id="jf-sref-1586624611"></a>
-- **Dynamic Comic Vibrance** (`jf-sref-1586624611`) · `--sref 1586624611` · 收藏 1931 · 标签：漫画 / 奇趣 / 鲜艳 / 多彩 / 细腻 / 梦境 / comic / whimsical / vibrant / colorful / delicate
-<a id="jf-sref-222778832"></a>
-- **Neon Glow Silhouettes** (`jf-sref-222778832`) · `--sref 222778832` · 收藏 1918 · 标签：霓虹光影 / 霓虹 / 未来感 / 鲜艳 / 空灵 / 剪影 / neon / futuristic / vibrant / ethereal / silhouette
-<a id="jf-sref-608595319"></a>
-- **Whimsical Floral Portrait** (`jf-sref-608595319`) · `--sref 608595319` · 收藏 1917 · 标签：人像 / 空灵 / 女性化 / 细腻 / 奇趣 / 插画感 / portrait / ethereal / feminine / delicate / pastel colors
-<a id="jf-sref-2528157502"></a>
-- **Luminous Reptilian Elegance** (`jf-sref-2528157502`) · `--sref 2528157502` · 收藏 1909 · 标签：人像 / 对比 / 暗黑 / 戏剧性 / 强烈 / 平静 / portrait / contrast / black / close-up / dark
-<a id="jf-sref-4248876758"></a>
-- **Flames & Order** (`jf-sref-4248876758`) · `--sref 4248876758` · 收藏 1908 · 标签：人像 / 极简 / 超现实主义 / 对比 / 超现实 / 戏剧性 / portrait / minimalist / surrealism / contrast / bold colors
-<a id="jf-sref-3732761639"></a>
-- **Edgy Grunge** (`jf-sref-3732761639`) · `--sref 3732761639` · 收藏 1898 · 标签：暗黑哥特 / 垃圾摇滚 / 戏剧性 / 前卫 / 都市 / 电影感 / dark / grunge / rough / dramatic / edgy
-<a id="jf-sref-3861771670"></a>
-- **Cinematic Moody Nostalgia** (`jf-sref-3861771670`) · `--sref 3861771670` · 收藏 1887 · 标签：电影感 / 复古 / 怀旧 / 低沉 / 氛围感 / 亲密 / cinematic / vintage / warm tones / nostalgic / moody
-<a id="jf-sref-3905903484"></a>
-- **Dark Blue Red** (`jf-sref-3905903484`) · `--sref 3905903484` · 收藏 1878 · 标签：暗黑哥特 / 未来感 / 超现实 / 抽象 / 对比 / 鲜艳 / dark / futuristic / surreal / abstract / contrast
-<a id="jf-sref-19797"></a>
-- **Intricate Pen and Ink Surrealism** (`jf-sref-19797`) · `--sref 19797` · 收藏 1868 · 标签：素描线稿 / 极简 / 单色 / 线稿 / 黑白 / 优雅 / sketch / minimalist / monochrome / line art / black and white
-<a id="jf-sref-2770200552"></a>
-- **Comic Book Noir** (`jf-sref-2770200552`) · `--sref 2770200552` · 收藏 1862 · 标签：漫画 / 大胆 / 对比 / 强烈 / 卡通 / 暗黑 / comic / bold / red / graphic / blue
-<a id="jf-sref-3403886932"></a>
-- **Expressive Sketch Portrait** (`jf-sref-3403886932`) · `--sref 3403886932` · 收藏 1859 · 标签：人像 / 表现力 / 素描 / 对比 / 奇趣 / 多彩 / portrait / artistic / expressive / sketch / contrast
-<a id="jf-sref-3651093099"></a>
-- **Contemporary Architectural Elegance** (`jf-sref-3651093099`) · `--sref 3651093099` · 收藏 1855 · 标签：建筑场景 / 对比 / 几何 / 未来感 / 极简 / 极简主义 / architecture / contrast / geometric / modern / futuristic
-<a id="jf-sref-2749571961"></a>
-- **Dystopian Shadows** (`jf-sref-2749571961`) · `--sref 2749571961` · 收藏 1853 · 标签：赛博科幻 / 神秘 / 暗黑 / 低沉 / 不祥 / 电影感 / cyberpunk / mysterious / dark / moody / ominous
-<a id="jf-sref-1177177668"></a>
-- **Ethereal Neon Cityscape** (`jf-sref-1177177668`) · `--ar 16:9 --sref 1177177668 --personalize  --stylize 1000` · 收藏 1849 · 标签：建筑场景 / 神秘 / 未来感 / 低沉 / 都市 / 暗黑 / architecture / mysterious / futuristic / moody / urban
-<a id="jf-sref-383978262"></a>
-- **Warm Glow Portrait** (`jf-sref-383978262`) · `--sref 383978262` · 收藏 1848 · 标签：人像 / 对比 / 数字艺术 / 高对比 / 电影感 / 戏剧性 / portrait / contrast / digital art / dramatic lighting / emotional
-<a id="jf-sref-3611125414"></a>
-- **Charming Claymation Animals** (`jf-sref-3611125414`) · `--sref 3611125414` · 收藏 1847 · 标签：3D渲染 / 俏皮 / 黏土动画 / 怀旧 / 梦境 / 复古 / 3d / playful / freckles / claymation / nostalgic
-<a id="jf-sref-2959860992"></a>
-- **White Bride** (`jf-sref-2959860992`) · `--sref 2959860992` · 收藏 1842 · 标签：极简 / 平静 / 超现实 / 梦境 / 优雅 / 奇趣 / minimal / calm / minimalist / surreal / dreamlike
-<a id="jf-sref-312345678"></a>
-- **Iridescent Waves** (`jf-sref-312345678`) · `--sref 312345678` · 收藏 1818 · 标签：超现实 / 空灵 / 抽象 / 梦境 / 未来感 / 宁静 / surreal / ethereal / abstract / dreamlike / futuristic
-<a id="jf-sref-1867856172"></a>
-- **Chromatic Dreamscape** (`jf-sref-1867856172`) · `--sref 1867856172` · 收藏 1818 · 标签：超现实 / 鲜艳 / 动感 / 表现力 / 俏皮 / 奇趣 / surreal / vibrant / dynamic / expressive / bold colors
-<a id="jf-sref-1890934837"></a>
-- **Dynamic Contrast in Classical Conflict** (`jf-sref-1890934837`) · `--sref 1890934837` · 收藏 1817 · 标签：超现实 / 动感 / 抽象 / 梦境 / 超现实主义 / 鲜艳 / surreal / dynamic / abstract / dreamlike / fluid
-<a id="jf-sref-3649034944"></a>
-- **Realistic Portrait with Subdued Tones** (`jf-sref-3649034944`) · `--sref 3649034944` · 收藏 1814 · 标签：人像 / 戏剧性 / 表现力 / 低沉 / 写实 / 氛围感 / portrait / detailed / intense gaze / dramatic / emotional
-<a id="jf-sref-1855712653"></a>
-- **Renaissance Forest Fantasy** (`jf-sref-1855712653`) · `--sref 1855712653` · 收藏 1776 · 标签：自然风景 / 神秘主义 / 空灵 / 梦境 / 神秘 / 超现实 / nature / mystical / ethereal / dreamlike / mysterious
-<a id="jf-sref-2460938662"></a>
-- **Vibrant Orchard Symphony** (`jf-sref-2460938662`) · `--sref 2460938662` · 收藏 1771 · 标签：自然风景 / 空灵 / 鲜艳 / 多彩 / 数字艺术 / 梦幻 / nature / realistic / ethereal / vibrant / vivid colors
-<a id="jf-sref-1113391764"></a>
-- **Dystopian Noir** (`jf-sref-1113391764`) · `--sref 1113391764` · 收藏 1770 · 标签：暗黑哥特 / 戏剧性 / 暗黑 / 低沉 / 电影感 / 优雅 / dark / dramatic / moody / cinematic / elegant
-<a id="jf-sref-797507388"></a>
-- **Radiant Elegance** (`jf-sref-797507388`) · `--sref 797507388` · 收藏 1768 · 标签：可爱童话 / 表现力 / 奇幻 / 奇趣 / 数字艺术 / 俏皮 / cute / expressive / fantasy / whimsical / animation
-<a id="jf-sref-2254199778"></a>
-- **Soft Anime Portrait** (`jf-sref-2254199778`) · `--sref 2254199778` · 收藏 1767 · 标签：动漫 / 数字艺术 / 空灵 / 奇趣 / 细腻 / 青春 / anime / digital art / soft colors / ethereal / whimsical
-<a id="jf-sref-3718835205"></a>
-- **Whimsical Portrait in Soft Colors** (`jf-sref-3718835205`) · `--sref 3718835205` · 收藏 1750 · 标签：人像 / 表现力 / 平静 / 数字艺术 / 梦幻 / portrait / expressive / soft colors / animated / blurred background
-<a id="jf-sref-2376093316"></a>
-- **Renaissance Cartoon in Enchanted Forest** (`jf-sref-2376093316`) · `--sref 2376093316 1855712653 --sw 500 --stylize 500
-
-#midjourney` · 收藏 1749 · 标签：奇幻 / 梦境 / 空灵 / 神秘 / 超现实 / 暗黑 / fantasy / dreamlike / ethereal / mysterious / surreal
-<a id="jf-sref-3829298331"></a>
-- **Adams Family is here** (`jf-sref-3829298331`) · `--sref 3829298331` · 收藏 1749 · 标签：暗黑哥特 / 插画 / 超现实 / 对比 / 单色 / 素描 / dark / red / illustration / surreal / contrast
-<a id="jf-sref-564141148"></a>
-- **Tranquil Blue Dreamscape** (`jf-sref-564141148`) · `--sref 564141148` · 收藏 1740 · 标签：超现实 / 梦境 / 空灵 / 极简 / 奇趣 / 平和 / surreal / dreamlike / ethereal / minimalist / whimsical
-<a id="jf-sref-374661277"></a>
-- **Art Deco** (`jf-sref-374661277`) · `--sref 374661277` · 收藏 1715 · 标签：复古 / 极简 / 几何 / 抽象 / 大胆 / 对比 / retro / black / minimalist / yellow / geometric
-<a id="jf-sref-2885873428"></a>
-- **Expressive Sketch Portrait** (`jf-sref-2885873428`) · `--sref 2885873428` · 收藏 1714 · 标签：素描线稿 / 强烈 / 单色 / 抽象 / 情绪化 / 表现主义 / sketch / intense / monochrome / abstract / emotive
-<a id="jf-sref-4169"></a>
-- **Silhouette on Vibrant Background** (`jf-sref-4169`) · `--sref 4169` · 收藏 1714 · 标签：可爱童话 / 抽象 / 鲜艳 / 多彩 / 暖色 / 动感 / cute / abstract / orange / vibrant / colorful
-<a id="jf-sref-1531259205"></a>
-- **Fluorescent Silhouettes** (`jf-sref-1531259205`) · `--sref 1880366379 222778832 1531259205` · 收藏 1711 · 标签：霓虹光影 / 空灵 / 未来感 / 氛围感 / 霓虹 / 剪影 / neon / ethereal / futuristic / atmospheric / silhouette
-<a id="jf-sref-139598779"></a>
-- **Colorful Fragmentation** (`jf-sref-139598779`) · `--sref 139598779` · 收藏 1700 · 标签：漫画 / 霓虹 / 混乱 / 超现实 / 多彩 / 鲜艳 / comic / psychedelic / neon / chaotic / surreal
-<a id="jf-sref-3653930635"></a>
-- **Surreal Tranquility** (`jf-sref-3653930635`) · `--sref 3653930635
-
-Thanks for the tip @kattlatte` · 收藏 1692 · 标签：超现实 / 梦境 / 极简 / 平静 / 优雅 / 空灵 / surreal / dreamlike / minimalist / warm tones / calm
-<a id="jf-sref-1604642655"></a>
-- **Futuristic Organic Architecture in Winter** (`jf-sref-1604642655`) · `--sref 1604642655` · 收藏 1692 · 标签：建筑场景 / 对比 / 单色 / 黑白 / 未来感 / 极简 / architecture / contrast / monochrome / black and white / futuristic
-<a id="jf-sref-2787958479"></a>
-- **Stippled Sonata** (`jf-sref-2787958479`) · `--sref 2787958479` · 收藏 1684 · 标签：材质肌理 / 大胆 / 俏皮 / 高饱和 / 质感 / 轻盈 / texture / Graphic / Bold / Flat / Playful
-<a id="jf-sref-404095891"></a>
-- **Moody Introspection** (`jf-sref-404095891`) · `--sref 404095891` · 收藏 1675 · 标签：电影感 / 低沉 / cinematic
-<a id="jf-sref-160693"></a>
-- **Bold Abstract Expressionism** (`jf-sref-160693`) · `--sref 160693` · 收藏 1670 · 标签：油画绘画 / 大胆 / 抽象 / 动感 / 表现力 / 多彩 / painting / artistic / emotional / bold / vibrant colors
-<a id="jf-sref-2018885586"></a>
-- **Gold Radiant Elegance** (`jf-sref-2018885586`) · `--sref 2018885586` · 收藏 1669 · 标签：产品静物 / 大胆 / 戏剧性 / 梦境 / 空灵 / 魅惑 / product / gold / golden hues / radiant / bold
-<a id="jf-sref-2421107575"></a>
-- **Vivid Textured Portrait** (`jf-sref-2421107575`) · `--sref 2421107575` · 收藏 1668 · 标签：人像 / 表现力 / 质感 / 对比 / 氛围感 / portrait / expressive / textured / contrast / dramatic lighting
-<a id="jf-sref-3487868627"></a>
-- **Surreal Arboreal Entity** (`jf-sref-3487868627`) · `--sref 3487868627` · 收藏 1666 · 标签：自然风景 / 自然 / 奇幻 / 安宁 / 梦境 / 空灵 / nature / fantasy / tranquil / dreamlike / ethereal
-<a id="jf-sref-4172525597"></a>
-- **Orange Contrast** (`jf-sref-4172525597`) · `--sref 4172525597` · 收藏 1666 · 标签：可爱童话 / 俏皮 / 超现实 / 奇趣 / 梦境 / 鲜艳 / cute / playful / surreal / whimsical / dreamlike
-<a id="jf-sref-2659786226"></a>
-- **Neon Dreamscape** (`jf-sref-2659786226`) · `--sref 2659786226` · 收藏 1664 · 标签：霓虹光影 / 空灵 / 未来感 / 霓虹 / 超现实 / 奇幻 / neon / ethereal / futuristic / blue / surreal
-<a id="jf-sref-512846974"></a>
-- **Dark Moody Grunge** (`jf-sref-512846974`) · `--sref 512846974` · 收藏 1662 · 标签：暗黑哥特 / 暗黑 / 低沉 / 粗粝 / 强烈 / 氛围感 / dark / moody / gritty / intense / atmospheric
+<a id="jf-sref-1077786441"></a>
+- **Pixelstrophe** (`jf-sref-1077786441`) · `--sref 1077786441 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：超现实 / 抽象 / 高对比 / 鲜明 / surreal / Abstract / Detailed / Landscapes / Portraits
+<a id="jf-sref-1081117189"></a>
+- **Lotus Hammerwash** (`jf-sref-1081117189`) · `--sref 1081117189 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 花卉 / 超现实 / 梦幻 / sketch / Detailed / Animals / Floral / Landscapes
+<a id="jf-sref-108441461"></a>
+- **Floraloclasm** (`jf-sref-108441461`) · `--sref 108441461 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 表现力 / 华丽 / 花卉 / 鲜明 / 超现实 / painting / Detailed / Expressive / Ornate / Animals
+<a id="jf-sref-1084641583"></a>
+- **Archivist Copperplate** (`jf-sref-1084641583`) · `--sref 1084641583 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 复古 / 水墨 / sketch / Detailed / Illustrative / Landscapes / Crosshatching
+<a id="jf-sref-1085755258"></a>
+- **Pastoral Maskwater** (`jf-sref-1085755258`) · `--sref 1085755258 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 柔彩 / painting / Detailed / Animals / Characters / Landscapes
+<a id="jf-sref-108581191"></a>
+- **Television Ash** (`jf-sref-108581191`) · `--sref 108581191 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：电影感 / 高对比 / 低沉 / 鲜明 / 超现实 / 暗黑 / cinematic / Realistic / Landscapes / Scenes / Mist
+<a id="jf-sref-1086517581"></a>
+- **Refraction Naivete** (`jf-sref-1086517581`) · `--sref 1086517581 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 超现实 / 可爱 / sketch / Illustrative / Animals / Characters / Landscapes
+<a id="jf-sref-1086720107"></a>
+- **Gothicrosia** (`jf-sref-1086720107`) · `--sref 1086720107 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：自然风景 / 表现力 / 发光 / 高对比 / 暗黑 / 史诗 / nature / Detailed / Expressive / Characters / Landscapes
+<a id="jf-sref-1087163215"></a>
+- **Chromascour** (`jf-sref-1087163215`) · `--sref 1087163215 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 大胆 / 表现力 / 插画感 / 发光 / 高对比 / painting / Bold / Detailed / Expressive / Illustrative
+<a id="jf-sref-1087261496"></a>
+- **Lumenclay** (`jf-sref-1087261496`) · `--sref 1087261496 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：电影感 / 发光 / 高对比 / 鲜明 / 超现实 / cinematic / Detailed / Realistic / Animals / Characters
+<a id="jf-sref-1087267556"></a>
+- **Lepidopteran Paradeism** (`jf-sref-1087267556`) · `--sref 1087267556 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：超现实 / 鲜明 / 梦幻 / surreal / Detailed / Characters / Landscapes / Scenes
+<a id="jf-sref-1087284553"></a>
+- **Starhusk Migration** (`jf-sref-1087284553`) · `--sref 1087284553 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 发光 / 高对比 / 低沉 / 鲜明 / 奇幻 / painting / Detailed / Characters / Landscapes / Glow
+<a id="jf-sref-1087451187"></a>
+- **Sunmask Mazurka** (`jf-sref-1087451187`) · `--sref 1087451187 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 表现力 / 插画感 / 花卉 / 鲜明 / 超现实 / sketch / Detailed / Expressive / Illustrative / Characters
+<a id="jf-sref-108846482"></a>
+- **Graphite Grottoism** (`jf-sref-108846482`) · `--sref 108846482 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 奇幻 / 水墨 / sketch / Detailed / Characters / Landscapes / Scenes
+<a id="jf-sref-1088833197"></a>
+- **Mimicry Orchard** (`jf-sref-1088833197`) · `--sref 1088833197 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 鲜明 / 超现实 / 奇幻 / sketch / Detailed / Illustrative / Characters / Landscapes
+<a id="jf-sref-1089332902"></a>
+- **Cranecloud Aria** (`jf-sref-1089332902`) · `--sref 1089332902 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 华丽 / 花卉 / 梦幻 / sketch / Detailed / Ornate / Animals / Floral
+<a id="jf-sref-1092794111"></a>
+- **Codex Anatomique** (`jf-sref-1092794111`) · `--sref 1092794111 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 科幻 / 超现实 / 奇幻 / 几何 / sketch / Detailed / Illustrative / Characters / Scenes
+<a id="jf-sref-1094333381"></a>
+- **Latexodus** (`jf-sref-1094333381`) · `--sref 1094333381 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：电影感 / 时尚 / 都市 / 发光 / 高对比 / 鲜明 / cinematic / Realistic / Characters / Fashion / Urban
+<a id="jf-sref-1095142637"></a>
+- **Chromasketch** (`jf-sref-1095142637`) · `--sref 1095142637 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 表现力 / 都市 / 鲜明 / 超现实 / painting / Detailed / Expressive / Characters / Portraits
+<a id="jf-sref-1095819297"></a>
+- **Screamburst Tableau** (`jf-sref-1095819297`) · `--sref 1095819297 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 大胆 / 鲜明 / 奇幻 / 几何 / sketch / Bold / Detailed / Characters / Scenes
+<a id="jf-sref-1095880087"></a>
+- **Fluorodye Gridism** (`jf-sref-1095880087`) · `--sref 1095880087 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：漫画 / 插画感 / 都市 / 发光 / 鲜明 / 科幻 / comic / Illustrative / Landscapes / Portraits / Urban
+<a id="jf-sref-1096963429"></a>
+- **Chromarble** (`jf-sref-1096963429`) · `--sref 1096963429 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：摄影 / 表现力 / 花卉 / 都市 / 发光 / 高对比 / photography / Expressive / Floral / Landscapes / Urban
+<a id="jf-sref-1098708660"></a>
+- **Mountainscreen** (`jf-sref-1098708660`) · `--sref 1098708660 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：漫画 / 插画感 / 高对比 / 鲜明 / 超现实 / 复古 / comic / Detailed / Illustrative / Characters / Landscapes
+<a id="jf-sref-1098892790"></a>
+- **Velvetclast** (`jf-sref-1098892790`) · `--sref 1098892790 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 表现力 / 高对比 / 鲜明 / 奇幻 / painting / Detailed / Expressive / Animals / Characters
+<a id="jf-sref-1099635631"></a>
+- **Petalplane Expressionism** (`jf-sref-1099635631`) · `--sref 1099635631 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 大胆 / 表现力 / 花卉 / 鲜明 / 几何 / painting / Bold / Detailed / Expressive / Characters
+<a id="jf-sref-1100335454"></a>
+- **Sunspatter Realism** (`jf-sref-1100335454`) · `--sref 1100335454 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 发光 / 高对比 / 鲜明 / painting / Detailed / Realistic / Landscapes / Glow
+<a id="jf-sref-1101547202"></a>
+- **Millefleur Cutshape** (`jf-sref-1101547202`) · `--sref 1101547202 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 花卉 / 鲜明 / sketch / Detailed / Illustrative / Animals / Characters
+<a id="jf-sref-1101607735"></a>
+- **Glowterrain** (`jf-sref-1101607735`) · `--sref 1101607735 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：超现实 / 抽象 / 表现力 / 发光 / 鲜明 / surreal / Abstract / Expressive / Landscapes / Glow
+<a id="jf-sref-110261218"></a>
+- **Storybloomery** (`jf-sref-110261218`) · `--sref 110261218 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 表现力 / 插画感 / 鲜明 / 超现实 / 奇幻 / sketch / Detailed / Expressive / Illustrative / Animals
+<a id="jf-sref-1104268036"></a>
+- **Panelhorizon** (`jf-sref-1104268036`) · `--sref 1104268036 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 表现力 / 插画感 / 都市 / 高对比 / 鲜明 / sketch / Detailed / Expressive / Illustrative / Characters
+<a id="jf-sref-110567160"></a>
+- **Mythorizon** (`jf-sref-110567160`) · `--sref 110567160 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：电影感 / 极简 / 低沉 / 超现实 / 几何 / cinematic / Minimalist / Characters / Landscapes / Scenes
+<a id="jf-sref-1105753901"></a>
+- **Atelier Copydust** (`jf-sref-1105753901`) · `--sref 1105753901 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 抽象 / 超现实 / 梦幻 / sketch / Abstract / Detailed / Characters / Landscapes
+<a id="jf-sref-1106302374"></a>
+- **Threshold Mile** (`jf-sref-1106302374`) · `--sref 1106302374 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：摄影 / 极简 / 发光 / 鲜明 / 电影感 / 超现实 / photography / Minimalist / Landscapes / Scenes / Glow
+<a id="jf-sref-1107378590"></a>
+- **Ceremosaic** (`jf-sref-1107378590`) · `--sref 1107378590 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 华丽 / 时尚 / 花卉 / 金属 / 鲜明 / painting / Detailed / Ornate / Characters / Fashion
+<a id="jf-sref-1107593347"></a>
+- **Pueblo Horizon School** (`jf-sref-1107593347`) · `--sref 1107593347 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 奇幻 / 梦幻 / painting / Animals / Characters / Landscapes / Scenes
+<a id="jf-sref-1108534575"></a>
+- **Cloudvatics** (`jf-sref-1108534575`) · `--sref 1108534575 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 表现力 / 高对比 / 鲜明 / 暗黑 / 梦幻 / painting / Detailed / Expressive / Landscapes / Scenes
+<a id="jf-sref-1109036098"></a>
+- **Hatchwild** (`jf-sref-1109036098`) · `--sref 1109036098 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 超现实 / 水墨 / sketch / Detailed / Characters / Landscapes / Portraits
+<a id="jf-sref-1109206572"></a>
+- **Galechromatic** (`jf-sref-1109206572`) · `--sref 1109206572 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 表现力 / 插画感 / 发光 / 高对比 / 鲜明 / sketch / Expressive / Illustrative / Characters / Landscapes
+<a id="jf-sref-1109890837"></a>
+- **Letterpress Solar Arcade** (`jf-sref-1109890837`) · `--sref 1109890837 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 抽象 / 插画感 / 华丽 / 发光 / 鲜明 / sketch / Abstract / Illustrative / Ornate / Patterns
+<a id="jf-sref-1111059839"></a>
+- **Parchment Tessellurgy** (`jf-sref-1111059839`) · `--sref 1111059839 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 华丽 / 几何 / sketch / Detailed / Illustrative / Ornate / Landscapes
+<a id="jf-sref-111111"></a>
+- **Prismarchipelago** (`jf-sref-111111`) · `--sref 111111 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 发光 / 鲜明 / 超现实 / 奇幻 / sketch / Detailed / Illustrative / Characters / Landscapes
+<a id="jf-sref-11111111"></a>
+- **Scalacanto** (`jf-sref-11111111`) · `--sref 11111111 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 大胆 / 表现力 / 发光 / 鲜明 / 超现实 / painting / Bold / Detailed / Expressive / Animals
+<a id="jf-sref-1111567759"></a>
+- **Orchestrion Veinwork** (`jf-sref-1111567759`) · `--sref 1111567759 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 抽象 / 表现力 / 高对比 / 鲜明 / 超现实 / sketch / Abstract / Expressive / Sculptural / Patterns
+<a id="jf-sref-1112375768"></a>
+- **Chromatoga** (`jf-sref-1112375768`) · `--sref 1112375768 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：超现实 / 插画感 / 都市 / 发光 / 高对比 / 鲜明 / surreal / Illustrative / Characters / Landscapes / Scenes
+<a id="jf-sref-1113496891"></a>
+- **Pomegranate Glasshouse** (`jf-sref-1113496891`) · `--sref 1113496891 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：平面矢量 / 插画感 / 时尚 / 花卉 / 鲜明 / 复古 / graphic / Detailed / Illustrative / Animals / Characters
+<a id="jf-sref-1114282181"></a>
+- **Balloonerie** (`jf-sref-1114282181`) · `--sref 1114282181 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：摄影 / 表现力 / 发光 / 鲜明 / 超现实 / 梦幻 / photography / Detailed / Expressive / Animals / Characters
+<a id="jf-sref-1114618752"></a>
+- **Silversalt Tableaux** (`jf-sref-1114618752`) · `--sref 1114618752 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：摄影 / 静物 / 高对比 / 暗黑 / 剪影 / photography / Realistic / Portraits / Scenes / Still Life
+<a id="jf-sref-1118045642"></a>
+- **Charcoal Orbit** (`jf-sref-1118045642`) · `--sref 1118045642 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 超现实 / 暗黑 / 梦幻 / sketch / Detailed / Characters / Scenes / Motion
+<a id="jf-sref-1118466736"></a>
+- **The Indigo Ash Archive** (`jf-sref-1118466736`) · `--sref 1118466736 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 超现实 / sketch / Detailed / Illustrative / Characters / Landscapes
+<a id="jf-sref-1120065279"></a>
+- **Migratory Storyform** (`jf-sref-1120065279`) · `--sref 1120065279 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 花卉 / 鲜明 / 奇幻 / 可爱 / painting / Detailed / Animals / Characters / Floral
+<a id="jf-sref-112013650"></a>
+- **Trapdoor Moon Mechanics** (`jf-sref-112013650`) · `--sref 112013650 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 高对比 / 超现实 / 水墨 / sketch / Detailed / Illustrative / Landscapes / Scenes
+<a id="jf-sref-1121000792"></a>
+- **Redline Palimpsest** (`jf-sref-1121000792`) · `--sref 1121000792 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 表现力 / 都市 / 高对比 / 暗黑 / sketch / Detailed / Expressive / Characters / Landscapes
+<a id="jf-sref-1121354852"></a>
+- **Painted Escarpmentia** (`jf-sref-1121354852`) · `--sref 1121354852 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 表现力 / 发光 / 高对比 / 鲜明 / 梦幻 / painting / Detailed / Expressive / Landscapes / Scenes
+<a id="jf-sref-1121462317"></a>
+- **Stripecrow Paperglyphics** (`jf-sref-1121462317`) · `--sref 1121462317 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：漫画 / 表现力 / 插画感 / 华丽 / 花卉 / 鲜明 / comic / Expressive / Illustrative / Ornate / Animals
+<a id="jf-sref-1121513228"></a>
+- **Aerographia** (`jf-sref-1121513228`) · `--sref 1121513228 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 水墨 / sketch / Detailed / Illustrative / Characters / Portraits
+<a id="jf-sref-1122455209"></a>
+- **Viscerascale** (`jf-sref-1122455209`) · `--sref 1122455209 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 高对比 / 鲜明 / 超现实 / 梦幻 / painting / Detailed / Sculptural / Characters / Landscapes
+<a id="jf-sref-1122679837"></a>
+- **Apocalypse Tide** (`jf-sref-1122679837`) · `--sref 1122679837 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 抽象 / 大胆 / 高对比 / 鲜明 / 史诗 / sketch / Abstract / Bold / Detailed / Animals
+<a id="jf-sref-1122938831"></a>
+- **Sternum Serpent** (`jf-sref-1122938831`) · `--sref 1122938831 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 表现力 / 插画感 / 高对比 / 鲜明 / sketch / Detailed / Expressive / Illustrative / Animals
+<a id="jf-sref-1123169913"></a>
+- **Autumnal Dotwork** (`jf-sref-1123169913`) · `--sref 1123169913 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 抽象 / 插画感 / 高对比 / 鲜明 / 半调网点 / sketch / Abstract / Illustrative / Animals / Characters
+<a id="jf-sref-1123700792"></a>
+- **Spring Dragonwood** (`jf-sref-1123700792`) · `--sref 1123700792 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：插画 / 插画感 / 华丽 / 柔彩 / 梦幻 / 史诗 / illustration / Detailed / Illustrative / Ornate / Characters
+<a id="jf-sref-1125101603"></a>
+- **Opal Ribbon Rondo** (`jf-sref-1125101603`) · `--sref 1125101603 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：平面矢量 / 插画感 / 鲜明 / 奇幻 / 可爱 / 几何 / graphic / Detailed / Illustrative / Characters / Scenes
+<a id="jf-sref-112625958"></a>
+- **Ceruleanvast** (`jf-sref-112625958`) · `--sref 112625958 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 表现力 / 插画感 / 高对比 / 鲜明 / 奇幻 / sketch / Detailed / Expressive / Illustrative / Characters
+<a id="jf-sref-1127129252"></a>
+- **Cypress Tension** (`jf-sref-1127129252`) · `--sref 1127129252 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 大胆 / 表现力 / 插画感 / 高对比 / 鲜明 / painting / Bold / Expressive / Illustrative / Characters
+<a id="jf-sref-1128042312"></a>
+- **Rimewild** (`jf-sref-1128042312`) · `--sref 1128042312 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 发光 / 高对比 / 鲜明 / 奇幻 / sketch / Detailed / Illustrative / Animals / Characters
+<a id="jf-sref-1128098688"></a>
+- **Scanotype** (`jf-sref-1128098688`) · `--sref 1128098688 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：超现实 / 发光 / 高对比 / 鲜明 / surreal / Realistic / Portraits / Glow / High contrast
+<a id="jf-sref-1128686599"></a>
+- **Crimson Collision** (`jf-sref-1128686599`) · `--sref 1128686599 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 大胆 / 表现力 / 高对比 / 鲜明 / 超现实 / sketch / Bold / Detailed / Expressive / Characters
+<a id="jf-sref-1129047328"></a>
+- **Mushroomarket** (`jf-sref-1129047328`) · `--sref 1129047328 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 表现力 / 插画感 / 花卉 / 发光 / 鲜明 / painting / Expressive / Illustrative / Characters / Floral
+<a id="jf-sref-1129773966"></a>
+- **Mechafloric** (`jf-sref-1129773966`) · `--sref 1129773966 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：电影感 / 都市 / 发光 / 高对比 / 鲜明 / 科幻 / cinematic / Detailed / Realistic / Characters / Scenes
+<a id="jf-sref-1130194863"></a>
+- **Moonstone Lithographs** (`jf-sref-1130194863`) · `--sref 1130194863 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：拼贴 / 发光 / 柔彩 / 鲜明 / 超现实 / 复古 / collage / Detailed / Landscapes / Scenes / Glow
+<a id="jf-sref-1130732087"></a>
+- **Spiremeltdown** (`jf-sref-1130732087`) · `--sref 1130732087 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 都市 / 高对比 / 鲜明 / 科幻 / sketch / Detailed / Illustrative / Characters / Urban
+<a id="jf-sref-1131734679"></a>
+- **Graphitome** (`jf-sref-1131734679`) · `--sref 1131734679 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 表现力 / 超现实 / 奇幻 / 水墨 / sketch / Detailed / Expressive / Characters / Landscapes
+<a id="jf-sref-1133284517"></a>
+- **Stratabloom Baroque** (`jf-sref-1133284517`) · `--sref 1133284517 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：漫画 / 抽象 / 华丽 / 花卉 / 高对比 / 鲜明 / comic / Abstract / Detailed / Ornate / Characters
+<a id="jf-sref-1133821573"></a>
+- **Folkloramic** (`jf-sref-1133821573`) · `--sref 1133821573 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：漫画 / 表现力 / 插画感 / 鲜明 / 奇幻 / comic / Detailed / Expressive / Illustrative / Characters
+<a id="jf-sref-113489551"></a>
+- **Neon Permafrost** (`jf-sref-113489551`) · `--sref 113489551 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：霓虹光影 / 大胆 / 都市 / 发光 / 高对比 / 鲜明 / neon / Bold / Detailed / Realistic / Urban
+<a id="jf-sref-1135394023"></a>
+- **Chrysalid Interior Bureau** (`jf-sref-1135394023`) · `--sref 1135394023 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：建筑场景 / 插画感 / 花卉 / 鲜明 / 超现实 / 奇幻 / architecture / Detailed / Illustrative / Characters / Floral
+<a id="jf-sref-1135932637"></a>
+- **Riverlight Almanac** (`jf-sref-1135932637`) · `--sref 1135932637 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 表现力 / 插画感 / 都市 / 发光 / 高对比 / sketch / Detailed / Expressive / Illustrative / Landscapes
+<a id="jf-sref-1136906303"></a>
+- **Sepiarch** (`jf-sref-1136906303`) · `--sref 1136906303 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 华丽 / 几何 / sketch / Detailed / Illustrative / Ornate / Landscapes
+<a id="jf-sref-1137133158"></a>
+- **Cliffcomic** (`jf-sref-1137133158`) · `--sref 1137133158 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 高对比 / 鲜明 / 梦幻 / 史诗 / 几何 / sketch / Detailed / Characters / Landscapes / Scenes
+<a id="jf-sref-1138977314"></a>
+- **Vantaface** (`jf-sref-1138977314`) · `--sref 1138977314 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 超现实 / 水墨 / 暗黑 / sketch / Detailed / Illustrative / Animals / Characters
+<a id="jf-sref-1139347432"></a>
+- **Washetching** (`jf-sref-1139347432`) · `--sref 1139347432 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 梦幻 / painting / Characters / Landscapes / Scenes / Mist
+<a id="jf-sref-1139747387"></a>
+- **Bowtie Coloratura** (`jf-sref-1139747387`) · `--sref 1139747387 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 花卉 / 鲜明 / 可爱 / 梦幻 / sketch / Detailed / Illustrative / Animals / Characters
+<a id="jf-sref-1140297368"></a>
+- **Atelier Talus** (`jf-sref-1140297368`) · `--sref 1140297368 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 花卉 / 鲜明 / 奇幻 / sketch / Detailed / Illustrative / Animals / Floral
+<a id="jf-sref-1140507400"></a>
+- **Crimsonclast** (`jf-sref-1140507400`) · `--sref 1140507400 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 大胆 / 表现力 / 发光 / 高对比 / 鲜明 / painting / Bold / Expressive / Characters / Landscapes
+<a id="jf-sref-1140520039"></a>
+- **Balloonshore** (`jf-sref-1140520039`) · `--sref 1140520039 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 高对比 / 超现实 / sketch / Detailed / Illustrative / Characters / Landscapes
+<a id="jf-sref-1140909102"></a>
+- **Folkbrute Theatrics** (`jf-sref-1140909102`) · `--sref 1140909102 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 表现力 / 鲜明 / painting / Detailed / Expressive / Animals / Characters
+<a id="jf-sref-1141838326"></a>
+- **Chromogear Anime** (`jf-sref-1141838326`) · `--sref 1141838326 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：动漫 / 插画感 / 高对比 / 鲜明 / 奇幻 / anime / Detailed / Illustrative / Characters / Landscapes
+<a id="jf-sref-1142682798"></a>
+- **Carminova** (`jf-sref-1142682798`) · `--sref 1142682798 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 表现力 / 时尚 / 花卉 / 鲜明 / 梦幻 / painting / Detailed / Expressive / Characters / Fashion
+<a id="jf-sref-1142972611"></a>
+- **Scarpfire** (`jf-sref-1142972611`) · `--sref 1142972611 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 高对比 / 鲜明 / 超现实 / 奇幻 / sketch / Detailed / Illustrative / Characters / Landscapes
+<a id="jf-sref-1143864630"></a>
+- **Bluemajolica** (`jf-sref-1143864630`) · `--sref 1143864630 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 大胆 / 表现力 / 插画感 / 高对比 / 鲜明 / sketch / Bold / Expressive / Illustrative / Characters
+<a id="jf-sref-1145069778"></a>
+- **Petalscale** (`jf-sref-1145069778`) · `--sref 1145069778 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：平面矢量 / 大胆 / 表现力 / 插画感 / 花卉 / 鲜明 / graphic / Bold / Detailed / Expressive / Illustrative
+<a id="jf-sref-1148938255"></a>
+- **Redthorn Ligature** (`jf-sref-1148938255`) · `--sref 1148938255 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 华丽 / 花卉 / 静物 / 高对比 / 低沉 / painting / Detailed / Ornate / Characters / Floral
+<a id="jf-sref-1149190604"></a>
+- **Solarchism** (`jf-sref-1149190604`) · `--sref 1149190604 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：平面矢量 / 大胆 / 插画感 / 发光 / 高对比 / 鲜明 / graphic / Bold / Illustrative / Characters / Landscapes
+<a id="jf-sref-1150487903"></a>
+- **Ruinvein** (`jf-sref-1150487903`) · `--sref 1150487903 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 表现力 / 高对比 / 奇幻 / 暗黑 / sketch / Detailed / Expressive / Animals / Characters
+<a id="jf-sref-115136241"></a>
+- **Mecanicalia** (`jf-sref-115136241`) · `--sref 115136241 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 华丽 / 花卉 / 鲜明 / 超现实 / sketch / Detailed / Illustrative / Ornate / Animals
+<a id="jf-sref-115160688"></a>
+- **Herbarium Vigil** (`jf-sref-115160688`) · `--sref 115160688 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 都市 / 发光 / 高对比 / 鲜明 / 水墨 / sketch / Detailed / Characters / Scenes / Urban
+<a id="jf-sref-1152035651"></a>
+- **Anatomoposter** (`jf-sref-1152035651`) · `--sref 1152035651 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：漫画 / 表现力 / 插画感 / 都市 / 高对比 / 鲜明 / comic / Expressive / Illustrative / Characters / Scenes
+<a id="jf-sref-1152450113"></a>
+- **Engraviturgia** (`jf-sref-1152450113`) · `--sref 1152450113 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 插画感 / 高对比 / 超现实 / 几何 / sketch / Detailed / Illustrative / Characters / Scenes
+<a id="jf-sref-1152872015"></a>
+- **Atelier Softstone** (`jf-sref-1152872015`) · `--sref 1152872015 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：油画绘画 / 表现力 / 花卉 / 鲜明 / 奇幻 / 可爱 / painting / Detailed / Expressive / Sculptural / Characters
+<a id="jf-sref-1153044595"></a>
+- **Dragonresist** (`jf-sref-1153044595`) · `--sref 1153044595 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 华丽 / 奇幻 / 史诗 / 几何 / sketch / Detailed / Ornate / Animals / Characters
+<a id="jf-sref-1155866679"></a>
+- **Lumen Lobe** (`jf-sref-1155866679`) · `--sref 1155866679 --v 8.2` · [V8.2 样图] · 收藏 0 · 标签：素描线稿 / 表现力 / 高对比 / 鲜明 / 奇幻 / 可爱 / sketch / Detailed / Expressive / Characters / Scenes
