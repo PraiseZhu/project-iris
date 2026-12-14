@@ -8,6 +8,7 @@ import {
 
 const FORBIDDEN_REQUEST_RE = /\b(?:fetch|curl|curlText|curlDownload|request|get|download)\b[^\n;]*?(https?:\/\/[^\s'"`)\]]+)/gi;
 const LITERAL_FORBIDDEN_URL_RE = /https?:\/\/([a-z0-9.-]*\b(?:midjourney\.com|mj\.run|discord\.com|discordapp\.com|discordapp\.net))\b/gi;
+const CURL_AUTO_REDIRECT_RE = /\bcurl\b[^\n;]*(?:-[a-zA-Z]*L\b|--location\b)/;
 const ALLOWED_SELF_FILES = new Set([
   'scripts/lib/common.mjs',
   'scripts/check-no-mj.mjs',
@@ -27,7 +28,7 @@ export function checkNoMjViolations(rootDir = ROOT_DIR) {
     }
   }
 
-  // 2. Scan scripts/**/*.mjs for MJ site requests
+  // 2. Scan scripts/**/*.mjs for MJ site requests and forbidden curl auto-redirects
   const scriptsDir = join(rootDir, 'scripts');
   for (const file of walkFiles(scriptsDir).filter((f) => f.endsWith('.mjs'))) {
     const rel = relative(rootDir, file).replace(/\\/g, '/');
@@ -35,6 +36,9 @@ export function checkNoMjViolations(rootDir = ROOT_DIR) {
     const lines = content.split(/\r?\n/);
     for (let i = 0; i < lines.length; i++) {
       const line = lines[i];
+      if (rel !== 'scripts/check-no-mj.mjs' && CURL_AUTO_REDIRECT_RE.test(line)) {
+        errors.push(`${rel}:${i + 1}: 禁止使用 curl 自动跳转参数（-L/--location），必须逐跳校验目标域名`);
+      }
       // Check explicit request calls with MJ URL
       for (const m of line.matchAll(FORBIDDEN_REQUEST_RE)) {
         const url = m[1];
@@ -81,8 +85,8 @@ export function checkNoMjViolations(rootDir = ROOT_DIR) {
     }
     if (isBlockedMjHost(srcUrl, { allowDocs: false })) {
       errors.push(`media/manifest.json(${rel}): source_url 指向禁止的 MJ 站点 (${srcUrl})`);
-    } else if (!isAllowedAssetUrl(srcUrl, manifest)) {
-      errors.push(`media/manifest.json(${rel}): source_url 不在白名单内 (${srcUrl})`);
+    } else if (!isAllowedAssetUrl(srcUrl, manifest, { sourceId: meta?.source_id || null })) {
+      errors.push(`media/manifest.json(${rel}): source_url 不在该源域名白名单内 (${srcUrl})`);
     }
   }
 

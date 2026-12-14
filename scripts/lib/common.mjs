@@ -1,12 +1,15 @@
-import { createHash, sign as cryptoSign } from 'node:crypto';
-import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash, randomBytes, sign as cryptoSign } from 'node:crypto';
+import { execFile, execFileSync, spawnSync } from 'node:child_process';
 import {
-  chmodSync, existsSync, mkdirSync, readdirSync, readFileSync,
+  copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync,
   renameSync, statSync, unlinkSync, writeFileSync,
 } from 'node:fs';
-import { homedir } from 'node:os';
+import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
+
+const execFileAsync = promisify(execFile);
 
 export const ROOT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 export const MANIFEST_PATH = join(ROOT_DIR, 'upstream/manifest.json');
@@ -16,6 +19,8 @@ export const OFFICIAL_SNAPSHOT_PATH = join(ROOT_DIR, 'docs/official/snapshot.jso
 export const MEDIA_MANIFEST_PATH = join(ROOT_DIR, 'media/manifest.json');
 
 export const ALLOWED_OFFICIAL_DOC_HOST = 'docs.midjourney.com';
+export const ALLOWED_OFFICIAL_DOC_PATH = '/hc/api/v2/en-us/articles.json';
+const ALLOWED_OFFICIAL_DOC_QUERY_KEYS = new Set(['per_page', 'page', 'sort_by', 'sort_order']);
 export const BLOCKED_MJ_HOST_SUFFIXES = Object.freeze([
   'midjourney.com',
   'mj.run',
@@ -37,6 +42,7 @@ export const SYNC_MODES = Object.freeze(['daily', 'once']);
 
 export const MEDIA_MAX_FILE_BYTES = 150 * 1024;
 export const MEDIA_MAX_TOTAL_BYTES = 250 * 1024 * 1024;
+const MAX_REDIRECTS = 5;
 
 export function normalizeHost(raw) {
   if (!raw || typeof raw !== 'string') return '';
@@ -57,7 +63,7 @@ export function isBlockedMjHost(hostOrUrl, { allowDocs = false } = {}) {
   );
 }
 
-export function isAllowedAssetUrl(url, manifest = null) {
+export function isAllowedOfficialDocsUrl(url) {
   if (!url || typeof url !== 'string') return false;
   let parsed;
   try {
@@ -66,17 +72,101 @@ export function isAllowedAssetUrl(url, manifest = null) {
     return false;
   }
   if (parsed.protocol !== 'https:') return false;
+  if (parsed.username || parsed.password) return false;
+  if (parsed.port && parsed.port !== '443') return false;
+  if (parsed.hostname.toLowerCase() !== ALLOWED_OFFICIAL_DOC_HOST) return false;
+  if (parsed.pathname !== ALLOWED_OFFICIAL_DOC_PATH) return false;
+  for (const key of parsed.searchParams.keys()) {
+    if (!ALLOWED_OFFICIAL_DOC_QUERY_KEYS.has(key)) return false;
+  }
+  return true;
+}
+
+export function isAllowedAssetUrl(url, manifest = null, { sourceId = null, allowedHosts = null } = {}) {
+  if (!url || typeof url !== 'string') return false;
+  let parsed;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== 'https:') return false;
+  if (parsed.username || parsed.password) return false;
+  if (parsed.port && parsed.port !== '443') return false;
   const host = parsed.hostname.toLowerCase();
   if (isBlockedMjHost(host, { allowDocs: false })) return false;
   if (host === 'raw.githubusercontent.com' || host === 'github.com' || host === 'api.github.com') {
     return true;
   }
-  const m = manifest || loadManifest();
   const extraHosts = new Set();
+  if (Array.isArray(allowedHosts)) {
+    for (const h of allowedHosts) {
+      const nh = normalizeHost(h);
+      if (nh && !isBlockedMjHost(nh, { allowDocs: false })) extraHosts.add(nh);
+    }
+    return extraHosts.has(host);
+  }
+  const m = manifest || loadManifest();
   for (const s of m.sources || []) {
-    for (const h of s.image_hosts || []) extraHosts.add(normalizeHost(h));
+    if (sourceId && s.id !== sourceId) continue;
+    for (const h of s.image_hosts || []) {
+      const nh = normalizeHost(h);
+      if (nh && !isBlockedMjHost(nh, { allowDocs: false })) extraHosts.add(nh);
+    }
   }
   return extraHosts.has(host);
+}
+
+export function validateRequestUrl(
+  url,
+  { allowDocs = false, manifest = null, sourceId = null, allowedHosts = null } = {},
+) {
+  if (allowDocs) {
+    if (!isAllowedOfficialDocsUrl(url)) {
+      throw new Error(`官方文档请求仅允许 ${ALLOWED_OFFICIAL_DOC_HOST}${ALLOWED_OFFICIAL_DOC_PATH}（HTTPS），已拒绝：${url}`);
+    }
+    return;
+  }
+  if (isBlockedMjHost(url, { allowDocs: false })) {
+    throw new Error(`禁止请求 MJ 站点：${url}`);
+  }
+  if (!isAllowedAssetUrl(url, manifest, { sourceId, allowedHosts })) {
+    throw new Error(`URL 不在允许协议或该源域名白名单内：${url}`);
+  }
+}
+
+export function matchIncludeGlob(filePath, pattern) {
+  const normFile = String(filePath || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  const normPat = String(pattern || '').replace(/\\/g, '/').replace(/^\.\//, '').trim();
+  if (!normPat || !normFile) return false;
+  if (normPat === '**') return true;
+  let re = '';
+  let i = 0;
+  while (i < normPat.length) {
+    if (normPat.startsWith('/**/', i)) {
+      re += '(?:/|/.+/)';
+      i += 4;
+    } else if (normPat.startsWith('**/', i) && i === 0) {
+      re += '(?:.+/)?';
+      i += 3;
+    } else if (normPat.startsWith('/**', i) && i + 3 === normPat.length) {
+      re += '(?:/.*)?';
+      i += 3;
+    } else if (normPat.startsWith('**', i)) {
+      re += '.*';
+      i += 2;
+    } else if (normPat[i] === '*') {
+      re += '[^/]*';
+      i += 1;
+    } else if (normPat[i] === '?') {
+      re += '[^/]';
+      i += 1;
+    } else {
+      re += normPat[i].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      i += 1;
+    }
+  }
+  return new RegExp(`^${re}$`).test(normFile);
 }
 
 export function loadManifest(manifestPath = MANIFEST_PATH) {
@@ -219,41 +309,214 @@ export function githubRawUrl(repo, ref, filePath) {
   return `https://raw.githubusercontent.com/${repo}/${ref}/${encoded}`;
 }
 
-export function curlText(url, { timeoutSec = 30, allowDocs = false, manifest = null } = {}) {
-  if (isBlockedMjHost(url, { allowDocs })) {
-    throw new Error(`禁止请求 MJ 站点：${url}`);
+function parseLocationHeader(rawHeaders) {
+  let loc = null;
+  for (const line of String(rawHeaders || '').split(/\r?\n/)) {
+    const m = /^location:\s*(.+)$/i.exec(line.trim());
+    if (m) loc = m[1].trim();
   }
-  if (!allowDocs && !isAllowedAssetUrl(url, manifest)) {
-    throw new Error(`URL 不在白名单内：${url}`);
-  }
-  return execFileSync('curl', ['-fsSL', '--retry', '2', '--max-time', String(timeoutSec), url], {
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-  });
+  return loc;
 }
 
-export function curlDownload(url, destPath, { timeoutSec = 30, manifest = null } = {}) {
-  if (isBlockedMjHost(url, { allowDocs: false })) {
-    throw new Error(`禁止下载 MJ 站点资源：${url}`);
-  }
-  if (!isAllowedAssetUrl(url, manifest)) {
-    throw new Error(`下载 URL 不在白名单内：${url}`);
-  }
-  mkdirSync(dirname(destPath), { recursive: true });
-  const tmp = `${destPath}.dl.tmp`;
-  const r = spawnSync('curl', ['-fsSL', '--retry', '2', '--max-time', String(timeoutSec), '-o', tmp, url], {
-    encoding: 'utf8',
-    timeout: (timeoutSec + 10) * 1000,
-  });
+function curlSingleHopSync(url, bodyPath, headerPath, timeoutSec) {
+  // Never pass redirect-following flags: redirects are inspected and validated hop-by-hop.
+  const r = spawnSync(
+    'curl',
+    ['-sS', '--retry', '2', '--max-time', String(timeoutSec), '-D', headerPath, '-o', bodyPath, '-w', '%{http_code}', url],
+    { encoding: 'utf8', timeout: (timeoutSec + 10) * 1000 },
+  );
   if (r.error || r.status !== 0) {
-    throw new Error(`curl 下载失败 (${r.status}): ${url} ${(r.stderr || '').trim().slice(0, 120)}`);
+    throw new Error(`curl 请求失败 (${r.status}): ${url} ${(r.stderr || r.error?.message || '').trim().slice(0, 140)}`);
   }
-  renameSync(tmp, destPath);
-  return destPath;
+  const status = Number((r.stdout || '').trim());
+  const rawHeaders = existsSync(headerPath) ? readFileSync(headerPath, 'utf8') : '';
+  return { status, location: parseLocationHeader(rawHeaders) };
 }
 
-export function ghApiJson(endpoint, { maxBuffer = 32 * 1024 * 1024 } = {}) {
-  const out = execFileSync('gh', ['api', endpoint], { encoding: 'utf8', maxBuffer });
+async function curlSingleHopAsync(url, bodyPath, headerPath, timeoutSec) {
+  // Never pass redirect-following flags: redirects are inspected and validated hop-by-hop.
+  const { stdout } = await execFileAsync(
+    'curl',
+    ['-sS', '--retry', '2', '--max-time', String(timeoutSec), '-D', headerPath, '-o', bodyPath, '-w', '%{http_code}', url],
+    { encoding: 'utf8', timeout: (timeoutSec + 10) * 1000, maxBuffer: 4 * 1024 * 1024 },
+  );
+  const status = Number((stdout || '').trim());
+  const rawHeaders = existsSync(headerPath) ? readFileSync(headerPath, 'utf8') : '';
+  return { status, location: parseLocationHeader(rawHeaders) };
+}
+
+function makeTempPair(prefix) {
+  const tag = `${prefix}-${process.pid}-${Date.now()}-${randomBytes(4).toString('hex')}`;
+  return {
+    bodyPath: join(tmpdir(), `${tag}.body`),
+    headerPath: join(tmpdir(), `${tag}.hdr`),
+  };
+}
+
+function safeUnlink(p) {
+  try {
+    if (existsSync(p)) unlinkSync(p);
+  } catch { /* ignore */ }
+}
+
+function moveOrCopyFile(src, dest) {
+  mkdirSync(dirname(dest), { recursive: true });
+  try {
+    renameSync(src, dest);
+  } catch {
+    copyFileSync(src, dest);
+    safeUnlink(src);
+  }
+}
+
+export function curlText(
+  url,
+  {
+    timeoutSec = 30,
+    allowDocs = false,
+    manifest = null,
+    sourceId = null,
+    allowedHosts = null,
+    maxRedirects = MAX_REDIRECTS,
+    hopFetcher = curlSingleHopSync,
+  } = {},
+) {
+  let currentUrl = url;
+  const { bodyPath, headerPath } = makeTempPair('iris-txt');
+  try {
+    for (let hop = 0; hop <= maxRedirects; hop++) {
+      validateRequestUrl(currentUrl, { allowDocs, manifest, sourceId, allowedHosts });
+      const { status, location } = hopFetcher(currentUrl, bodyPath, headerPath, timeoutSec);
+      if (status >= 300 && status < 400) {
+        if (!location) throw new Error(`重定向缺少 Location 头 (HTTP ${status}): ${currentUrl}`);
+        if (hop === maxRedirects) throw new Error(`重定向次数超过上限 (${maxRedirects}): ${currentUrl}`);
+        currentUrl = new URL(location, currentUrl).toString();
+        continue;
+      }
+      if (status < 200 || status >= 300) {
+        throw new Error(`HTTP ${status}: ${currentUrl}`);
+      }
+      return existsSync(bodyPath) ? readFileSync(bodyPath, 'utf8') : '';
+    }
+    throw new Error(`重定向次数超过上限 (${maxRedirects}): ${url}`);
+  } finally {
+    safeUnlink(bodyPath);
+    safeUnlink(headerPath);
+  }
+}
+
+export function curlDownload(
+  url,
+  destPath,
+  {
+    timeoutSec = 30,
+    manifest = null,
+    sourceId = null,
+    allowedHosts = null,
+    maxRedirects = MAX_REDIRECTS,
+    hopFetcher = curlSingleHopSync,
+  } = {},
+) {
+  let currentUrl = url;
+  const { bodyPath, headerPath } = makeTempPair('iris-dl');
+  try {
+    for (let hop = 0; hop <= maxRedirects; hop++) {
+      validateRequestUrl(currentUrl, { allowDocs: false, manifest, sourceId, allowedHosts });
+      const { status, location } = hopFetcher(currentUrl, bodyPath, headerPath, timeoutSec);
+      if (status >= 300 && status < 400) {
+        if (!location) throw new Error(`下载重定向缺少 Location 头 (HTTP ${status}): ${currentUrl}`);
+        if (hop === maxRedirects) throw new Error(`下载重定向次数超过上限 (${maxRedirects}): ${currentUrl}`);
+        currentUrl = new URL(location, currentUrl).toString();
+        continue;
+      }
+      if (status < 200 || status >= 300) {
+        throw new Error(`curl 下载失败 (HTTP ${status}): ${currentUrl}`);
+      }
+      moveOrCopyFile(bodyPath, destPath);
+      return destPath;
+    }
+    throw new Error(`下载重定向次数超过上限 (${maxRedirects}): ${url}`);
+  } finally {
+    safeUnlink(bodyPath);
+    safeUnlink(headerPath);
+  }
+}
+
+export async function fetchTextSafeAsync(
+  url,
+  {
+    timeoutSec = 25,
+    allowDocs = false,
+    manifest = null,
+    sourceId = null,
+    allowedHosts = null,
+    maxRedirects = MAX_REDIRECTS,
+    hopFetcher = curlSingleHopAsync,
+  } = {},
+) {
+  let currentUrl = url;
+  const { bodyPath, headerPath } = makeTempPair('iris-atxt');
+  try {
+    for (let hop = 0; hop <= maxRedirects; hop++) {
+      validateRequestUrl(currentUrl, { allowDocs, manifest, sourceId, allowedHosts });
+      const { status, location } = await hopFetcher(currentUrl, bodyPath, headerPath, timeoutSec);
+      if (status >= 300 && status < 400) {
+        if (!location) throw new Error(`重定向缺少 Location 头 (HTTP ${status}): ${currentUrl}`);
+        if (hop === maxRedirects) throw new Error(`重定向次数超过上限 (${maxRedirects}): ${currentUrl}`);
+        currentUrl = new URL(location, currentUrl).toString();
+        continue;
+      }
+      if (status < 200 || status >= 300) {
+        throw new Error(`HTTP ${status}: ${currentUrl}`);
+      }
+      return existsSync(bodyPath) ? readFileSync(bodyPath, 'utf8') : '';
+    }
+    throw new Error(`重定向次数超过上限 (${maxRedirects}): ${url}`);
+  } finally {
+    safeUnlink(bodyPath);
+    safeUnlink(headerPath);
+  }
+}
+
+export async function downloadFileSafeAsync(
+  url,
+  destPath,
+  {
+    timeoutSec = 30,
+    manifest = null,
+    sourceId = null,
+    allowedHosts = null,
+    maxRedirects = MAX_REDIRECTS,
+    hopFetcher = curlSingleHopAsync,
+  } = {},
+) {
+  let currentUrl = url;
+  const { bodyPath, headerPath } = makeTempPair('iris-adl');
+  try {
+    for (let hop = 0; hop <= maxRedirects; hop++) {
+      validateRequestUrl(currentUrl, { allowDocs: false, manifest, sourceId, allowedHosts });
+      const { status, location } = await hopFetcher(currentUrl, bodyPath, headerPath, timeoutSec);
+      if (status >= 300 && status < 400) {
+        if (!location) throw new Error(`下载重定向缺少 Location 头 (HTTP ${status}): ${currentUrl}`);
+        if (hop === maxRedirects) throw new Error(`下载重定向次数超过上限 (${maxRedirects}): ${currentUrl}`);
+        currentUrl = new URL(location, currentUrl).toString();
+        continue;
+      }
+      if (status < 200 || status >= 300) {
+        throw new Error(`下载失败 (HTTP ${status}): ${currentUrl}`);
+      }
+      moveOrCopyFile(bodyPath, destPath);
+      return destPath;
+    }
+    throw new Error(`下载重定向次数超过上限 (${maxRedirects}): ${url}`);
+  } finally {
+    safeUnlink(bodyPath);
+    safeUnlink(headerPath);
+  }
+}
+
+export function ghApiJson(endpoint, { maxBuffer = 32 * 1024 * 1024, env = process.env } = {}) {
+  const out = execFileSync('gh', ['api', endpoint], { encoding: 'utf8', maxBuffer, env });
   return JSON.parse(out);
 }
 
@@ -280,7 +543,12 @@ export function walkFiles(dirPath, out = []) {
   return out;
 }
 
-const APP_TOKEN_CACHE = join(homedir(), '.claude/state/iris-praisebuild-token.json');
+// Memory-only installation token cache: NEVER persisted to disk.
+const MEMORY_TOKEN_CACHE = new Map();
+
+export function clearIrisAppTokenCache() {
+  MEMORY_TOKEN_CACHE.clear();
+}
 
 function signAppJwt(appId, privateKeyPem) {
   const b64 = (v) => Buffer.from(v).toString('base64url');
@@ -292,24 +560,47 @@ function signAppJwt(appId, privateKeyPem) {
 }
 
 /**
- * 使用 PraiseBuild GitHub App 签发限定于 PraiseZhu/project-iris 的 contents:write 令牌。
- * 令牌仅缓存在 ~/.claude/state/iris-praisebuild-token.json（0600），绝不打印。
+ * 构造仅通过环境变量传递给 git 子进程的 GitHub App 认证配置（绝不写入命令行参数或磁盘）。
  */
-export function getIrisAppToken({ owner = 'PraiseZhu', repo = 'project-iris' } = {}) {
+export function buildGitAuthEnv(token, baseEnv = process.env) {
+  if (!token || typeof token !== 'string') {
+    throw new Error('buildGitAuthEnv 需要有效的 GitHub App 令牌');
+  }
+  const env = { ...baseEnv, GIT_TERMINAL_PROMPT: '0' };
+  const prevCount = Number.parseInt(env.GIT_CONFIG_COUNT || '0', 10);
+  const idx = Number.isFinite(prevCount) && prevCount > 0 ? prevCount : 0;
+  const authHeader = `AUTHORIZATION: basic ${Buffer.from(`x-access-token:${token}`).toString('base64')}`;
+  env.GIT_CONFIG_COUNT = String(idx + 1);
+  env[`GIT_CONFIG_KEY_${idx}`] = 'http.https://github.com/.extraheader';
+  env[`GIT_CONFIG_VALUE_${idx}`] = authHeader;
+  return env;
+}
+
+/**
+ * 构造仅限定给子进程使用的 gh 认证环境（不污染全局 process.env）。
+ */
+export function buildGhAuthEnv(token, baseEnv = process.env) {
+  if (!token || typeof token !== 'string') {
+    throw new Error('buildGhAuthEnv 需要有效的 GitHub App 令牌');
+  }
+  return { ...baseEnv, GH_TOKEN: token };
+}
+
+/**
+ * 使用 PraiseBuild GitHub App 签发限定于 PraiseZhu/project-iris 的 contents:write 令牌。
+ * 令牌仅缓存在当前进程内存中，绝不落盘、绝不打印。
+ */
+export function getIrisAppToken({
+  owner = 'PraiseZhu',
+  repo = 'project-iris',
+  spawner = spawnSync,
+} = {}) {
+  const cacheKey = `${owner.toLowerCase()}/${repo.toLowerCase()}`;
   const nowMs = Date.now();
-  try {
-    if (existsSync(APP_TOKEN_CACHE)) {
-      const cached = JSON.parse(readFileSync(APP_TOKEN_CACHE, 'utf8'));
-      if (
-        cached?.owner === owner
-        && cached?.repo === repo
-        && typeof cached.token === 'string'
-        && cached.expiresAt - nowMs > 10 * 60 * 1000
-      ) {
-        return cached.token;
-      }
-    }
-  } catch { /* ignore stale cache */ }
+  const cached = MEMORY_TOKEN_CACHE.get(cacheKey);
+  if (cached && typeof cached.token === 'string' && cached.expiresAt - nowMs > 10 * 60 * 1000) {
+    return cached.token;
+  }
 
   const mintScript = `
 import { sign as cryptoSign } from 'node:crypto';
@@ -338,13 +629,13 @@ const td = await tRes.json();
 process.stdout.write(JSON.stringify({ token: td.token, expiresAt: Date.parse(td.expires_at) }));
 `;
 
-  let res = spawnSync(
+  let res = spawner(
     'agent-secret',
     ['run', 'GITHUB_PRAISEBUILD_APP_ID', 'GITHUB_PRAISEBUILD_APP_KEY', '--', 'node', '--input-type=module'],
     { input: mintScript, encoding: 'utf8', timeout: 25_000 },
   );
   if (res.error || res.status !== 0) {
-    res = spawnSync(
+    res = spawner(
       'ssh',
       ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=8', 'm4-pro',
         "zsh -lc 'agent-secret run GITHUB_PRAISEBUILD_APP_ID GITHUB_PRAISEBUILD_APP_KEY -- node --input-type=module'"],
@@ -358,13 +649,12 @@ process.stdout.write(JSON.stringify({ token: td.token, expiresAt: Date.parse(td.
   if (!parsed?.token || !Number.isFinite(parsed.expiresAt)) {
     throw new Error('PraiseBuild App 返回无效令牌');
   }
-  try {
-    mkdirSync(dirname(APP_TOKEN_CACHE), { recursive: true, mode: 0o700 });
-    const tmp = `${APP_TOKEN_CACHE}.tmp`;
-    writeFileSync(tmp, JSON.stringify({ owner, repo, token: parsed.token, expiresAt: parsed.expiresAt }), { mode: 0o600 });
-    chmodSync(tmp, 0o600);
-    renameSync(tmp, APP_TOKEN_CACHE);
-  } catch { /* cache write failure is non-fatal */ }
+  MEMORY_TOKEN_CACHE.set(cacheKey, {
+    owner,
+    repo,
+    token: parsed.token,
+    expiresAt: parsed.expiresAt,
+  });
   return parsed.token;
 }
 

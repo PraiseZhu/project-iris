@@ -3,8 +3,10 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  MEDIA_MAX_FILE_BYTES, MEDIA_MAX_TOTAL_BYTES, ROOT_DIR, walkFiles,
+  MEDIA_MAX_FILE_BYTES, MEDIA_MAX_TOTAL_BYTES, ROOT_DIR,
+  listJsonlFiles, readJsonl, walkFiles,
 } from './lib/common.mjs';
+import { readJpegDimensions } from './build-gallery.mjs';
 
 export const REQUIRED_README_SECTIONS = Object.freeze([
   '我的实测',
@@ -54,6 +56,7 @@ export function checkReadmeAndMedia(rootDir = ROOT_DIR) {
     }
   }
 
+  const referencedMedia = new Set();
   for (const mdFile of mdFiles) {
     const relMd = relative(rootDir, mdFile).replace(/\\/g, '/');
     const text = readFileSync(mdFile, 'utf8');
@@ -68,14 +71,34 @@ export function checkReadmeAndMedia(rootDir = ROOT_DIR) {
         errors.push(`${relMd}: 图片路径越出仓库 (${ref})`);
       } else if (!existsSync(absTarget)) {
         errors.push(`${relMd}: 图片文件不存在 (${ref})`);
+      } else {
+        referencedMedia.add(relative(rootDir, absTarget).replace(/\\/g, '/'));
       }
     }
   }
 
-  // Verify media/ size limits
+  // Verify gallery coverage: every card preview in data/cards must appear in at least one gallery page (#18)
+  for (const cardFile of listJsonlFiles(join(rootDir, 'data/cards'))) {
+    for (const c of readJsonl(cardFile)) {
+      const imgs = Array.isArray(c.previews) && c.previews.length > 0 ? c.previews : (c.preview ? [c.preview] : []);
+      for (const relImg of imgs) {
+        if (existsSync(join(rootDir, relImg)) && !referencedMedia.has(relImg)) {
+          errors.push(`画廊漏收样图：${c.id} -> ${relImg}`);
+        }
+      }
+    }
+  }
+
+  // Verify media/ size limits and 512px width rule (#18)
+  const mediaManifestPath = join(rootDir, 'media/manifest.json');
+  const mediaManifest = existsSync(mediaManifestPath)
+    ? JSON.parse(readFileSync(mediaManifestPath, 'utf8')).files || {}
+    : {};
+
   const mediaDir = join(rootDir, 'media');
   let mediaCount = 0;
   let mediaTotalBytes = 0;
+  let widthUnder512 = 0;
   for (const file of walkFiles(mediaDir)) {
     const rel = relative(rootDir, file).replace(/\\/g, '/');
     if (rel.endsWith('media/manifest.json') || rel.endsWith('.gitkeep')) continue;
@@ -85,6 +108,19 @@ export function checkReadmeAndMedia(rootDir = ROOT_DIR) {
     if (size > MEDIA_MAX_FILE_BYTES) {
       errors.push(`媒体文件超过单张上限 150 KB：${rel} (${Math.round(size / 1024)} KB)`);
     }
+    const meta = mediaManifest[rel];
+    if (meta && meta.orig_width >= 512 && !meta.size_capped) {
+      const dim = readJpegDimensions(readFileSync(file));
+      if (dim && dim.width < 512) {
+        widthUnder512 += 1;
+        if (widthUnder512 <= 10) {
+          errors.push(`媒体宽度未按 512px 压缩：${rel} (实际 ${dim.width}px，原图 ${meta.orig_width}px)`);
+        }
+      }
+    }
+  }
+  if (widthUnder512 > 10) {
+    errors.push(`共有 ${widthUnder512} 张媒体宽度低于 512px`);
   }
   if (mediaTotalBytes > MEDIA_MAX_TOTAL_BYTES) {
     errors.push(
@@ -104,7 +140,7 @@ function main() {
     process.exit(1);
   }
   const mb = (mediaTotalBytes / (1024 * 1024)).toFixed(2);
-  console.log(`[check-readme] 通过：README 6 节齐全、图片链接全部有效，media/ 共 ${mediaCount} 张（${mb} MB）`);
+  console.log(`[check-readme] 通过：README 6 节齐全、画廊全覆盖、图片链接有效，media/ 共 ${mediaCount} 张（${mb} MB）`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

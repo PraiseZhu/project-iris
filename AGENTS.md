@@ -2,17 +2,17 @@
 
 本仓库是 Midjourney 私有资源库（`PraiseZhu/project-iris`），面向 Cindy 内所有 agent 提供官方用法规范、机器可读校验规则、风格码与提示词索引、风格墙与视频帧墙。
 
-> **合规红线**：仅自用，按各上游源许可使用，本仓必须保持私有。
+> **合规红线**：仅自用，按各上游源许可使用（许可声明见 [docs/licenses/THIRD_PARTY_NOTICES.md](docs/licenses/THIRD_PARTY_NOTICES.md)），本仓必须保持私有。
 
 ## 1. 先读规范再写 Prompt
 
-1. 总览与机器可读规则：`docs/spec/00-overview.md`（含 `mj-rules` JSON 块，`preflight.mjs` 唯一规则来源）。
+1. 总览、常用创作流程索引与机器可读规则：`docs/spec/00-overview.md`（含 `mj-rules` JSON 块，`preflight.mjs` 唯一规则来源）。
 2. 按任务选读专题卡：
-   - 图片参数（V9 默认）：`docs/spec/01-image-params.md`
-   - 风格码 / Profile / Moodboard：`docs/spec/02-style-reference.md`
+   - 图片参数（V9 默认、单任务出图数、双引号文字）：`docs/spec/01-image-params.md`
+   - 风格码 / Profile / Moodboard / Style Creator：`docs/spec/02-style-reference.md`
    - 视频（Video V1 / `--end` 首尾帧）：`docs/spec/03-video.md`
    - 二次元（Niji 8）：`docs/spec/04-niji.md`
-   - 编辑（V8.2 Edit Model）：`docs/spec/05-editor.md`
+   - 编辑与迭代（V8.2 Edit Model / Describe / Variations / Remix）：`docs/spec/05-editor.md`
    - V9 已移除参数与常见坑：`docs/spec/06-removed-and-pitfalls.md`
 
 ## 2. 怎么查资源
@@ -37,8 +37,13 @@ node scripts/query.mjs "写实 光影" --version v9 --has-preview --json
 每次给出或提交 Midjourney 提示词前，必须先跑预检：
 
 ```bash
+# 常规草稿预检
 node scripts/preflight.mjs "a lone samurai in neon rain --sref 123 --ar 16:9 --v 9"
 node scripts/preflight.mjs --video "slow dolly in through misty alley --motion low --bs 2"
+
+# 代点提交前必须加 --submit（强制拦截 --repeat/--r 与 {a,b} 排列组合，确保 1 次提交 = 1 个任务）
+node scripts/preflight.mjs --submit "a lone samurai in neon rain --sref 123 --ar 16:9 --v 9"
+node scripts/preflight.mjs --video --submit "slow dolly in through misty alley --motion low --bs 1"
 ```
 
 - `preflight.mjs` 只读取 `docs/spec/00-overview.md` 中的 `mj-rules` 块，不硬编码规则。
@@ -46,7 +51,7 @@ node scripts/preflight.mjs --video "slow dolly in through misty alley --motion l
 
 ## 4. 怎么写实测记录（Inbox）
 
-当用户明确要求出图/出视频并完成实测后，把结果登记到本机 `inbox/`（该目录在 `.gitignore` 中，由 M4 PRO 维护伙伴每日 06:00 经 SSH 自动收走并整理入 `data/mine/`）：
+当用户当次明确要求代点生成并完成实测后，把结果登记到本机 `inbox/`（该目录在 `.gitignore` 中，由 M4 PRO 维护伙伴每日 06:00 经 SSH 自动收走并整理入 `data/mine/`）：
 
 ```bash
 node scripts/intake.mjs \
@@ -63,9 +68,12 @@ node scripts/intake.mjs \
 ## 5. 禁止事项（硬红线）
 
 1. **禁止自动化访问 MJ 站点**：任何脚本、定时任务、维护伙伴都禁止请求 `midjourney.com`、`www.midjourney.com`、`cdn.midjourney.com`、`*.midjourney.com`、`*.mj.run` 及 Discord MJ 频道；不得抓取或下载 MJ 样图。
-   - 唯一例外：`docs.midjourney.com` 公开 Help Center API，每天最多拉 1 次纯文字快照。
+   - 唯一例外：`docs.midjourney.com` 公开 Help Center API（`/hc/api/v2/en-us/articles.json`），每天最多拉 1 次纯文字快照。
    - `mj_job_url` 只作文本链接供人点开，任何脚本不得请求。
-2. **人工开口才代点**：Mivo 插件没有 MJ 能力。只有用户**当次明确开口**要求生成时，才用 `ego-browser` 操作用户已登录的 `midjourney.com`；用户要几张点几次，不批量、不循环、不重试刷图。定时任务与维护伙伴永远不代点。
+2. **仅用户当次明确要求代点生成时才代点**：Mivo 插件没有 MJ 能力。只有**用户当次明确要求代点生成**时，才用 `ego-browser` 操作用户已登录的 `midjourney.com`。
+   - **单次提交 = 单个任务**：官方标准出图每提交 1 次固定出 **1 组 4 张图**（V8.1/V8.2 `--draft` 出 24 张；Video V1 默认出 4 段视频，可用 `--bs 1|2` 减少）。用户要几组就提交几次，不批量、不循环、不重试刷图。
+   - 代点前必须通过 `node scripts/preflight.mjs --submit`（视频加 `--video --submit`），拦截 `--repeat`/`--r` 与 `{a,b}` 排列组合。
+   - 定时任务与维护伙伴永远不代点。
 3. **视频双路线**：
    - 路线 A：Midjourney Video V1（图生视频，`--motion`/`--raw`/`--loop`/`--end`/`--bs`/`--video`）。
    - 路线 B：Midjourney 出高质感首帧 + Mivo 插件（Seedance 等视频模型）生成视频。

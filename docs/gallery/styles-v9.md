@@ -1,323 +1,207 @@
-# V9 原生风格与写实案例墙
+# V9 原生风格与写实案例墙（原文可追溯）
 
-收录 nereo-io、mia981028、jessemetcalfe、seosoyoung V9 实拍/原生案例与风格配方。
+仅收录原文可追溯的 V9 案例与风格配方（nereo-io、mia981028 V9、jessemetcalfe V9 实拍、seosoyoung V9），支持一卡多图展示。
 
-> 共 69 条 · 返回 [首页 README](../../README.md)
+> 共 60 条 · 返回 [首页 README](../../README.md)
 
-<a id="jesse-gal-available-light"></a>
-### Available Light (`jesse-gal-available-light`)
+<a id="jesse-gal-open-studio"></a>
+### Open Studio (available-light) (`jesse-gal-open-studio`)
 
-![Available Light](../../media/styles/jesse-gal-available-light.jpg)
+![Open Studio (available-light)](../../media/styles/jesse-gal-open-studio.jpg)
 
 - **类型 / 版本**：`prompt` / `v9`（V9 样图）
 - **参数**：`--ar 3:4 --v 9 --raw --s 45 --c 0 --hd`
 - **提示词 / 说明**：A close daylight casting portrait of a striking 29-year-old Black woman with dark brown skin, wide-set eyes and her hair gathered into a loose natural puff. She holds the lens with a level, challenging gaze, chin tipped down slightly and lips parted as if about to speak. Plain ivory crewneck, bare face. Tight head and neck in a vertical iPhone photograph at eye height, cropped into the hair, against a warm grey paper
-- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、available-light
 - **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/available-light.md) · 许可：`MIT`
 
-<a id="jesse-gal-breakwater"></a>
-### Breakwater (`jesse-gal-breakwater`)
+<a id="jesse-gal-stillness"></a>
+### Stillness (available-light) (`jesse-gal-stillness`)
 
-![Breakwater](../../media/styles/jesse-gal-breakwater.jpg)
+![Stillness (available-light)](../../media/styles/jesse-gal-stillness.jpg)
+
+- **类型 / 版本**：`prompt` / `v9`（V9 样图）
+- **参数**：`--ar 3:4 --v 9 --raw --s 45 --c 0 --hd`
+- **提示词 / 说明**：One very handsome 35-year-old man with light brown skin, dark eyes, thick brows, short wavy hair and a few days of beard in a daylight portrait studio. A tight vertical close-up on an iPhone, hairline to the top of a faded black T-shirt. He leans into his hand, fingertips resting lightly along one temple, a small crease where the skin meets the fingers. He fixes the camera with a quiet, intense, searching look. A hig
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、available-light
+- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/available-light.md) · 许可：`MIT`
+
+<a id="jesse-gal-silver"></a>
+### Silver (available-light) (`jesse-gal-silver`)
+
+![Silver (available-light)](../../media/styles/jesse-gal-silver.jpg)
+
+- **类型 / 版本**：`prompt` / `v9`（V9 样图）
+- **参数**：`--ar 3:4 --v 9 --raw --s 45 --c 0 --hd`
+- **提示词 / 说明**：A beautiful 53-year-old woman with pale blue eyes, a strong profile and loose silver-blonde waves breaks into a delighted, slightly lopsided laugh halfway through a sitting in a daylight studio. She turns three quarters towards the photographer, upper teeth just showing and eyes crinkling warmly. Tight iPhone portrait, the entire face large in frame, a hint of the collar of her white linen shirt, soft clay coloured p
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、available-light
+- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/available-light.md) · 许可：`MIT`
+
+<a id="jesse-gal-voice-note"></a>
+### Voice Note (available-light) (`jesse-gal-voice-note`)
+
+![Voice Note (available-light)](../../media/styles/jesse-gal-voice-note.jpg)
+
+- **类型 / 版本**：`prompt` / `v9`（V9 样图）
+- **参数**：`--ar 3:4 --v 9 --raw --s 30 --c 0 --hd`
+- **提示词 / 说明**：A candid close iPhone photo of a very handsome 33-year-old man with olive skin, dark hazel eyes and thick wavy hair sitting by a bus window. He has just heard a voice message that shakes him. One small white earbud, lower lip held tight, brows drawing together, damp lashes and a tear starting to roll over the stubble on his cheek. He turns away towards the passing street. Vertical phone picture taken by a friend in t
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、available-light
+- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/available-light.md) · 许可：`MIT`
+
+<a id="jesse-gal-sea-air"></a>
+### Sea Air (available-light) (`jesse-gal-sea-air`)
+
+![Sea Air (available-light)](../../media/styles/jesse-gal-sea-air.jpg)
+
+- **类型 / 版本**：`prompt` / `v9`（V9 样图）
+- **参数**：`--ar 3:4 --v 9 --raw --s 30 --c 0 --hd`
+- **提示词 / 说明**：An unposed iPhone picture at the beach just after a swim. A striking 30-year-old Filipina woman with wet black hair laughs straight at her friend behind the camera, winding one stray lock behind her ear with her fingertips. A faded blue towel is wrapped snugly around her shoulders. Very close vertical frame, forehead touching the top edge, her hand and the fold of the towel just inside the picture. Bright coastal day
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、available-light
+- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/available-light.md) · 许可：`MIT`
+
+<a id="jesse-gal-at-the-window"></a>
+### At the Window (available-light) (`jesse-gal-at-the-window`)
+
+![At the Window (available-light)](../../media/styles/jesse-gal-at-the-window.jpg)
+
+- **类型 / 版本**：`prompt` / `v9`（V9 样图）
+- **参数**：`--ar 4:3 --v 9 --raw --s 35 --c 0 --hd`
+- **提示词 / 说明**：Extreme close-up of a single hazel-green eye of a striking 28-year-old woman with copper hair, turning towards a kitchen window. A casual iPhone macro photo taken by a friend. One whole eye fills the width of the horizontal frame, from the inner corner to the outer lashes, with a strip of eyebrow above and a freckled cheek below. Pale overcast daylight from her left leaves one small rectangular window reflection on t
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、available-light
+- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/available-light.md) · 许可：`MIT`
+
+<a id="jesse-gal-mid-laugh"></a>
+### Mid Laugh (available-light) (`jesse-gal-mid-laugh`)
+
+![Mid Laugh (available-light)](../../media/styles/jesse-gal-mid-laugh.jpg)
+
+- **类型 / 版本**：`prompt` / `v9`（V9 样图）
+- **参数**：`--ar 4:3 --v 9 --raw --s 30 --c 0 --hd`
+- **提示词 / 说明**：An extreme close-up iPhone snapshot of the crooked smile of a handsome 32-year-old South Asian man just as a laugh escapes him. The whole frame is the space between the tip of the nose and the chin, with both laughing corners of his mouth visible. His top lip lifts unevenly over natural warm ivory teeth, two slightly overlapping lower incisors visible in the shadow. Short dark moustache, tiny beads of moisture along 
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、available-light
+- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/available-light.md) · 许可：`MIT`
+
+<a id="jesse-gal-smile-lines"></a>
+### Smile Lines (available-light) (`jesse-gal-smile-lines`)
+
+![Smile Lines (available-light)](../../media/styles/jesse-gal-smile-lines.jpg)
+
+- **类型 / 版本**：`prompt` / `v9`（V9 样图）
+- **参数**：`--ar 4:3 --v 9 --raw --s 35 --c 0 --hd`
+- **提示词 / 说明**：The outer corner of a laughing eye and temple of a beautiful 61-year-old Black woman, an extreme close-up taken on an iPhone in the open shade of a veranda. Her crinkling brown eye is on the left of the photograph. The fan of creases, raised cheek and short silvery tight curls at her hairline occupy the rest of the picture. A few stray silver hairs catch the sky. Soft daylight from the open side of the veranda skims 
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、available-light
+- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/available-light.md) · 许可：`MIT`
+
+<a id="jesse-gal-the-leap"></a>
+### The Leap (breakwater) (`jesse-gal-the-leap`)
+
+![The Leap (breakwater)](../../media/styles/jesse-gal-the-leap.jpg)
 
 - **类型 / 版本**：`prompt` / `v9`（V9 样图）
 - **参数**：`--ar 16:9 --v 9 --raw --s 70 --c 0 --hd`
 - **提示词 / 说明**：A live-action chase on a storm-battered breakwater. Wide side view of a striking athletic Korean woman of 29 leaping across a gap between two concrete piers, full figure suspended against the sky, both boots clear of the edge, leading knee driving forward, rear leg stretched back. Her face is taut with effort, eyes on the landing. A short mustard yellow sailing jacket balloons at the waist over charcoal cargo trouser
-- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、breakwater
 - **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/breakwater.md) · 许可：`MIT`
 
-<a id="jesse-gal-closing-night"></a>
-### Closing Night (`jesse-gal-closing-night`)
+<a id="jesse-gal-within-reach"></a>
+### Within Reach (breakwater) (`jesse-gal-within-reach`)
 
-![Closing Night](../../media/styles/jesse-gal-closing-night.jpg)
+![Within Reach (breakwater)](../../media/styles/jesse-gal-within-reach.jpg)
+
+- **类型 / 版本**：`prompt` / `v9`（V9 样图）
+- **参数**：`--ar 16:9 --v 9 --raw --s 55 --c 0 --hd`
+- **提示词 / 说明**：A breathless reunion on a fishing quay at dusk, an intimate two-shot from a live-action romantic thriller. A beautiful olive-skinned woman of 32 on the left and a handsome dark-haired man of 35 on the right stand soaked in their coats, facing one another in profile, noses barely apart. She holds his jaw in one hand as if checking he is real, fingers resting against wet stubble. Her brows pinch upward and her lower li
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、breakwater
+- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/breakwater.md) · 许可：`MIT`
+
+<a id="jesse-gal-what-she-said"></a>
+### What She Said (breakwater) (`jesse-gal-what-she-said`)
+
+![What She Said (breakwater)](../../media/styles/jesse-gal-what-she-said.jpg)
+
+- **类型 / 版本**：`prompt` / `v9`（V9 样图）
+- **参数**：`--ar 16:9 --v 9 --raw --s 55 --c 0 --hd`
+- **提示词 / 说明**：An intimate frame from a live-action drama, a quiet confrontation in a parked car by the harbour after dark. An extraordinarily beautiful 31-year-old Black woman with luminous deep brown skin, full lips, sculpted cheekbones and a short halo of tightly curled hair is turned toward the driver, holding eye contact as she says the one thing she swore she would never say. A single tear has caught halfway down her cheek, h
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、breakwater
+- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/breakwater.md) · 许可：`MIT`
+
+<a id="jesse-gal-first-light"></a>
+### First Light (breakwater) (`jesse-gal-first-light`)
+
+![First Light (breakwater)](../../media/styles/jesse-gal-first-light.jpg)
+
+- **类型 / 版本**：`prompt` / `v9`（V9 样图）
+- **参数**：`--ar 16:9 --v 9 --raw --s 60 --c 0 --hd`
+- **提示词 / 说明**：The moment a man who thought he had lost someone hears their voice. Cinematic close-up in a coastguard boathouse at first light. A strikingly handsome 35-year-old man with grey-green eyes, thick dark brows, wavy chestnut hair and a short rough beard, wrapped in a heavy navy blanket. He is looking slightly up at someone just beside the lens. His composure breaks, a strained half-smile forming through tears, lower lip 
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、breakwater
+- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/breakwater.md) · 许可：`MIT`
+
+<a id="jesse-gal-stage-door"></a>
+### Stage Door (closing-night) (`jesse-gal-stage-door`)
+
+![Stage Door (closing-night)](../../media/styles/jesse-gal-stage-door.jpg)
 
 - **类型 / 版本**：`prompt` / `v9`（V9 样图）
 - **参数**：`--ar 16:9 --v 9 --raw --s 45 --c 0 --hd`
 - **提示词 / 说明**：A stolen moment from a live-action feature at the stage door of a seaside theatre after a rain shower. A woman in her late forties with warm olive skin and loose dark curls has just spotted someone she loves over a friend's shoulder. Her face is almost straight on to the camera, gaze just past the lens. She breaks into a delighted open laugh, eyes crinkling, top lip lifting naturally to reveal a single clear arc of u
-- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、closing-night
 - **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/closing-night.md) · 许可：`MIT`
 
-<a id="jesse-img-at-the-window"></a>
-### Midjourney Realism Gallery: at-the-window (`jesse-img-at-the-window`)
+<a id="jesse-gal-the-laugh"></a>
+### The Laugh (closing-night) (`jesse-gal-the-laugh`)
 
-![Midjourney Realism Gallery: at-the-window](../../media/styles/jesse-img-at-the-window.jpg)
-
-- **类型 / 版本**：`prompt` / `v9`（V9 样图）
-- **参数**：`--v 9 --raw`
-- **提示词 / 说明**：Realism study (at the window)
-- **标签**：写实、摄影、V9原生、realism、photography、v9、at-the-window
-- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/images/at-the-window.jpg) · 许可：`MIT`
-
-<a id="jesse-img-first-light"></a>
-### Midjourney Realism Gallery: first-light (`jesse-img-first-light`)
-
-![Midjourney Realism Gallery: first-light](../../media/styles/jesse-img-first-light.jpg)
+![The Laugh (closing-night)](../../media/styles/jesse-gal-the-laugh.jpg)
 
 - **类型 / 版本**：`prompt` / `v9`（V9 样图）
-- **参数**：`--v 9 --raw`
-- **提示词 / 说明**：Realism study (first light)
-- **标签**：写实、摄影、V9原生、realism、photography、v9、first-light
-- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/images/first-light.jpg) · 许可：`MIT`
+- **参数**：`--ar 16:9 --v 9 --raw --s 65 --c 0 --hd`
+- **提示词 / 说明**：Live-action film still, backstage at a small seaside theatre on closing night. A 72-year-old Black jazz singer in a garnet velvet jacket breaks into an unguarded laugh at someone just off camera, chin tipped down, one cheek lifting higher than the other. Intimate three-quarter close-up at eye level, her face fills the right two thirds of the widescreen frame. The upper lip lifts to show distinct ivory teeth with a ti
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、closing-night
+- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/closing-night.md) · 许可：`MIT`
 
-<a id="jesse-img-in-the-wings-take-2"></a>
-### Midjourney Realism Gallery: in-the-wings-take-2 (`jesse-img-in-the-wings-take-2`)
+<a id="jesse-gal-in-the-wings"></a>
+### In the Wings (closing-night) (`jesse-gal-in-the-wings`)
 
-![Midjourney Realism Gallery: in-the-wings-take-2](../../media/styles/jesse-img-in-the-wings-take-2.jpg)
-
-- **类型 / 版本**：`prompt` / `v9`（V9 样图）
-- **参数**：`--v 9 --raw`
-- **提示词 / 说明**：Realism study (in the wings take 2)
-- **标签**：写实、摄影、V9原生、realism、photography、v9、in-the-wings-take-2
-- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/images/in-the-wings-take-2.jpg) · 许可：`MIT`
-
-<a id="jesse-img-in-the-wings-take-4"></a>
-### Midjourney Realism Gallery: in-the-wings-take-4 (`jesse-img-in-the-wings-take-4`)
-
-![Midjourney Realism Gallery: in-the-wings-take-4](../../media/styles/jesse-img-in-the-wings-take-4.jpg)
+<img src="../../media/styles/jesse-gal-in-the-wings.jpg" width="240" alt="In the Wings (closing-night) #1"> <img src="../../media/styles/jesse-gal-in-the-wings-2.jpg" width="240" alt="In the Wings (closing-night) #2">
 
 - **类型 / 版本**：`prompt` / `v9`（V9 样图）
-- **参数**：`--v 9 --raw`
-- **提示词 / 说明**：Realism study (in the wings take 4)
-- **标签**：写实、摄影、V9原生、realism、photography、v9、in-the-wings-take-4
-- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/images/in-the-wings-take-4.jpg) · 许可：`MIT`
+- **参数**：`--ar 16:9 --v 9 --raw --s 55 --c 0 --hd`
+- **提示词 / 说明**：An intimate live-action drama still in the wings of a seaside theatre, seconds before the final curtain. A 36-year-old woman with pale freckled skin and copper hair pinned loosely at the nape watches the stage to frame right. She hears her name. A smile is just beginning on one side of her mouth while her eyes are still full of tears, lower lids catching a thin bright line, brow drawn gently together. Extreme close-u
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、closing-night
+- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/closing-night.md) · 许可：`MIT`
 
-<a id="jesse-img-mid-laugh"></a>
-### Midjourney Realism Gallery: mid-laugh (`jesse-img-mid-laugh`)
+<a id="jesse-gal-piano-test"></a>
+### Piano Test (closing-night) (`jesse-gal-piano-test`)
 
-![Midjourney Realism Gallery: mid-laugh](../../media/styles/jesse-img-mid-laugh.jpg)
-
-- **类型 / 版本**：`prompt` / `v9`（V9 样图）
-- **参数**：`--v 9 --raw`
-- **提示词 / 说明**：Realism study (mid laugh)
-- **标签**：写实、摄影、V9原生、realism、photography、v9、mid-laugh
-- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/images/mid-laugh.jpg) · 许可：`MIT`
-
-<a id="jesse-img-piano-test"></a>
-### Midjourney Realism Gallery: piano-test (`jesse-img-piano-test`)
-
-![Midjourney Realism Gallery: piano-test](../../media/styles/jesse-img-piano-test.jpg)
+![Piano Test (closing-night)](../../media/styles/jesse-gal-piano-test.jpg)
 
 - **类型 / 版本**：`prompt` / `v9`（V9 样图）
-- **参数**：`--v 9 --raw`
-- **提示词 / 说明**：Realism study (piano test)
-- **标签**：写实、摄影、V9原生、realism、photography、v9、piano-test
-- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/images/piano-test.jpg) · 许可：`MIT`
+- **参数**：`--ar 16:9 --v 9 --raw --s 50 --c 0 --hd --thinking`
+- **提示词 / 说明**：Cinematic insert shot from the last performance in a small seaside theatre. An elderly pianist's right hand in a black dinner-jacket sleeve with a narrow white cuff, suspended in the instant of playing the last quiet chord on a concert grand. The entire single hand dominates the frame from wrist to fingertips. Looking diagonally down across the keys from just above his right shoulder. The thumb and little finger depr
+- **标签**：写实、实拍样图、摄影、V9原生、realism、gallery、photography、v9、closing-night
+- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/closing-night.md) · 许可：`MIT`
 
-<a id="jesse-img-sea-air"></a>
-### Midjourney Realism Gallery: sea-air (`jesse-img-sea-air`)
+<a id="mia-mix-3633824304-z7c2z8i"></a>
+### 复古网点角色设定 (`mia-mix-3633824304-z7c2z8i`)
 
-![Midjourney Realism Gallery: sea-air](../../media/styles/jesse-img-sea-air.jpg)
+<img src="../../media/styles/mia-mix-3633824304-z7c2z8i.jpg" width="240" alt="复古网点角色设定 #1"> <img src="../../media/styles/mia-mix-3633824304-z7c2z8i-2.jpg" width="240" alt="复古网点角色设定 #2"> <img src="../../media/styles/mia-mix-3633824304-z7c2z8i-3.jpg" width="240" alt="复古网点角色设定 #3"> <img src="../../media/styles/mia-mix-3633824304-z7c2z8i-4.jpg" width="240" alt="复古网点角色设定 #4"> <img src="../../media/styles/mia-mix-3633824304-z7c2z8i-5.jpg" width="240" alt="复古网点角色设定 #5">
 
-- **类型 / 版本**：`prompt` / `v9`（V9 样图）
-- **参数**：`--v 9 --raw`
-- **提示词 / 说明**：Realism study (sea air)
-- **标签**：写实、摄影、V9原生、realism、photography、v9、sea-air
-- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/images/sea-air.jpg) · 许可：`MIT`
-
-<a id="jesse-img-silver"></a>
-### Midjourney Realism Gallery: silver (`jesse-img-silver`)
-
-![Midjourney Realism Gallery: silver](../../media/styles/jesse-img-silver.jpg)
-
-- **类型 / 版本**：`prompt` / `v9`（V9 样图）
-- **参数**：`--v 9 --raw`
-- **提示词 / 说明**：Realism study (silver)
-- **标签**：写实、摄影、V9原生、realism、photography、v9、silver
-- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/images/silver.jpg) · 许可：`MIT`
-
-<a id="jesse-img-smile-lines"></a>
-### Midjourney Realism Gallery: smile-lines (`jesse-img-smile-lines`)
-
-![Midjourney Realism Gallery: smile-lines](../../media/styles/jesse-img-smile-lines.jpg)
-
-- **类型 / 版本**：`prompt` / `v9`（V9 样图）
-- **参数**：`--v 9 --raw`
-- **提示词 / 说明**：Realism study (smile lines)
-- **标签**：写实、摄影、V9原生、realism、photography、v9、smile-lines
-- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/images/smile-lines.jpg) · 许可：`MIT`
-
-<a id="jesse-img-stillness"></a>
-### Midjourney Realism Gallery: stillness (`jesse-img-stillness`)
-
-![Midjourney Realism Gallery: stillness](../../media/styles/jesse-img-stillness.jpg)
-
-- **类型 / 版本**：`prompt` / `v9`（V9 样图）
-- **参数**：`--v 9 --raw`
-- **提示词 / 说明**：Realism study (stillness)
-- **标签**：写实、摄影、V9原生、realism、photography、v9、stillness
-- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/images/stillness.jpg) · 许可：`MIT`
-
-<a id="jesse-img-the-laugh"></a>
-### Midjourney Realism Gallery: the-laugh (`jesse-img-the-laugh`)
-
-![Midjourney Realism Gallery: the-laugh](../../media/styles/jesse-img-the-laugh.jpg)
-
-- **类型 / 版本**：`prompt` / `v9`（V9 样图）
-- **参数**：`--v 9 --raw`
-- **提示词 / 说明**：Realism study (the laugh)
-- **标签**：写实、摄影、V9原生、realism、photography、v9、the-laugh
-- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/images/the-laugh.jpg) · 许可：`MIT`
-
-<a id="jesse-img-voice-note"></a>
-### Midjourney Realism Gallery: voice-note (`jesse-img-voice-note`)
-
-![Midjourney Realism Gallery: voice-note](../../media/styles/jesse-img-voice-note.jpg)
-
-- **类型 / 版本**：`prompt` / `v9`（V9 样图）
-- **参数**：`--v 9 --raw`
-- **提示词 / 说明**：Realism study (voice note)
-- **标签**：写实、摄影、V9原生、realism、photography、v9、voice-note
-- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/images/voice-note.jpg) · 许可：`MIT`
-
-<a id="jesse-img-what-she-said"></a>
-### Midjourney Realism Gallery: what-she-said (`jesse-img-what-she-said`)
-
-![Midjourney Realism Gallery: what-she-said](../../media/styles/jesse-img-what-she-said.jpg)
-
-- **类型 / 版本**：`prompt` / `v9`（V9 样图）
-- **参数**：`--v 9 --raw`
-- **提示词 / 说明**：Realism study (what she said)
-- **标签**：写实、摄影、V9原生、realism、photography、v9、what-she-said
-- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/images/what-she-said.jpg) · 许可：`MIT`
-
-<a id="jesse-img-within-reach"></a>
-### Midjourney Realism Gallery: within-reach (`jesse-img-within-reach`)
-
-![Midjourney Realism Gallery: within-reach](../../media/styles/jesse-img-within-reach.jpg)
-
-- **类型 / 版本**：`prompt` / `v9`（V9 样图）
-- **参数**：`--v 9 --raw`
-- **提示词 / 说明**：Realism study (within reach)
-- **标签**：写实、摄影、V9原生、realism、photography、v9、within-reach
-- **来源**：[`jessemetcalfe/midjourney-realism`](https://github.com/jessemetcalfe/midjourney-realism/blob/dff722634d7d32ff0b5b6dd8f72bf5c7175ffcf0/gallery/images/within-reach.jpg) · 许可：`MIT`
+- **类型 / 版本**：`combo` / `v9`（V9 样图）
+- **参数**：`--ar 3:4 --sref 3633824304 3683770044::3.5 --profile z7c2z8i --stylize 1000 --hd --v 9`
+- **提示词 / 说明**：粗细变化的墨线加平涂，纸张底色带一点网点颗粒，红、蓝、薄荷绿撞色很亮。一张图里同时放全身正面和面部大特写，人物、机甲、怪物都能出，像 90 年代动画设定稿。 作者提示词模板：{角色描述}，两种视角，全身正面，面部特写，简洁的白色背景
+- **标签**：V9风格配方、角色设定、机甲/怪物设计、动画风海报、IP 人设、v9、style-atlas、#3a5fa8、#d9483b、#9fc49a
+- **来源**：[`mia981028/style-atlas`](https://github.com/mia981028/style-atlas/blob/489ea3df7a10fb05eedbd8a208fbc288c730e5b6/styles.json) · 许可：`无（仅私有自用）`
 
 <a id="mia-mix-1irsfzt"></a>
 ### sref 3529837638 (`mia-mix-1irsfzt`)
 
-![sref 3529837638](../../media/styles/mia-mix-1irsfzt.jpg)
+<img src="../../media/styles/mia-mix-1irsfzt.jpg" width="240" alt="sref 3529837638 #1"> <img src="../../media/styles/mia-mix-1irsfzt-2.jpg" width="240" alt="sref 3529837638 #2">
 
 - **类型 / 版本**：`combo` / `v9`（V9 样图）
 - **参数**：`--sref 3529837638 --profile 423jq1r --profile a57qhy2 --v 9`
 - **提示词 / 说明**：印刷のようなコラージュ表現。高品質な日本アニメの2次元表現。インクズレ。50年代のポストカード印刷の質感。粗い網点。限界を超えた高品質。二十代後半のサンタにコスプレしたヒップホップの日本人男性が立っているシーンを描いてください。明るい秋の午後。男性の髪色はプラチナブロンドのベリ…
 - **标签**：V9风格配方、风格混搭、v9、style-atlas、#af5234、#566c90、#c9a896
 - **MJ 作品页（人工打开）**：https://www.midjourney.com/jobs/dc7e2ef8-53bd-4345-97b1-17c2b60f0749?index=3
-- **来源**：[`mia981028/style-atlas`](https://github.com/mia981028/style-atlas/blob/5e498fb97b101ec620786df61eef3c2594a6d376/styles.json) · 许可：`无（仅私有自用）`
-
-<a id="mia-mix-1xftw0m"></a>
-### sref 4039530655::2 (`mia-mix-1xftw0m`)
-
-![sref 4039530655::2](../../media/styles/mia-mix-1xftw0m.jpg)
-
-- **类型 / 版本**：`sref` / `v9`（V9 样图）
-- **参数**：`--sref 4039530655::2 --sref 3127424728::3 --sref 2422710014::1 --sref 3226659544`
-- **提示词 / 说明**：an extreme close up portrait of a person with glistening skin and vivid green eyes rosasnv
-- **标签**：V9风格配方、风格混搭、v9、style-atlas、#8e5250、#51312b、#6c89cf
-- **MJ 作品页（人工打开）**：https://www.midjourney.com/jobs/8169710a-b78c-4924-81e1-148d376fd64e?index=1
-- **来源**：[`mia981028/style-atlas`](https://github.com/mia981028/style-atlas/blob/5e498fb97b101ec620786df61eef3c2594a6d376/styles.json) · 许可：`无（仅私有自用）`
-
-<a id="mia-mix-1dapfvt"></a>
-### sref https://s.mj.run/a4B7pCzgEvY (`mia-mix-1dapfvt`)
-
-![sref https://s.mj.run/a4B7pCzgEvY](../../media/styles/mia-mix-1dapfvt.jpg)
-
-- **类型 / 版本**：`combo` / `v9`（V9 样图）
-- **参数**：`--sref https://s.mj.run/a4B7pCzgEvY --sref https://s.mj.run/Yyjo2C-p_00 --sref https://s.mj.run/ZM5Oa8cde7s --sref https://s.mj.run/YAIFF40jDYs --sref https://s.mj.run/RK7cNIRN5wc --sref https://s.mj.run/ht1kq4CmnhI --sref https://s.mj.run/4VWdDtzo5Uc --sref https://s.mj.run/4K6KPbj2Cek --sref https://s.mj.run/R74NDeb07Z0 --sref https://s.mj.run/qyvhOYh4qH4 --sref https://s.mj.run/bFDyaRR8ow4 --sref https://s.mj.run/Cfwa1Vaih2o --sref https://s.mj.run/g20tJvdOxAg --sref https://s.mj.run/KdJSeiaqty0 --sref https://s.mj.run/LKFKxCSwLYU --sref https://s.mj.run/WiY7wYSgr80 --profile tqfolo7 --profile qui1u4j`
-- **提示词 / 说明**：a pig, white background hizcjxt
-- **标签**：V9风格配方、风格混搭、v9、style-atlas、#906c73、#fefefe、#ce8a95
-- **MJ 作品页（人工打开）**：https://www.midjourney.com/jobs/c0f6e7fa-4f44-4d4a-835b-9da7e204f545?index=0
-- **来源**：[`mia981028/style-atlas`](https://github.com/mia981028/style-atlas/blob/5e498fb97b101ec620786df61eef3c2594a6d376/styles.json) · 许可：`无（仅私有自用）`
-
-<a id="mia-mix-qlym59"></a>
-### sref https://s.mj.run/9X0_2yvJQC0 (`mia-mix-qlym59`)
-
-![sref https://s.mj.run/9X0_2yvJQC0](../../media/styles/mia-mix-qlym59.jpg)
-
-- **类型 / 版本**：`combo` / `v9`（V9 样图）
-- **参数**：`--sref https://s.mj.run/9X0_2yvJQC0 https://s.mj.run/7dZb2tfPSg8 --profile 6xamojk`
-- **提示词 / 说明**：SIMONE WEIL, French philosopher, thirty-three years old, frontal head-and-shoulders portrait looking straight at the viewer, centered and s…
-- **标签**：V9风格配方、风格混搭、v9、style-atlas、#d94326、#060d0a、#6d6856
-- **MJ 作品页（人工打开）**：https://www.midjourney.com/jobs/6a64e6ae-3220-4dc7-8968-157981784b0d?index=0
-- **来源**：[`mia981028/style-atlas`](https://github.com/mia981028/style-atlas/blob/5e498fb97b101ec620786df61eef3c2594a6d376/styles.json) · 许可：`无（仅私有自用）`
-
-<a id="mia-mix-13azqi3"></a>
-### sref 2791842605 (`mia-mix-13azqi3`)
-
-![sref 2791842605](../../media/styles/mia-mix-13azqi3.jpg)
-
-- **类型 / 版本**：`combo` / `v9`（V9 样图）
-- **参数**：`--sref 2791842605 --profile lnu5iwt`
-- **提示词 / 说明**：Poster. Illustration. A stylized, "chibi"-style kitten with an annoyed expression, depicted as a software engineer, is using a computer and…
-- **标签**：V9风格配方、风格混搭、v9、style-atlas、#1d220e、#9899b2、#4a4e4f
-- **MJ 作品页（人工打开）**：https://www.midjourney.com/jobs/74324bbd-3b16-4bb4-ab9b-d10eab268bc5?index=1
-- **来源**：[`mia981028/style-atlas`](https://github.com/mia981028/style-atlas/blob/5e498fb97b101ec620786df61eef3c2594a6d376/styles.json) · 许可：`无（仅私有自用）`
-
-<a id="mia-mix-arvlh3"></a>
-### Lloyd Creates · 3495884147 (`mia-mix-arvlh3`)
-
-![Lloyd Creates · 3495884147](../../media/styles/mia-mix-arvlh3.jpg)
-
-- **类型 / 版本**：`sref` / `v9`（V9 样图）
-- **参数**：`--sref 3495884147 1834898685::3`
-- **提示词 / 说明**：Midjourney 8.2 vs Niji 8 which one do you like?
-- **标签**：V9风格配方、风格混搭、v9、style-atlas、#19272e、#365469、#657b8c
-- **来源**：[`mia981028/style-atlas`](https://github.com/mia981028/style-atlas/blob/5e498fb97b101ec620786df61eef3c2594a6d376/styles.json) · 许可：`无（仅私有自用）`
-
-<a id="mia-mix-lp0any"></a>
-### sref 205059193 (`mia-mix-lp0any`)
-
-![sref 205059193](../../media/styles/mia-mix-lp0any.jpg)
-
-- **类型 / 版本**：`combo` / `v9`（V9 样图）
-- **参数**：`--sref 205059193 --profile mwc45dq --profile c5izeiu`
-- **提示词 / 说明**：a cute textured digital painting,Preserve the entire current composition exactly as it is: a dense flock of white Hello kitty in a vertical…
-- **标签**：V9风格配方、风格混搭、v9、style-atlas、#cdd0ec、#336acb、#96a9d0
-- **MJ 作品页（人工打开）**：https://www.midjourney.com/jobs/0a9497e7-e832-4d3e-8714-850620fcee41?index=3
-- **来源**：[`mia981028/style-atlas`](https://github.com/mia981028/style-atlas/blob/5e498fb97b101ec620786df61eef3c2594a6d376/styles.json) · 许可：`无（仅私有自用）`
-
-<a id="mia-mix-1ffp9ll"></a>
-### sref 3925989607 (`mia-mix-1ffp9ll`)
-
-![sref 3925989607](../../media/styles/mia-mix-1ffp9ll.jpg)
-
-- **类型 / 版本**：`combo` / `v9`（V9 样图）
-- **参数**：`--sref 3925989607 --profile 1uea8zt --stylize 75`
-- **提示词 / 说明**：orange beast of hunger on two feet, no background, t pose
-- **标签**：V9风格配方、风格混搭、v9、style-atlas、#fd4823、#72b9fc、#edeff1
-- **MJ 作品页（人工打开）**：https://www.midjourney.com/jobs/20f260aa-12bf-474d-bda3-12db845c1ec3?index=2
-- **来源**：[`mia981028/style-atlas`](https://github.com/mia981028/style-atlas/blob/5e498fb97b101ec620786df61eef3c2594a6d376/styles.json) · 许可：`无（仅私有自用）`
-
-<a id="mia-7963391236"></a>
-### 洋红长腿角色 (`mia-7963391236`)
-
-![洋红长腿角色](../../media/styles/mia-7963391236.jpg)
-
-- **类型 / 版本**：`sref` / `v9`（V9 样图）
-- **参数**：`--sref 7963391236`
-- **提示词 / 说明**：极细长的四肢拉开角色轮廓，洋红边缘光勾出脸和衣褶，背景压在暗青灰里。
-- **标签**：V9风格配方、角色设定、三视图、短片角色开发、v9、style-atlas、#be267b、#473b51、#728083
-- **来源**：[`mia981028/style-atlas`](https://github.com/mia981028/style-atlas/blob/5e498fb97b101ec620786df61eef3c2594a6d376/styles.json) · 许可：`无（仅私有自用）`
-
-<a id="mia-1599144119"></a>
-### 街头手工木偶 (`mia-1599144119`)
-
-![街头手工木偶](../../media/styles/mia-1599144119.jpg)
-
-- **类型 / 版本**：`sref` / `v9`（V9 样图）
-- **参数**：`--sref 1599144119`
-- **提示词 / 说明**：毛线头发、针织帽和手绘大眼睛保留了手作的痕迹，红蓝衣装从虚化的涂鸦墙前跳出来。
-- **标签**：V9风格配方、定格动画风短片、玩偶 IP、角色设定、v9、style-atlas、#c44839、#28546b、#ab8967
-- **来源**：[`mia981028/style-atlas`](https://github.com/mia981028/style-atlas/blob/5e498fb97b101ec620786df61eef3c2594a6d376/styles.json) · 许可：`无（仅私有自用）`
-
-<a id="mia-3414761933"></a>
-### 霓虹绒面玩具 (`mia-3414761933`)
-
-![霓虹绒面玩具](../../media/styles/mia-3414761933.jpg)
-
-- **类型 / 版本**：`sref` / `v9`（V9 样图）
-- **参数**：`--sref 3414761933`
-- **提示词 / 说明**：粉紫霓虹照亮绒面和颗粒，暗背景衬出玩具轮廓。女孩、橘猫和机器人的实测图里，都能看到这组配色和光感。
-- **标签**：V9风格配方、潮玩海报、夜景小场景、玩具 IP、v9、style-atlas、#eb76bd、#8055a5、#37304b
-- **来源**：[`mia981028/style-atlas`](https://github.com/mia981028/style-atlas/blob/5e498fb97b101ec620786df61eef3c2594a6d376/styles.json) · 许可：`无（仅私有自用）`
+- **来源**：[`mia981028/style-atlas`](https://github.com/mia981028/style-atlas/blob/489ea3df7a10fb05eedbd8a208fbc288c730e5b6/styles.json) · 许可：`无（仅私有自用）`
 
 <a id="nereo-001-90s-tennis-club-editorial"></a>
 ### 90年代复古网球俱乐部运动时尚大片 (`nereo-001-90s-tennis-club-editorial`)
@@ -725,36 +609,53 @@
 - **标签**：V9原生、v9、Stylized Illustration
 - **来源**：[`nereo-io/awesome-midjourney-v9-prompts`](https://x.com/old_pgmrs_will/status/2131032909679304998) · 许可：`CC-BY-4.0`
 
+<a id="seo-v9-01"></a>
+### V9 英伦艺术摄影：트라이플 앞의 눈물 (`seo-v9-01`)
+
+![V9 英伦艺术摄影：트라이플 앞의 눈물](../../media/styles/seo-v9-01.jpg)
+
+- **类型 / 版本**：`prompt` / `v9`（V9 样图）
+- **参数**：`--ar 4:5 --v 9 --exp 40 --stylize 400
+
+[2단계 Nano Banana 3 얼굴 교체, image 1 = 1단계 결과, image 2 = 서소영 실사 모던 정면 정본]
+Edit image 1: replace only the face of the woman in image 1 with the face of the woman in image 2, so she becomes clearly the same person as in image 2. Match the identity from image 2 closely: eye shape and eyelids, grey-brown eyes, eyebrows, nose bridge and tip, lip shape, cheeks, face shape and jawline. Keep everything else in image 1 exactly unchanged: framing, pose, head angle looking straight into the camera, the long wavy black hair with centre part, the long purple beaded drop earrings, the camel teddy coat, the tall cherry trifle tower, the pink rotary telephone, the teal kitchen cabinets and framed portraits, the yellow table, all colours, the hard frontal flash lighting, the film grain and the editorial photo look. Keep her serious, slightly melancholic expression and the single tear on her cheek. Blend the new face with the lighting, skin texture and colour grading of image 1 so it looks like one untouched photograph.
+
+[3단계 Nano Banana 3 좌우 확장, 4:5 교체본 양옆에 회색 빈 칸을 붙여 4:3으로]
+Outpaint this photograph. The flat grey bands on the left and right are empty canvas. Fill them by extending the same 1960s English kitchen naturally to the left and right: more turquoise lacquered cupboards above, the white wall with more framed retro portraits, the stainless steel counter with kitchen clutter, more of the yellow formica table in the foreground with small plates and cherries, all lit by the same hard frontal on-camera flash with the same film grain, colours and perspective. Keep the centre of the image exactly as it is: the woman, her face, her tear, her hair, earrings and coat, the cherry trifle tower and the pink rotary telephone must not change at all. No grey left anywhere, no seams, one continuous untouched editorial photograph in 4:3 landscape.`
+- **提示词 / 说明**：Miles Aldridge style hyperreal colour fashion photograph. A young Korean woman with long wavy black hair, long purple beaded earrings and a camel coat sits perfectly still at a lemon-yellow formica table in a glossy 1960s English kitchen with turquoise cupboards, in front of a towering red-and-white trifle, a single tear on her cheek, a pink rotary telephone off the hook beside her. Lacquered surfaces, candy colours,
+- **标签**：V9原生、艺术摄影、人像、胶片感、v9、editorial、art-photography、portrait、exp
+- **来源**：[`eiaserinnys/seosoyoung-blog`](https://github.com/eiaserinnys/seosoyoung-blog/blob/0432e9d32f4642a7baf004e90792970b1ee76f7e/content/gallery/mj-v9-british-art-photo.md) · 许可：`MIT`
+
 <a id="seo-v9-02"></a>
 ### V9 英伦艺术摄影：빙고장의 EYES DOWN (`seo-v9-02`)
 
-![V9 英伦艺术摄影：빙고장의 EYES DOWN](../../media/styles/seo-v9-02.jpg)
+<img src="../../media/styles/seo-v9-02.jpg" width="240" alt="V9 英伦艺术摄影：빙고장의 EYES DOWN #1"> <img src="../../media/styles/seo-v9-02-2.jpg" width="240" alt="V9 英伦艺术摄影：빙고장의 EYES DOWN #2">
 
 - **类型 / 版本**：`prompt` / `v9`（V9 样图）
 - **参数**：`--ar 3:2 --v 9 --exp 40 --stylize 400 --hd`
 - **提示词 / 说明**：Miles Aldridge style hyperreal colour photograph, wide landscape frame. A young Korean woman with long wavy black hair parted in the centre and long purple beaded drop earrings, wearing a camel teddy coat, sits alone at a long table in a garish seaside bingo hall, a single bingo card and a pink dabber in front of her, rows of empty red velvet chairs, plush prize toys stacked on shelves, a buzzing neon sign on the bac
 - **标签**：V9原生、艺术摄影、人像、胶片感、v9、editorial、art-photography、portrait、exp
-- **来源**：[`eiaserinnys/seosoyoung-blog`](https://github.com/eiaserinnys/seosoyoung-blog/blob/613f943951d2751d8ac797c5ad1b3fb2fd1e3724/content/gallery/mj-v9-british-art-photo.md) · 许可：`MIT`
+- **来源**：[`eiaserinnys/seosoyoung-blog`](https://github.com/eiaserinnys/seosoyoung-blog/blob/0432e9d32f4642a7baf004e90792970b1ee76f7e/content/gallery/mj-v9-british-art-photo.md) · 许可：`MIT`
 
 <a id="seo-v9-03"></a>
 ### V9 英伦艺术摄影：플라밍고 튜브와 구립 수영장 (`seo-v9-03`)
 
-![V9 英伦艺术摄影：플라밍고 튜브와 구립 수영장](../../media/styles/seo-v9-03.jpg)
+<img src="../../media/styles/seo-v9-03.jpg" width="240" alt="V9 英伦艺术摄影：플라밍고 튜브와 구립 수영장 #1"> <img src="../../media/styles/seo-v9-03-2.jpg" width="240" alt="V9 英伦艺术摄影：플라밍고 튜브와 구립 수영장 #2">
 
 - **类型 / 版本**：`prompt` / `v9`（V9 样图）
 - **参数**：`--ar 3:2 --v 9 --exp 40 --stylize 400 --hd`
 - **提示词 / 说明**：Miles Aldridge style hyperreal colour photograph, wide landscape frame. A young Korean woman with long wavy black hair parted in the centre and long purple beaded drop earrings, fully dressed in a camel coat and patent heels, sits on the tiled edge of a turquoise council swimming pool with her feet in the water, a giant pink inflatable flamingo floating beside her, lane ropes in red and white, a yellow plastic sign r
 - **标签**：V9原生、艺术摄影、人像、胶片感、v9、editorial、art-photography、portrait、exp
-- **来源**：[`eiaserinnys/seosoyoung-blog`](https://github.com/eiaserinnys/seosoyoung-blog/blob/613f943951d2751d8ac797c5ad1b3fb2fd1e3724/content/gallery/mj-v9-british-art-photo.md) · 许可：`MIT`
+- **来源**：[`eiaserinnys/seosoyoung-blog`](https://github.com/eiaserinnys/seosoyoung-blog/blob/0432e9d32f4642a7baf004e90792970b1ee76f7e/content/gallery/mj-v9-british-art-photo.md) · 许可：`MIT`
 
 <a id="seo-v9-04"></a>
 ### V9 英伦艺术摄影：신혼 스위트의 초록 젤리 (`seo-v9-04`)
 
-![V9 英伦艺术摄影：신혼 스위트의 초록 젤리](../../media/styles/seo-v9-04.jpg)
+<img src="../../media/styles/seo-v9-04.jpg" width="240" alt="V9 英伦艺术摄影：신혼 스위트의 초록 젤리 #1"> <img src="../../media/styles/seo-v9-04-2.jpg" width="240" alt="V9 英伦艺术摄影：신혼 스위트의 초록 젤리 #2">
 
 - **类型 / 版本**：`prompt` / `v9`（V9 样图）
 - **参数**：`--ar 3:2 --v 9 --exp 40 --stylize 400 --hd`
 - **提示词 / 说明**：Miles Aldridge style hyperreal colour photograph, wide landscape frame. A young Korean woman with long wavy black hair parted in the centre and long purple beaded drop earrings, wearing a camel teddy coat, sits bolt upright on a red heart-shaped bed in a faded honeymoon hotel suite with mirrored walls, shell-pink carpet and gold swan taps, holding a wobbling green jelly mould on a silver plate, a heart-shaped jacuzzi
 - **标签**：V9原生、艺术摄影、人像、胶片感、v9、editorial、art-photography、portrait、exp
-- **来源**：[`eiaserinnys/seosoyoung-blog`](https://github.com/eiaserinnys/seosoyoung-blog/blob/613f943951d2751d8ac797c5ad1b3fb2fd1e3724/content/gallery/mj-v9-british-art-photo.md) · 许可：`MIT`
+- **来源**：[`eiaserinnys/seosoyoung-blog`](https://github.com/eiaserinnys/seosoyoung-blog/blob/0432e9d32f4642a7baf004e90792970b1ee76f7e/content/gallery/mj-v9-british-art-photo.md) · 许可：`MIT`
 

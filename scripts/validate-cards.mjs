@@ -3,10 +3,14 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  CARD_TYPES, MODEL_VERSIONS, ROOT_DIR, listJsonlFiles, readJsonl,
+  CARD_TYPES, MODEL_VERSIONS, ROOT_DIR, SPEC_OVERVIEW_PATH,
+  extractMjRules, listJsonlFiles, readJsonl,
 } from './lib/common.mjs';
+import { preflightPrompt } from './preflight.mjs';
 
-export function validateCardRecord(card, { rootDir = ROOT_DIR, checkPreviewExists = true } = {}) {
+const VALID_PROVENANCE = new Set(['verbatim', 'inferred', 'reference_doc']);
+
+export function validateCardRecord(card, { rootDir = ROOT_DIR, checkPreviewExists = true, rules = null } = {}) {
   const errors = [];
   if (!card || typeof card !== 'object') return ['记录不是对象'];
   const id = card.id || '(missing-id)';
@@ -16,6 +20,12 @@ export function validateCardRecord(card, { rootDir = ROOT_DIR, checkPreviewExist
   if (typeof card.params !== 'string') errors.push(`${id}: params 须为字符串`);
   if (!MODEL_VERSIONS.includes(card.model_version)) {
     errors.push(`${id}: 非法 model_version=${card.model_version}`);
+  }
+  if (card.prompt_provenance !== undefined && !VALID_PROVENANCE.has(card.prompt_provenance)) {
+    errors.push(`${id}: 非法 prompt_provenance=${card.prompt_provenance}`);
+  }
+  if (card.start_frame_prompt !== undefined && card.start_frame_prompt !== null && typeof card.start_frame_prompt !== 'string') {
+    errors.push(`${id}: start_frame_prompt 须为字符串`);
   }
   for (const field of ['tags_zh', 'tags_en', 'use_cases']) {
     if (!Array.isArray(card[field]) || card[field].some((x) => typeof x !== 'string')) {
@@ -43,6 +53,19 @@ export function validateCardRecord(card, { rootDir = ROOT_DIR, checkPreviewExist
       errors.push(`${id}: preview 文件不存在 (${card.preview})`);
     }
   }
+  if (card.previews !== undefined) {
+    if (!Array.isArray(card.previews) || card.previews.some((p) => typeof p !== 'string' || !p)) {
+      errors.push(`${id}: previews 须为非空字符串数组`);
+    } else {
+      for (const p of card.previews) {
+        if (/^https?:\/\//i.test(p)) {
+          errors.push(`${id}: previews 不得含外链 (${p})`);
+        } else if (checkPreviewExists && !existsSync(join(rootDir, p))) {
+          errors.push(`${id}: previews 文件不存在 (${p})`);
+        }
+      }
+    }
+  }
   if (!(card.preview_note === null || card.preview_note === undefined || typeof card.preview_note === 'string')) {
     errors.push(`${id}: preview_note 须为字符串或 null`);
   }
@@ -51,6 +74,15 @@ export function validateCardRecord(card, { rootDir = ROOT_DIR, checkPreviewExist
   }
   if (typeof card.verified_at !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(card.verified_at)) {
     errors.push(`${id}: verified_at 须为 YYYY-MM-DD`);
+  }
+
+  // Enforce every video_prompt card passes Video V1 preflight (#15)
+  if (card.type === 'video_prompt' && rules) {
+    const combined = `${card.text || ''} ${card.params || ''}`.trim();
+    const res = preflightPrompt(combined, { video: true, rules });
+    if (!res.ok) {
+      errors.push(`${id}: video_prompt 未通过视频预检 (${res.errors[0]})`);
+    }
   }
   return errors;
 }
@@ -74,6 +106,10 @@ export function validateDataDir(rootDir = ROOT_DIR) {
   const seenCardIds = new Set();
   let cardCount = 0;
   let lexiconCount = 0;
+  const specPath = join(rootDir, 'docs/spec/00-overview.md');
+  const rules = existsSync(specPath)
+    ? extractMjRules(specPath)
+    : (existsSync(SPEC_OVERVIEW_PATH) ? extractMjRules(SPEC_OVERVIEW_PATH) : null);
 
   for (const dir of [join(rootDir, 'data/mine'), join(rootDir, 'data/cards')]) {
     for (const file of listJsonlFiles(dir)) {
@@ -91,7 +127,7 @@ export function validateDataDir(rootDir = ROOT_DIR) {
         } else if (row?.id) {
           seenCardIds.add(row.id);
         }
-        for (const err of validateCardRecord(row, { rootDir })) {
+        for (const err of validateCardRecord(row, { rootDir, rules })) {
           errors.push(`${file}: ${err}`);
           if (errors.length >= 50) return { errors, cardCount, lexiconCount };
         }
@@ -127,7 +163,7 @@ function main() {
     for (const err of errors) console.error(`  - ${err}`);
     process.exit(1);
   }
-  console.log(`[validate-cards] 通过：资源卡 ${cardCount} 张，词条 ${lexiconCount} 条`);
+  console.log(`[validate-cards] 通过：资源卡 ${cardCount} 张，词条 ${lexiconCount} 条（含 video_prompt 全量预检）`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
