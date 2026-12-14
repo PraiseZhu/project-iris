@@ -10,6 +10,118 @@ import { preflightPrompt } from './preflight.mjs';
 
 const VALID_PROVENANCE = new Set(['verbatim', 'inferred', 'reference_doc']);
 
+/**
+ * 判断路径或 URL pathname 是否把多个文件路径用 `+` 拼接成一个（#23）。
+ * 仅作用于路径文本，不限制 URL 查询参数（如 `?q=light+blue`）或片段。
+ */
+export function hasConcatenatedSourcePath(pathStr) {
+  const s = String(pathStr || '');
+  if (!s.includes('+')) return false;
+  if (/\.[a-z0-9]{1,8}\+/i.test(s)) return true;
+  if (/[^+]\+[^+/\s][^+\s]*\.[a-z0-9]{1,8}(?:$|\+)/i.test(s)) return true;
+  if (/(?:^|\/)[^+/\s]+\+[^+/\s]+\//i.test(s)) return true;
+  if (/\s+\+\s+/.test(s)) return true;
+  return false;
+}
+
+function parseAndValidateSourceUrl(rawUrl) {
+  if (typeof rawUrl !== 'string' || !rawUrl.trim()) {
+    return { ok: false, reason: '为空或非字符串' };
+  }
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return { ok: false, reason: 'URL 格式非法' };
+  }
+  if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+    return { ok: false, reason: `协议非法 (${parsed.protocol})` };
+  }
+  if (!parsed.hostname) {
+    return { ok: false, reason: '缺少主机名' };
+  }
+  let decodedPath = parsed.pathname;
+  try {
+    decodedPath = decodeURIComponent(parsed.pathname);
+  } catch {
+    // Keep raw pathname if percent-encoding is malformed
+  }
+  if (hasConcatenatedSourcePath(decodedPath) || hasConcatenatedSourcePath(parsed.pathname)) {
+    return { ok: false, reason: 'pathname 含多路径 + 拼接' };
+  }
+  return { ok: true, parsed, decodedPath };
+}
+
+function validateSourceFields(id, source, { requireSha = true, requireLicenseField = true } = {}) {
+  const errors = [];
+  if (!source || typeof source !== 'object') {
+    errors.push(`${id}: 缺少 source 对象`);
+    return errors;
+  }
+  const requiredKeys = requireSha ? ['repo', 'path', 'sha', 'url'] : ['repo', 'path', 'url'];
+  for (const key of requiredKeys) {
+    if (typeof source[key] !== 'string' || !source[key]) {
+      errors.push(`${id}: source.${key} 须为非空字符串`);
+    }
+  }
+  if (typeof source.path === 'string' && source.path && hasConcatenatedSourcePath(source.path)) {
+    errors.push(`${id}: source.path 不得使用 + 拼接多文件 (${source.path})`);
+  }
+  if (typeof source.url === 'string' && source.url) {
+    const check = parseAndValidateSourceUrl(source.url);
+    if (!check.ok) {
+      errors.push(`${id}: source.url 非法（${check.reason}：${source.url}）`);
+    }
+  }
+  if (source.paths !== undefined) {
+    if (!Array.isArray(source.paths) || source.paths.length === 0) {
+      errors.push(`${id}: source.paths 须为非空字符串数组`);
+    } else {
+      for (const p of source.paths) {
+        if (typeof p !== 'string' || !p || hasConcatenatedSourcePath(p)) {
+          errors.push(`${id}: source.paths 含非法或拼接路径 (${p})`);
+        }
+      }
+      if (typeof source.path === 'string' && !source.paths.includes(source.path)) {
+        errors.push(`${id}: source.path (${source.path}) 未包含在 source.paths 中`);
+      }
+    }
+  }
+  if (source.urls !== undefined) {
+    if (!Array.isArray(source.urls) || source.urls.length === 0) {
+      errors.push(`${id}: source.urls 须为非空 URL 数组`);
+    } else {
+      const parsedUrls = [];
+      for (const u of source.urls) {
+        const check = parseAndValidateSourceUrl(u);
+        if (!check.ok) {
+          errors.push(`${id}: source.urls 含非法项（${check.reason}：${u}）`);
+        } else {
+          parsedUrls.push(check);
+        }
+      }
+      if (typeof source.url === 'string' && !source.urls.includes(source.url)) {
+        errors.push(`${id}: source.url (${source.url}) 未包含在 source.urls 中`);
+      }
+      if (Array.isArray(source.paths) && source.paths.length === source.urls.length && parsedUrls.length === source.urls.length) {
+        for (let i = 0; i < source.paths.length; i++) {
+          const normPath = String(source.paths[i]).replace(/^\/+/, '');
+          const normDecoded = parsedUrls[i].decodedPath.replace(/^\/+/, '');
+          if (!normDecoded.endsWith(normPath)) {
+            errors.push(`${id}: source.urls[${i}] 路径与 source.paths[${i}] (${normPath}) 不匹配`);
+          }
+        }
+      } else if (Array.isArray(source.paths) && source.paths.length !== source.urls.length) {
+        errors.push(`${id}: source.paths (${source.paths.length}) 与 source.urls (${source.urls.length}) 长度不一致`);
+      }
+    }
+  }
+  if (requireLicenseField && !(source.license === null || typeof source.license === 'string')) {
+    errors.push(`${id}: source.license 须为字符串或 null`);
+  }
+  return errors;
+}
+
 export function validateCardRecord(card, { rootDir = ROOT_DIR, checkPreviewExists = true, rules = null } = {}) {
   const errors = [];
   if (!card || typeof card !== 'object') return ['记录不是对象'];
@@ -32,29 +144,7 @@ export function validateCardRecord(card, { rootDir = ROOT_DIR, checkPreviewExist
       errors.push(`${id}: ${field} 须为字符串数组`);
     }
   }
-  if (!card.source || typeof card.source !== 'object') {
-    errors.push(`${id}: 缺少 source 对象`);
-  } else {
-    for (const key of ['repo', 'path', 'sha', 'url']) {
-      if (typeof card.source[key] !== 'string' || !card.source[key]) {
-        errors.push(`${id}: source.${key} 须为非空字符串`);
-      }
-    }
-    if (typeof card.source.path === 'string' && card.source.path.includes('+')) {
-      errors.push(`${id}: source.path 不得使用 + 拼接多文件 (${card.source.path})`);
-    }
-    if (typeof card.source.url === 'string' && (!/^https?:\/\//.test(card.source.url) || card.source.url.includes('+'))) {
-      errors.push(`${id}: source.url 非法或含拼接路径 (${card.source.url})`);
-    }
-    if (card.source.urls !== undefined) {
-      if (!Array.isArray(card.source.urls) || card.source.urls.some((u) => typeof u !== 'string' || !/^https?:\/\//.test(u) || u.includes('+'))) {
-        errors.push(`${id}: source.urls 须为合法 URL 数组且不得含 + 拼接`);
-      }
-    }
-    if (!(card.source.license === null || typeof card.source.license === 'string')) {
-      errors.push(`${id}: source.license 须为字符串或 null`);
-    }
-  }
+  errors.push(...validateSourceFields(id, card.source, { requireSha: true, requireLicenseField: true }));
   if (!(card.preview === null || typeof card.preview === 'string')) {
     errors.push(`${id}: preview 须为字符串或 null`);
   } else if (typeof card.preview === 'string' && card.preview.length > 0) {
@@ -129,21 +219,7 @@ export function validateLexiconRecord(entry) {
   if (typeof entry.term_en !== 'string' && typeof entry.term_zh !== 'string') {
     errors.push(`${id}: term_en 与 term_zh 至少须有一项`);
   }
-  if (!entry.source || typeof entry.source.repo !== 'string') {
-    errors.push(`${id}: 缺少 source.repo`);
-  } else {
-    if (typeof entry.source.path !== 'string' || !entry.source.path || entry.source.path.includes('+')) {
-      errors.push(`${id}: source.path 须为单文件真实路径且不得含 + (${entry.source.path})`);
-    }
-    if (typeof entry.source.url !== 'string' || !/^https?:\/\//.test(entry.source.url) || entry.source.url.includes('+')) {
-      errors.push(`${id}: source.url 非法或含 + 拼接 (${entry.source.url})`);
-    }
-    if (entry.source.urls !== undefined) {
-      if (!Array.isArray(entry.source.urls) || entry.source.urls.some((u) => typeof u !== 'string' || !/^https?:\/\//.test(u) || u.includes('+'))) {
-        errors.push(`${id}: source.urls 须为合法 URL 数组且不得含 + 拼接`);
-      }
-    }
-  }
+  errors.push(...validateSourceFields(id, entry.source, { requireSha: false, requireLicenseField: false }));
   return errors;
 }
 

@@ -156,6 +156,42 @@ function checkValueAgainstSpec(flag, values, spec, { isHd = false, verSpec = nul
   return errs;
 }
 
+/**
+ * 剥离正文中的合法 HTTP(S) 网址，但保留附着在网址末尾的 MJ 权重语法（如 url::2、url::-0.5、url::），
+ * 同时完整识别路径/查询/IPv6 中含 `::` 的合法网址（如 https://example.org/pic::front.jpg）避免误拦（#14）。
+ */
+export function stripUrlsPreserveTrailingWeight(text) {
+  return String(text || '').replace(/https?:\/\/\S+/gi, (token) => {
+    let core = token;
+    const trailingPunct = core.match(/[.,;!?)\]]+$/);
+    const punct = trailingPunct ? trailingPunct[0] : '';
+    if (punct) core = core.slice(0, -punct.length);
+
+    const weightMatch = core.match(/(::(?:[+-]?(?:\d+(?:\.\d+)?|\.\d+))?)$/);
+    if (weightMatch) {
+      const candidateUrl = core.slice(0, -weightMatch[1].length);
+      try {
+        const parsed = new URL(candidateUrl);
+        if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname) {
+          return `${weightMatch[1]}${punct}`;
+        }
+      } catch {
+        // Fall through to full URL check
+      }
+    }
+
+    try {
+      const parsed = new URL(core);
+      if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname) {
+        return punct;
+      }
+    } catch {
+      // Not a valid URL; leave intact so :: is still checked
+    }
+    return token;
+  });
+}
+
 function checkSubmitModeConstraints(raw, tokens, r, { errors, warnings, suggestions }) {
   const cfg = r.submit_mode || {};
   const forbidden = new Set((cfg.forbidden_params || ['--r', '--repeat']).map((p) => p.toLowerCase()));
@@ -281,11 +317,8 @@ export function preflightPrompt(
   const isV9 = ver.key === r.default_version;
 
   // Check :: multi-prompt weights in prompt body (parameter-level --sref weights live in paramSegment and remain allowed).
-  // Strip normal URLs (preserving any trailing ::weight attached to an image URL) and reject ALL :: forms in V9 (#14).
-  const bodyWithoutUrls = body.replace(
-    /https?:\/\/(?:\[[^\]]+\]|[^\s:]+)(?::\d+)?(?:\/[^\s:]*)*(?:\?[^\s:]*)?(?:#[^\s:]*)?/gi,
-    '',
-  );
+  // Recognize full parseable HTTP(S) URLs (even when path/query/IPv6 contains ::), while still catching trailing ::weight (#14).
+  const bodyWithoutUrls = stripUrlsPreserveTrailingWeight(body);
   if (/::/.test(bodyWithoutUrls)) {
     if (verSpec && verSpec.supports_multi_prompt_weights === false) {
       errors.push(`${verSpec.label} 不支持 :: 多重提示词权重语法`);

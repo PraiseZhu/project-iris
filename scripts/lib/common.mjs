@@ -320,11 +320,76 @@ function parseLocationHeader(rawHeaders) {
   return loc;
 }
 
+const ALLOWED_CURL_VALUE_FLAGS = new Set(['--retry', '--max-time', '-D', '-o', '-w']);
+const ALLOWED_CURL_BOOL_FLAGS = new Set(['-sS']);
+
+/**
+ * 强约束统一下载入口的 curl 参数（#22）：
+ * 只允许单跳安全白名单参数，严禁任何自动跳转（-L/-Ls/-fsSL/--location）或外部配置参数。
+ */
+export function assertSafeCurlArgs(args) {
+  if (!Array.isArray(args) || args.length === 0) {
+    throw new Error('curl 参数不能为空');
+  }
+  let expectValueFor = null;
+  let urlCount = 0;
+  for (const raw of args) {
+    const arg = String(raw);
+    if (expectValueFor) {
+      expectValueFor = null;
+      continue;
+    }
+    if (arg.startsWith('-')) {
+      if (
+        /^-[a-zA-Z]*L[a-zA-Z]*$/.test(arg)
+        || /^--location(?:-trusted)?(?:=.*)?$/i.test(arg)
+        || /^--(?:next|config|url)(?:=.*)?$/i.test(arg)
+        || /^-[a-zA-Z]*K[a-zA-Z]*$/.test(arg)
+      ) {
+        throw new Error(`禁止向统一下载入口传入 curl 跳转或高危参数：${arg}`);
+      }
+      if (ALLOWED_CURL_VALUE_FLAGS.has(arg)) {
+        expectValueFor = arg;
+        continue;
+      }
+      if (ALLOWED_CURL_BOOL_FLAGS.has(arg)) {
+        continue;
+      }
+      throw new Error(`统一下载入口拒绝白名单外的 curl 参数：${arg}`);
+    }
+    urlCount += 1;
+  }
+  if (expectValueFor) {
+    throw new Error(`curl 参数 ${expectValueFor} 缺少值`);
+  }
+  if (urlCount !== 1) {
+    throw new Error(`统一下载入口单次只允许 1 个目标 URL（收到 ${urlCount} 个）`);
+  }
+  return args;
+}
+
+export function buildSafeCurlArgs(url, bodyPath, headerPath, timeoutSec) {
+  const sec = Number(timeoutSec);
+  if (!Number.isFinite(sec) || sec <= 0 || sec > 300) {
+    throw new Error(`非法的 curl 超时参数：${timeoutSec}`);
+  }
+  return assertSafeCurlArgs([
+    '-sS',
+    '--retry', '2',
+    '--max-time', String(Math.round(sec)),
+    '-D', String(headerPath),
+    '-o', String(bodyPath),
+    '-w', '%{http_code}',
+    String(url),
+  ]);
+}
+
 function curlSingleHopSync(url, bodyPath, headerPath, timeoutSec) {
   // Never pass redirect-following flags: redirects are inspected and validated hop-by-hop.
+  const args = buildSafeCurlArgs(url, bodyPath, headerPath, timeoutSec);
   const r = spawnSync(
     'curl',
-    ['-sS', '--retry', '2', '--max-time', String(timeoutSec), '-D', headerPath, '-o', bodyPath, '-w', '%{http_code}', url],
+    args,
     { encoding: 'utf8', timeout: (timeoutSec + 10) * 1000 },
   );
   if (r.error || r.status !== 0) {
@@ -337,9 +402,10 @@ function curlSingleHopSync(url, bodyPath, headerPath, timeoutSec) {
 
 async function curlSingleHopAsync(url, bodyPath, headerPath, timeoutSec) {
   // Never pass redirect-following flags: redirects are inspected and validated hop-by-hop.
+  const args = buildSafeCurlArgs(url, bodyPath, headerPath, timeoutSec);
   const { stdout } = await execFileAsync(
     'curl',
-    ['-sS', '--retry', '2', '--max-time', String(timeoutSec), '-D', headerPath, '-o', bodyPath, '-w', '%{http_code}', url],
+    args,
     { encoding: 'utf8', timeout: (timeoutSec + 10) * 1000, maxBuffer: 4 * 1024 * 1024 },
   );
   const status = Number((stdout || '').trim());

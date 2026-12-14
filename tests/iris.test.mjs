@@ -2,34 +2,37 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
-  existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 import {
-  ROOT_DIR, buildGitAuthEnv, clearIrisAppTokenCache, curlDownload, curlText,
+  ROOT_DIR, assertSafeCurlArgs, buildGitAuthEnv, clearIrisAppTokenCache, curlDownload, curlText,
   detectModelVersion, downloadFileSafeAsync, extractMjRules,
   extractParamsFromPrompt, fetchTextSafeAsync, getIrisAppToken,
   isAllowedAssetUrl, isAllowedOfficialDocsUrl, isBlockedMjHost,
-  loadAllCards, loadAllLexicon, matchIncludeGlob, walkFiles, writeJsonl,
+  loadAllCards, loadAllLexicon, matchIncludeGlob, sha256File, walkFiles, writeJsonl,
 } from '../scripts/lib/common.mjs';
 import { validateManifestObject } from '../scripts/validate-manifest.mjs';
-import { validateCardRecord, validateDataDir, validateLexiconRecord } from '../scripts/validate-cards.mjs';
+import {
+  hasConcatenatedSourcePath, validateCardRecord, validateDataDir, validateLexiconRecord,
+} from '../scripts/validate-cards.mjs';
 import { checkNoMjViolations, scanScriptContentForMjViolations } from '../scripts/check-no-mj.mjs';
 import { checkReadmeAndMedia } from '../scripts/check-readme.mjs';
 import { hasPermutationSyntax, preflightPrompt } from '../scripts/preflight.mjs';
 import { queryResources } from '../scripts/query.mjs';
 import { createInboxEntry } from '../scripts/intake.mjs';
 import {
-  buildGallery, findPendingGalleryItems, renderGalleryAndReadme, verifyGalleryConsistency,
+  buildGallery, findPendingGalleryItems, renderGalleryAndReadme,
+  verifyCardsAndGallerySync, verifyGalleryConsistency,
 } from '../scripts/build-gallery.mjs';
 import { fetchOfficialDocsSnapshot, htmlToPlainText } from '../scripts/fetch-official-docs.mjs';
 import { syncUpstreams } from '../scripts/sync-upstream.mjs';
 import {
-  checkDailyUpstreamChanges, classifySshFailure, collectInboxes,
-  isCompleteInboxItem, isMechanicalAllowedPath, pushWithAppToken, runPrecheck,
-  verifyMechanicalPushSafe,
+  buildDirManifest, buildRemoteSafeRmCommand, checkDailyUpstreamChanges, classifySshFailure,
+  collectInboxes, computeManifestDigest, isCompleteInboxItem, isMechanicalAllowedPath,
+  pushWithAppToken, runPrecheck, verifyMechanicalPushSafe,
 } from '../scripts/precheck.mjs';
 
 function makeTempDir() {
@@ -796,12 +799,14 @@ test('#8 round-2 atomic inbox publish & incomplete item preservation', () => {
     assert.equal(existsSync(join(localInbox, 'partial-writing-item/output.jpg')), true);
     assert.equal(existsSync(join(localInbox, '.staging-in-progress/output.jpg')), true);
 
-    // Atomic createInboxEntry leaves zero .staging-* dirs and passes completeness check
+    // Atomic createInboxEntry leaves zero staging leftovers (enumerate real inbox entries, not a guess path)
     const img = join(tmp, 'ok.jpg');
     writeFileSync(img, Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
     const created = createInboxEntry({ prompt: 'clean v9 --v 9', imagePath: img, device: 'm4' }, { rootDir: workRoot });
     assert.equal(isCompleteInboxItem(created.entryDir).ok, true);
-    assert.equal(existsSync(join(workRoot, 'inbox', `.staging-${created.folderName}`)), false);
+    const workInboxEntries = readdirSync(join(workRoot, 'inbox'));
+    assert.deepEqual(workInboxEntries.filter((n) => n.includes('staging')), []);
+    assert.deepEqual(workInboxEntries, [created.folderName]);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -1054,4 +1059,343 @@ test('#22 check-no-mj round-2: catches multiline curl, -Ls, docs image requests,
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('#8 round-3 P1: real sh/zsh round-trip for remote safe rm (single & multi-file, unchanged deletes / changed preserves)', () => {
+  const tmp = makeTempDir();
+  try {
+    const inboxRel = 'AI-Agent/Claude/projects/Project Iris/inbox';
+    const shells = ['sh', 'zsh'];
+
+    for (const sh of shells) {
+      // 1. Single-file unchanged -> exit 0 & remote dir deleted
+      const homeSingle = join(tmp, `${sh}-single`);
+      const singleDir = join(homeSingle, inboxRel, '2026-12-14-m1-single');
+      mkdirSync(singleDir, { recursive: true });
+      writeFileSync(join(singleDir, 'entry.json'), JSON.stringify({ schema_version: 1, raw_prompt: 'solo --v 9' }), 'utf8');
+      const singleDigest = computeManifestDigest(buildDirManifest(singleDir));
+      const singleCmd = buildRemoteSafeRmCommand(inboxRel, '2026-12-14-m1-single', singleDigest);
+      const singleRes = spawnSync(sh, ['-c', singleCmd], { env: { ...process.env, HOME: homeSingle }, encoding: 'utf8' });
+      assert.equal(singleRes.status, 0, `${sh} single-file unchanged failed: ${singleRes.stderr}`);
+      assert.equal(existsSync(singleDir), false);
+
+      // 2. Multi-file (nested + case-mixed) unchanged -> exit 0 & remote dir deleted
+      const homeMulti = join(tmp, `${sh}-multi`);
+      const multiDir = join(homeMulti, inboxRel, '2026-12-14-m1-multi');
+      mkdirSync(join(multiDir, 'sub'), { recursive: true });
+      writeFileSync(join(multiDir, 'entry.json'), JSON.stringify({ schema_version: 1, raw_prompt: 'multi --v 9', image: 'output.jpg' }), 'utf8');
+      writeFileSync(join(multiDir, 'output.jpg'), Buffer.from([0xff, 0xd8, 0xaa, 0xbb, 0xff, 0xd9]));
+      writeFileSync(join(multiDir, 'Z-note.txt'), 'case-sensitive sort check\n', 'utf8');
+      writeFileSync(join(multiDir, 'sub/a-extra.txt'), 'nested file\n', 'utf8');
+      const multiDigest = computeManifestDigest(buildDirManifest(multiDir));
+      const multiCmd = buildRemoteSafeRmCommand(inboxRel, '2026-12-14-m1-multi', multiDigest);
+      const multiRes = spawnSync(sh, ['-c', multiCmd], { env: { ...process.env, HOME: homeMulti }, encoding: 'utf8' });
+      assert.equal(multiRes.status, 0, `${sh} multi-file unchanged failed: ${multiRes.stderr}`);
+      assert.equal(existsSync(multiDir), false);
+
+      // 3. Multi-file mutated after manifest capture -> exit 43 & remote dir preserved intact
+      const homeMut = join(tmp, `${sh}-mutated`);
+      const mutDir = join(homeMut, inboxRel, '2026-12-14-m1-mut');
+      mkdirSync(mutDir, { recursive: true });
+      writeFileSync(join(mutDir, 'entry.json'), JSON.stringify({ schema_version: 1, raw_prompt: 'v1 --v 9', image: 'output.jpg' }), 'utf8');
+      writeFileSync(join(mutDir, 'output.jpg'), Buffer.from([0xff, 0xd8, 0x01, 0xff, 0xd9]));
+      const origDigest = computeManifestDigest(buildDirManifest(mutDir));
+      // Mutate file before rm executes
+      writeFileSync(join(mutDir, 'output.jpg'), Buffer.from([0xff, 0xd8, 0x02, 0x03, 0xff, 0xd9]));
+      const mutCmd = buildRemoteSafeRmCommand(inboxRel, '2026-12-14-m1-mut', origDigest);
+      const mutRes = spawnSync(sh, ['-c', mutCmd], { env: { ...process.env, HOME: homeMut }, encoding: 'utf8' });
+      assert.equal(mutRes.status, 43, `${sh} mutated expected exit 43, got ${mutRes.status}`);
+      assert.ok((mutRes.stderr || '').includes('REMOTE_CHANGED_DURING_COPY'));
+      assert.equal(existsSync(join(mutDir, 'entry.json')), true);
+      assert.equal(existsSync(join(mutDir, 'output.jpg')), true);
+    }
+
+    // 4. End-to-end collectInboxes over real sh -c (simulating SSH transport with fake remote HOME)
+    const remoteHome = join(tmp, 'remote-home');
+    const remoteItemDir = join(remoteHome, inboxRel, '2026-12-14-m2-e2e');
+    mkdirSync(remoteItemDir, { recursive: true });
+    writeFileSync(join(remoteItemDir, 'entry.json'), JSON.stringify({ schema_version: 1, raw_prompt: 'e2e --v 9', image: 'output.jpg' }), 'utf8');
+    writeFileSync(join(remoteItemDir, 'output.jpg'), Buffer.from([0xff, 0xd8, 0x11, 0x22, 0xff, 0xd9]));
+
+    const localWork = join(tmp, 'local-work');
+    const shBridgeSpawner = (cmd, args, opts) => {
+      if (cmd === 'ssh') {
+        const remoteCmd = args[args.length - 1];
+        return spawnSync('sh', ['-c', remoteCmd], {
+          ...opts,
+          env: { ...process.env, HOME: remoteHome },
+        });
+      }
+      return spawnSync(cmd, args, opts);
+    };
+    const e2eRes = collectInboxes({
+      rootDir: localWork,
+      skipRemote: false,
+      homeDir: join(tmp, 'empty-local-home'),
+      remoteHosts: ['m2-air'],
+      spawner: shBridgeSpawner,
+    });
+    assert.deepEqual(e2eRes.warnings, []);
+    assert.deepEqual(e2eRes.collected, [{ host: 'm2-air', item: '2026-12-14-m2-e2e' }]);
+    assert.deepEqual(e2eRes.pending, ['2026-12-14-m2-e2e']);
+    assert.equal(existsSync(remoteItemDir), false);
+    assert.equal(isCompleteInboxItem(join(localWork, 'inbox', '2026-12-14-m2-e2e')).ok, true);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('#8 round-3 P2: local staging dir is hidden & collectInboxes rejects incomplete leftovers from pending', () => {
+  const tmp = makeTempDir();
+  try {
+    const workRoot = join(tmp, 'work');
+    const destInbox = join(workRoot, 'inbox');
+    // Simulate interrupted hidden staging dir + old-style visible half-baked dirs inside destInbox
+    mkdirSync(join(destInbox, '.staging-itemA-12345-99999'), { recursive: true });
+    writeFileSync(join(destInbox, '.staging-itemA-12345-99999/output.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+    mkdirSync(join(destInbox, 'itemB.staging-12345-99999'), { recursive: true });
+    writeFileSync(join(destInbox, 'itemB.staging-12345-99999/output.jpg'), Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+    mkdirSync(join(destInbox, 'incomplete-visible'), { recursive: true });
+    writeFileSync(join(destInbox, 'incomplete-visible/entry.json'), '{"schema_version":1,"raw_prompt":"x","image":"missing.jpg"}', 'utf8');
+
+    // Plus one genuinely complete local item to collect
+    const fakeHome = join(tmp, 'home');
+    const localSrc = join(fakeHome, 'AI-Agent/Claude/projects/Project Iris/inbox/valid-item');
+    mkdirSync(localSrc, { recursive: true });
+    writeFileSync(join(localSrc, 'entry.json'), JSON.stringify({ schema_version: 1, raw_prompt: 'valid --v 9', image: 'output.jpg' }), 'utf8');
+    writeFileSync(join(localSrc, 'output.jpg'), Buffer.from([0xff, 0xd8, 0xaa, 0xff, 0xd9]));
+
+    const res = collectInboxes({ rootDir: workRoot, skipRemote: true, homeDir: fakeHome });
+    // ONLY valid-item enters pending; hidden staging is ignored; incomplete visible leftovers are excluded & flagged!
+    assert.deepEqual(res.pending, ['valid-item']);
+    assert.ok(res.warnings.some((w) => w.includes('itemB.staging-12345-99999') && w.includes('不完整残留项')));
+    assert.ok(res.warnings.some((w) => w.includes('incomplete-visible') && w.includes('不完整残留项')));
+    assert.equal(res.warnings.some((w) => w.includes('.staging-itemA-12345-99999')), false);
+
+    // Ensure safeCopyAndVerifyLocal left zero new staging dirs in destInbox
+    const destNames = readdirSync(destInbox);
+    assert.equal(destNames.some((n) => n.startsWith('valid-item.staging-')), false);
+    assert.equal(destNames.some((n) => n.startsWith('.staging-valid-item-')), false);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('#10 round-3 P2: interruption after media/manifest.json replacement (before card/gallery write) is caught and recovered', async () => {
+  const tmp = makeTempDir();
+  try {
+    mkdirSync(join(tmp, 'upstream'), { recursive: true });
+    mkdirSync(join(tmp, 'data/cards'), { recursive: true });
+    mkdirSync(join(tmp, 'media/styles'), { recursive: true });
+    writeFileSync(join(tmp, 'upstream/manifest.json'), JSON.stringify({
+      sources: [{ id: 'demo', repo: 'o/r', kind: 'prompt', sync: 'daily', image_hosts: ['raw.githubusercontent.com'] }],
+    }));
+    writeFileSync(join(tmp, 'upstream/state.json'), JSON.stringify({
+      sources: { demo: { sha: 'a'.repeat(40), cards: 2, lexicon: 0 } },
+    }));
+    writeJsonl(join(tmp, 'data/cards/demo.jsonl'), [
+      {
+        id: 'c1', title: 'Card 1', type: 'prompt', text: 'portrait one', params: '--v 9',
+        model_version: 'v9', prompt_provenance: 'verbatim',
+        tags_zh: ['V9原生'], tags_en: ['v9'], use_cases: ['人像'],
+        source: { repo: 'o/r', path: 'a.json', sha: 'a'.repeat(40), url: 'https://github.com/o/r/blob/main/a.json', license: 'MIT' },
+        preview: null, preview_note: 'V9 样图', verified_at: '2026-12-14',
+      },
+      {
+        id: 'c2', title: 'Card 2', type: 'prompt', text: 'portrait two', params: '--v 9',
+        model_version: 'v9', prompt_provenance: 'verbatim',
+        tags_zh: ['V9原生'], tags_en: ['v9'], use_cases: ['人像'],
+        source: { repo: 'o/r', path: 'a.json', sha: 'a'.repeat(40), url: 'https://github.com/o/r/blob/main/a.json', license: 'MIT' },
+        preview: null, preview_note: 'V9 样图', verified_at: '2026-12-14',
+      },
+    ]);
+    writeFileSync(join(tmp, 'data/preview-queue.json'), JSON.stringify({
+      items: [
+        { source_id: 'demo', source_sha: 'a'.repeat(40), card_id: 'c1', bucket: 'styles', filename: 'c1.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/r/main/c1.jpg', priority: 10 },
+      ],
+    }));
+
+    const tinyJpg = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x02, 0x00, 0x02, 0x00, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9]);
+    await buildGallery({
+      rootDir: tmp,
+      downloader: async (_u, dest) => { writeFileSync(dest, tinyJpg); return dest; },
+      compressor: async (_s, out) => { writeFileSync(out, tinyJpg); return { bytes: tinyJpg.length, width: 512, height: 512, origWidth: 512 }; },
+    });
+
+    // After clean build: render_pending cleared, needsRebuild=false, consistency ok=true
+    const mmClean = JSON.parse(readFileSync(join(tmp, 'media/manifest.json'), 'utf8'));
+    assert.equal(Boolean(mmClean.render_pending), false);
+    assert.equal(findPendingGalleryItems(tmp).needsRebuild, false);
+    assert.equal(verifyGalleryConsistency(tmp).ok, true);
+
+    // Simulate crash RIGHT AFTER media/manifest.json was replaced with new image c2.jpg, BEFORE cards/gallery updated
+    const c2Abs = join(tmp, 'media/styles/c2.jpg');
+    writeFileSync(c2Abs, tinyJpg);
+    writeFileSync(join(tmp, 'data/preview-queue.json'), JSON.stringify({
+      items: [
+        { source_id: 'demo', source_sha: 'a'.repeat(40), card_id: 'c1', bucket: 'styles', filename: 'c1.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/r/main/c1.jpg', priority: 10 },
+        { source_id: 'demo', source_sha: 'a'.repeat(40), card_id: 'c2', bucket: 'styles', filename: 'c2.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/r/main/c2.jpg', priority: 10 },
+      ],
+    }));
+    mmClean.render_pending = true;
+    mmClean.files['media/styles/c2.jpg'] = {
+      source_id: 'demo', source_sha: 'a'.repeat(40), card_id: 'c2', image_index: 0,
+      source_url: 'https://raw.githubusercontent.com/o/r/main/c2.jpg',
+      bytes: tinyJpg.length, width: 512, height: 512, orig_width: 512,
+      resize_mode: 'width-512', sha256: sha256File(c2Abs), updated_at: new Date().toISOString(),
+    };
+    writeFileSync(join(tmp, 'media/manifest.json'), JSON.stringify(mmClean, null, 2), 'utf8');
+
+    // 1. With render_pending=true AND unpatched card c2: both detectors MUST flag rebuild & block push
+    const pendingInterrupted = findPendingGalleryItems(tmp);
+    assert.equal(pendingInterrupted.needsRebuild, true);
+    assert.equal(pendingInterrupted.renderPending, true);
+    assert.ok(pendingInterrupted.syncErrors.some((e) => e.includes('c2')));
+    assert.equal(verifyGalleryConsistency(tmp).ok, false);
+
+    // 2. Even if render_pending were absent, unpatched card c2 & missing gallery entry MUST still be caught
+    delete mmClean.render_pending;
+    writeFileSync(join(tmp, 'media/manifest.json'), JSON.stringify(mmClean, null, 2), 'utf8');
+    const pendingNoFlag = findPendingGalleryItems(tmp);
+    assert.equal(pendingNoFlag.needsRebuild, true);
+    assert.ok(pendingNoFlag.syncErrors.some((e) => e.includes('c2')));
+    assert.equal(verifyCardsAndGallerySync(tmp).ok, false);
+    assert.equal(verifyGalleryConsistency(tmp).ok, false);
+
+    // 3. Re-running buildGallery heals cards, gallery & README, clears render_pending, and passes consistency check
+    await buildGallery({ rootDir: tmp, skipDownload: true });
+    const mmRecovered = JSON.parse(readFileSync(join(tmp, 'media/manifest.json'), 'utf8'));
+    assert.equal(Boolean(mmRecovered.render_pending), false);
+    assert.equal(findPendingGalleryItems(tmp).needsRebuild, false);
+    assert.equal(verifyGalleryConsistency(tmp).ok, true);
+    const cardsAfter = loadAllCards(tmp);
+    assert.equal(cardsAfter.find((c) => c.id === 'c2')?.preview, 'media/styles/c2.jpg');
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('#14 round-3 P2: valid URLs with :: in path/query/IPv6 pass while trailing ::weight and all non-URL :: forms fail', () => {
+  const rules = extractMjRules();
+  for (const okPrompt of [
+    'https://example.org/pic::front.jpg cat --v 9',
+    'https://example.org/pic::front.jpg cat --sref 123::2 --v 9',
+    'https://[::1]:8080/pic::front.jpg?mode=a::b cat --v 9',
+    'portrait in rain --sref 307759394::0.2 123::2 --v 9',
+  ]) {
+    assert.equal(preflightPrompt(okPrompt, { rules }).ok, true, `should allow: ${okPrompt}`);
+    assert.equal(preflightPrompt(okPrompt, { rules, submit: true }).ok, true, `should allow in submit mode: ${okPrompt}`);
+  }
+  for (const badPrompt of [
+    'https://example.org/pic::front.jpg::2 cat --v 9',
+    'https://example.org/pic.jpg::2 cat --v 9',
+    'https://example.org/pic.jpg::-0.5 cat --v 9',
+    'https://example.org/pic.jpg:: cat --v 9',
+    'cat ::2 dog --v 9',
+    'cat::2dog --v 9',
+    'cat:: 2 dog --v 9',
+    'still life:: fruit::-0.5 --v 9',
+    '风景::2 森林::1 --v 9',
+  ]) {
+    assert.equal(preflightPrompt(badPrompt, { rules }).ok, false, `should reject: ${badPrompt}`);
+    assert.equal(preflightPrompt(badPrompt, { rules, submit: true }).ok, false, `should reject in submit mode: ${badPrompt}`);
+  }
+});
+
+test('#22 round-3 P2: lexer distinguishes strings/comments/regex/code, catches regex-then-CDN and standalone -Ls array, enforces curl arg allowlist', () => {
+  // 1. No false positive on documentation strings or comments mentioning fetch()
+  assert.deepEqual(
+    scanScriptContentForMjViolations('scripts/helper.mjs', 'const doc = "please call fetch() here";\n// fetch("https://cdn.midjourney.com/x.png")\nexport const msg = `example: fetch()`;\n'),
+    [],
+  );
+
+  // 2. No false negative when regex literal containing https?:// precedes a CDN fetch on the SAME line
+  const regexThenCdn = scanScriptContentForMjViolations(
+    'scripts/evil.mjs',
+    "const re = /https?:\\/\\//; fetch('https://cdn.midjourney.com/x.png');\n",
+  );
+  assert.ok(regexThenCdn.some((e) => e.includes('统一下载入口')), `missed direct fetch: ${regexThenCdn.join('; ')}`);
+  assert.ok(regexThenCdn.some((e) => e.includes('MJ 站点')), `missed MJ CDN URL: ${regexThenCdn.join('; ')}`);
+
+  // 3. No false negative when unified download owner puts -Ls / --location / -K into a standalone array
+  const standaloneArray = scanScriptContentForMjViolations(
+    'scripts/lib/common.mjs',
+    "const extraFlags = ['-Ls', '--max-time', '10'];\nspawnSync('curl', [...extraFlags, url]);\n",
+  );
+  assert.ok(standaloneArray.some((e) => e.includes('-Ls')), `missed standalone -Ls array: ${standaloneArray.join('; ')}`);
+
+  const standaloneLoc = scanScriptContentForMjViolations(
+    'scripts/lib/common.mjs',
+    "const cfg = ['--location-trusted'];\nexecFileAsync('curl', [...cfg, url]);\n",
+  );
+  assert.ok(standaloneLoc.some((e) => e.includes('--location-trusted')));
+
+  // 4. Runtime curl argument allowlist rejects redirect/config/unknown flags and accepts safe single-hop args
+  assert.doesNotThrow(() => assertSafeCurlArgs(['-sS', '--retry', '2', '--max-time', '15', '-D', '/tmp/h', '-o', '/tmp/b', '-w', '%{http_code}', 'https://raw.githubusercontent.com/a/b/main/c']));
+  for (const badArgs of [
+    ['-Ls', 'https://raw.githubusercontent.com/a/b/main/c'],
+    ['-sS', '-L', 'https://raw.githubusercontent.com/a/b/main/c'],
+    ['-sS', '--location', 'https://raw.githubusercontent.com/a/b/main/c'],
+    ['-sS', '-K', '/tmp/curl.cfg', 'https://raw.githubusercontent.com/a/b/main/c'],
+    ['-sS', '--proxy', 'http://127.0.0.1:8080', 'https://raw.githubusercontent.com/a/b/main/c'],
+  ]) {
+    assert.throws(() => assertSafeCurlArgs(badArgs), /curl|禁止|白名单/);
+  }
+});
+
+test('#23 round-3 P2: allows valid + in URL query strings (?q=light+blue) while rejecting concatenated multi-paths', () => {
+  const rules = extractMjRules();
+  const sampleCard = loadAllCards(ROOT_DIR)[0];
+  const sampleLex = loadAllLexicon(ROOT_DIR)[0];
+
+  // Mutate only URL query parameter to ?q=light+blue on real card and real lexicon entry -> MUST PASS
+  const cardWithQueryPlus = {
+    ...sampleCard,
+    source: { ...sampleCard.source, url: `${sampleCard.source.url}?q=light+blue` },
+  };
+  assert.deepEqual(
+    validateCardRecord(cardWithQueryPlus, { rootDir: ROOT_DIR, checkPreviewExists: false, rules }),
+    [],
+  );
+
+  const lexWithQueryPlus = {
+    ...sampleLex,
+    source: {
+      ...sampleLex.source,
+      url: `${sampleLex.source.url}?q=light+blue`,
+      ...(Array.isArray(sampleLex.source.urls)
+        ? { urls: sampleLex.source.urls.map((u, idx) => (idx === 0 ? `${u}?q=light+blue` : u)) }
+        : {}),
+    },
+  };
+  assert.deepEqual(validateLexiconRecord(lexWithQueryPlus), []);
+
+  // Concatenated paths in source.path or URL pathname -> MUST FAIL
+  assert.equal(hasConcatenatedSourcePath('src/app/data/prompt/prompt-zh.json+prompt-en.json'), true);
+  assert.equal(hasConcatenatedSourcePath('notes/c++/README.md'), false);
+  const badCard = {
+    ...sampleCard,
+    source: {
+      ...sampleCard.source,
+      path: 'a.json+b.json',
+      url: 'https://github.com/o/r/blob/sha/a.json+b.json',
+    },
+  };
+  const badCardErrs = validateCardRecord(badCard, { rootDir: ROOT_DIR, checkPreviewExists: false, rules });
+  assert.ok(badCardErrs.some((e) => e.includes('source.path')));
+  assert.ok(badCardErrs.some((e) => e.includes('source.url')));
+
+  // Mismatched source.paths vs source.urls -> MUST FAIL
+  const badMultiLex = {
+    id: 'bad-multi',
+    term_en: 'test',
+    source: {
+      repo: 'o/r',
+      path: 'a.json',
+      paths: ['a.json', 'b.json'],
+      url: 'https://github.com/o/r/blob/sha/a.json',
+      urls: ['https://github.com/o/r/blob/sha/a.json', 'https://github.com/o/r/blob/sha/wrong.json'],
+    },
+  };
+  assert.ok(validateLexiconRecord(badMultiLex).some((e) => e.includes('不匹配')));
 });

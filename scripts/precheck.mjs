@@ -1,10 +1,11 @@
 #!/usr/bin/env node
+import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import {
   cpSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { homedir } from 'node:os';
-import { join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ROOT_DIR, buildGhAuthEnv, buildGitAuthEnv, getIrisAppToken, ghApiJson,
@@ -333,7 +334,7 @@ export function checkDailyUpstreamChanges({
   return { changed, errors };
 }
 
-function buildDirManifest(dirPath) {
+export function buildDirManifest(dirPath) {
   const entries = new Map();
   const st = statSync(dirPath);
   if (!st.isDirectory()) {
@@ -345,6 +346,51 @@ function buildDirManifest(dirPath) {
     entries.set(rel, { size: statSync(abs).size, sha256: sha256File(abs) });
   }
   return entries;
+}
+
+export function shellSingleQuote(str) {
+  return `'${String(str).replace(/'/g, `'\\''`)}'`;
+}
+
+/**
+ * 统一按相对路径的 UTF-8 字节序排序并计算清单 SHA-256 摘要（#8），
+ * 避免通过 shell 参数传递含制表符与换行的多行文本导致跨机校验恒失败。
+ */
+export function computeManifestDigest(manifest) {
+  const pairs = manifest instanceof Map ? [...manifest.entries()] : Object.entries(manifest || {});
+  pairs.sort(([a], [b]) => Buffer.compare(Buffer.from(a, 'utf8'), Buffer.from(b, 'utf8')));
+  const payload = pairs
+    .map(([rel, v]) => `${v.size}\t${String(v.sha256 || '').toLowerCase()}\t${rel}`)
+    .join('\n');
+  return createHash('sha256').update(payload, 'utf8').digest('hex');
+}
+
+export function buildRemoteSafeRmCommand(inboxRel, item, expectedDigest) {
+  if (!/^[0-9a-f]{64}$/.test(String(expectedDigest || ''))) {
+    throw new Error(`非法的清单摘要：${expectedDigest}`);
+  }
+  const pyScript = [
+    'import hashlib,os,shutil,sys',
+    'root=os.path.join(os.environ["HOME"], sys.argv[1], sys.argv[2])',
+    'expected=sys.argv[3]',
+    'if not os.path.isdir(root):',
+    '    sys.stderr.write("REMOTE_CHANGED_DURING_COPY\\n"); sys.exit(43)',
+    'rows=[]',
+    'for dp,_,fns in os.walk(root):',
+    '    for fn in fns:',
+    '        p=os.path.join(dp,fn)',
+    '        rel=os.path.relpath(p,root).replace(os.sep,"/")',
+    '        with open(p,"rb") as f:',
+    '            h=hashlib.sha256(f.read()).hexdigest()',
+    '        rows.append((rel, f"{os.path.getsize(p)}\\t{h}\\t{rel}"))',
+    'rows.sort(key=lambda x: x[0].encode("utf-8"))',
+    'payload="\\n".join(line for _, line in rows).encode("utf-8")',
+    'digest=hashlib.sha256(payload).hexdigest()',
+    'if digest != expected:',
+    '    sys.stderr.write("REMOTE_CHANGED_DURING_COPY\\n"); sys.exit(43)',
+    'shutil.rmtree(root)',
+  ].join('\n');
+  return `python3 -c ${shellSingleQuote(pyScript)} ${shellSingleQuote(inboxRel)} ${shellSingleQuote(item)} ${shellSingleQuote(expectedDigest)}`;
 }
 
 function manifestsEqual(a, b) {
@@ -415,7 +461,7 @@ function safeCopyAndVerifyLocal(src, dst) {
   if (srcManifest.size === 0) {
     throw new Error(`源目录为空，拒绝搬运并删除：${src}`);
   }
-  const staging = `${dst}.staging-${process.pid}-${Date.now()}`;
+  const staging = join(dirname(dst), `.staging-${basename(dst)}-${process.pid}-${Date.now()}`);
   try {
     rmSync(staging, { recursive: true, force: true });
     cpSync(src, staging, { recursive: true });
@@ -508,31 +554,39 @@ export function collectInboxes({
         const tarTmp = join(destInbox, `.tmp-${item}-${process.pid}-${Date.now()}.tar`);
         try {
           // Step A: verify completeness (valid entry.json + referenced image) & read remote manifest (size + sha256 + relpath) (#8)
-          const manifestCmd = `python3 -c 'import hashlib,json,os,sys
-root=os.path.join(os.environ["HOME"], sys.argv[1], sys.argv[2])
-if not os.path.isdir(root):
-    sys.stderr.write("INCOMPLETE_ITEM:not_dir\\n"); sys.exit(42)
-ep=os.path.join(root,"entry.json")
-if not os.path.isfile(ep):
-    sys.stderr.write("INCOMPLETE_ITEM:missing_entry_json\\n"); sys.exit(42)
-try:
-    entry=json.load(open(ep,"r",encoding="utf-8"))
-except Exception:
-    sys.stderr.write("INCOMPLETE_ITEM:invalid_entry_json\\n"); sys.exit(42)
-if not isinstance(entry,dict) or not entry.get("schema_version") or not (entry.get("raw_prompt") or entry.get("text")):
-    sys.stderr.write("INCOMPLETE_ITEM:missing_fields\\n"); sys.exit(42)
-img=entry.get("image")
-if isinstance(img,str) and img:
-    ip=os.path.join(root,img)
-    if not os.path.isfile(ip) or os.path.getsize(ip)<=0:
-        sys.stderr.write("INCOMPLETE_ITEM:missing_image\\n"); sys.exit(42)
-for dp,_,fns in sorted(os.walk(root)):
-    for fn in sorted(fns):
-        p=os.path.join(dp,fn)
-        rel=os.path.relpath(p,root).replace(os.sep,"/")
-        h=hashlib.sha256(open(p,"rb").read()).hexdigest()
-        print(f"{os.path.getsize(p)}\\t{h}\\t{rel}")
-' ${JSON.stringify(REMOTE_INBOX_REL)} ${JSON.stringify(item)}`;
+          const manifestPy = [
+            'import hashlib,json,os,sys',
+            'root=os.path.join(os.environ["HOME"], sys.argv[1], sys.argv[2])',
+            'if not os.path.isdir(root):',
+            '    sys.stderr.write("INCOMPLETE_ITEM:not_dir\\n"); sys.exit(42)',
+            'ep=os.path.join(root,"entry.json")',
+            'if not os.path.isfile(ep):',
+            '    sys.stderr.write("INCOMPLETE_ITEM:missing_entry_json\\n"); sys.exit(42)',
+            'try:',
+            '    with open(ep,"r",encoding="utf-8") as ef:',
+            '        entry=json.load(ef)',
+            'except Exception:',
+            '    sys.stderr.write("INCOMPLETE_ITEM:invalid_entry_json\\n"); sys.exit(42)',
+            'if not isinstance(entry,dict) or not entry.get("schema_version") or not (entry.get("raw_prompt") or entry.get("text")):',
+            '    sys.stderr.write("INCOMPLETE_ITEM:missing_fields\\n"); sys.exit(42)',
+            'img=entry.get("image")',
+            'if isinstance(img,str) and img:',
+            '    ip=os.path.join(root,img)',
+            '    if not os.path.isfile(ip) or os.path.getsize(ip)<=0:',
+            '        sys.stderr.write("INCOMPLETE_ITEM:missing_image\\n"); sys.exit(42)',
+            'rows=[]',
+            'for dp,_,fns in os.walk(root):',
+            '    for fn in fns:',
+            '        p=os.path.join(dp,fn)',
+            '        rel=os.path.relpath(p,root).replace(os.sep,"/")',
+            '        with open(p,"rb") as f:',
+            '            h=hashlib.sha256(f.read()).hexdigest()',
+            '        rows.append((rel, f"{os.path.getsize(p)}\\t{h}\\t{rel}"))',
+            'rows.sort(key=lambda x: x[0].encode("utf-8"))',
+            'for _, line in rows:',
+            '    print(line)',
+          ].join('\n');
+          const manifestCmd = `python3 -c ${shellSingleQuote(manifestPy)} ${shellSingleQuote(REMOTE_INBOX_REL)} ${shellSingleQuote(item)}`;
           const manRes = spawner(
             'ssh',
             ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', host, manifestCmd],
@@ -553,7 +607,7 @@ for dp,_,fns in sorted(os.walk(root)):
           const tarFetch = spawner(
             'ssh',
             ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', host,
-              `tar -C "$HOME/${REMOTE_INBOX_REL}" -cf - -- ${JSON.stringify(item)}`],
+              `tar -C "$HOME/"${shellSingleQuote(REMOTE_INBOX_REL)} -cf - -- ${shellSingleQuote(item)}`],
             { encoding: 'buffer', maxBuffer: 64 * 1024 * 1024, timeout: 45_000 },
           );
           if (tarFetch.error || tarFetch.status !== 0 || !tarFetch.stdout?.length) {
@@ -582,29 +636,12 @@ for dp,_,fns in sorted(os.walk(root)):
             throw new Error(`解包收件不完整（${stagedComplete.reason}）`);
           }
 
-          // Step D: promote to destInbox, then delete remote source ONLY if remote manifest is unchanged (#8)
+          // Step D: promote to destInbox, then delete remote source ONLY if remote manifest digest is unchanged (#8)
           rmSync(dst, { recursive: true, force: true });
           renameSync(stagedItem, dst);
 
-          const expectedManifestLines = [...remoteManifest.entries()]
-            .sort(([a], [b]) => a.localeCompare(b))
-            .map(([rel, v]) => `${v.size}\t${v.sha256}\t${rel}`)
-            .join('\n');
-          const safeRemoteRmCmd = `python3 -c 'import hashlib,os,shutil,sys
-root=os.path.join(os.environ["HOME"], sys.argv[1], sys.argv[2])
-expected=sys.argv[3]
-lines=[]
-for dp,_,fns in sorted(os.walk(root)):
-    for fn in sorted(fns):
-        p=os.path.join(dp,fn)
-        rel=os.path.relpath(p,root).replace(os.sep,"/")
-        h=hashlib.sha256(open(p,"rb").read()).hexdigest()
-        lines.append(f"{os.path.getsize(p)}\\t{h}\\t{rel}")
-lines.sort(key=lambda x: x.split("\\t",2)[2])
-if "\\n".join(lines) != expected:
-    sys.stderr.write("REMOTE_CHANGED_DURING_COPY\\n"); sys.exit(43)
-shutil.rmtree(root)
-' ${JSON.stringify(REMOTE_INBOX_REL)} ${JSON.stringify(item)} ${JSON.stringify(expectedManifestLines)}`;
+          const expectedDigest = computeManifestDigest(remoteManifest);
+          const safeRemoteRmCmd = buildRemoteSafeRmCommand(REMOTE_INBOX_REL, item, expectedDigest);
           const rmRes = spawner(
             'ssh',
             ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=5', host, safeRemoteRmCmd],
@@ -629,8 +666,17 @@ shutil.rmtree(root)
     }
   }
 
-  // Count all pending items currently sitting in destInbox (ignore hidden temp files)
-  const pending = readdirSync(destInbox).filter((n) => !n.startsWith('.'));
+  // Count ONLY complete non-hidden pending items in destInbox; flag incomplete leftovers (#8)
+  const pending = [];
+  for (const name of readdirSync(destInbox)) {
+    if (name.startsWith('.')) continue;
+    const check = isCompleteInboxItem(join(destInbox, name));
+    if (check.ok) {
+      pending.push(name);
+    } else {
+      warnings.push(`inbox 存在不完整残留项（未计入待办，请人工核查）：${name}（${check.reason}）`);
+    }
+  }
   return { collected, pending, warnings, hosts };
 }
 
@@ -827,7 +873,9 @@ export async function runPrecheck({
   const pendingGallery = findPendingGalleryItems(rootDir);
   if (!networkBlockedByCompliance && (syncSucceeded || pendingGallery.needsRebuild)) {
     if (!syncSucceeded && pendingGallery.needsRebuild) {
-      actions.push(`检测到 ${pendingGallery.pendingItems.length} 项待补/未同步媒体与 ${pendingGallery.pendingRetries.length} 项待重试记录，独立触发画廊重建`);
+      actions.push(
+        `检测到 ${pendingGallery.pendingItems.length} 项待补/未同步媒体、${pendingGallery.pendingRetries.length} 项待重试、renderPending=${pendingGallery.renderPending}、同步差异 ${pendingGallery.syncErrors?.length || 0} 项，独立触发画廊重建`,
+      );
     }
     const galRes = await buildGallery({ rootDir });
     actions.push(`画廊刷新完成：新增下载 ${galRes.downloaded} 张，总计 ${galRes.totalMediaCount} 张（${galRes.totalMediaMB} MB）`);

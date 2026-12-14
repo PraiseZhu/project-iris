@@ -11,98 +11,327 @@ const SELF_SCANNER = 'scripts/check-no-mj.mjs';
 const ALLOWED_SELF_FILES = new Set([UNIFIED_NET_OWNER, SELF_SCANNER]);
 
 const URL_LITERAL_RE = /https?:\/\/[^\s'"`)\]}<>]+/gi;
-const CURL_REDIRECT_FLAG_RE = /(?:^|[\s'"`(\[,])(?:-[a-zA-Z]*L[a-zA-Z]*|--location(?:-trusted)?)(?=$|[\s'"`),\]])/;
-const DIRECT_NET_CALL_RE = /\b(?:fetch|wget)\s*\(|\b(?:http|https)\s*\.\s*(?:get|request)\s*\(|\bfrom\s+['"]node:(?:http|https)['"]|\brequire\s*\(\s*['"](?:node:)?(?:http|https)['"]\s*\)|\b(?:spawn|spawnSync|execFile|execFileSync|exec|execSync)\s*\(\s*['"`](?:[^'"`]*\b)?(?:curl|wget)\b/i;
-const REQUEST_CALL_START_RE = /\b(?:fetch|curlText|curlDownload|fetchTextSafeAsync|downloadFileSafeAsync|request|get|download|spawn|spawnSync|execFile|execFileSync|exec|execSync)\s*\(/g;
+const CURL_REDIRECT_FLAG_RE = /(?:^|[\s'"`(\[,])(?:-[a-zA-Z]*L[a-zA-Z]*|--location(?:-trusted)?)(?=$|[\s'"`),\]=])/;
+const CURL_FORBIDDEN_FLAG_TOKEN_RE = /^(?:-[a-zA-Z]*L[a-zA-Z]*|-[a-zA-Z]*K[a-zA-Z]*|--location(?:-trusted)?(?:=.*)?|--next|--config(?:=.*)?)$/i;
+const PROCESS_EXEC_FNS = new Set(['spawn', 'spawnSync', 'execFile', 'execFileSync', 'exec', 'execSync']);
+const NETWORK_CALL_FNS = new Set([
+  'fetch', 'wget', 'curlText', 'curlDownload', 'fetchTextSafeAsync', 'downloadFileSafeAsync',
+  'request', 'get', 'download', ...PROCESS_EXEC_FNS,
+]);
+const DIRECT_HTTP_MODULES = new Set(['http', 'https', 'node:http', 'node:https']);
+const GLOBAL_OBJ_NAMES = new Set(['globalThis', 'global', 'window', 'self']);
+const REGEX_PRECEDING_KEYWORDS = new Set([
+  'return', 'case', 'throw', 'in', 'instanceof', 'typeof', 'void', 'delete',
+  'new', 'yield', 'await', 'of', 'else', 'do', 'export', 'default',
+]);
+const CONDITIONAL_PAREN_KEYWORDS = new Set(['if', 'while', 'for', 'with']);
 
-function lineNumberAt(text, index) {
-  let line = 1;
-  for (let i = 0; i < index && i < text.length; i++) {
-    if (text[i] === '\n') line += 1;
+function decodeSimpleEscapes(inner) {
+  return inner.replace(/\\(.)/gs, (_m, c) => {
+    if (c === 'n') return '\n';
+    if (c === 'r') return '\r';
+    if (c === 't') return '\t';
+    if (c === '\n' || c === '\r') return '';
+    return c;
+  });
+}
+
+function canStartRegex(prevSig, lastClosedParenWasCondition) {
+  if (!prevSig) return true;
+  if (prevSig.type === 'identifier') return REGEX_PRECEDING_KEYWORDS.has(prevSig.value);
+  if (prevSig.type === 'punct') {
+    if (prevSig.value === ')') return lastClosedParenWasCondition;
+    if (prevSig.value === ']' || prevSig.value === '++' || prevSig.value === '--') return false;
+    return true;
   }
-  return line;
+  return false;
 }
 
 /**
- * 去除 JS 单行/块注释（保留字符串与模板字面量中的 `https://`），返回等长空白替换后的源码以维持行号一致。
+ * JS 词法分析器：精确区分代码 token、注释、正则字面量、字符串字面量与模板字面量（支持嵌套 `${...}`）（#22）。
  */
-function stripJsCommentsPreserveLines(src) {
-  let out = '';
+export function tokenizeJs(src) {
+  const s = String(src || '');
+  const tokens = [];
   let i = 0;
-  let quote = null;
-  while (i < src.length) {
-    const ch = src[i];
-    const next = src[i + 1];
-    if (quote) {
-      out += ch;
-      if (ch === '\\' && i + 1 < src.length) {
-        out += next;
+  let line = 1;
+  let prevSig = null;
+  let lastClosedParenWasCondition = false;
+  let nextTplGroupId = 1;
+  const parenStack = [];
+  const templateStack = [];
+
+  const pushSig = (tok) => {
+    tokens.push(tok);
+    prevSig = tok;
+  };
+
+  // Optional shebang at start of file
+  if (s.startsWith('#!')) {
+    const start = 0;
+    while (i < s.length && s[i] !== '\n') i += 1;
+    tokens.push({ type: 'comment', value: s.slice(start, i), raw: s.slice(start, i), start, end: i, line });
+  }
+
+  const readTemplateChunk = (groupId) => {
+    const start = i;
+    const startLine = line;
+    let raw = '';
+    while (i < s.length) {
+      const ch = s[i];
+      if (ch === '\\' && i + 1 < s.length) {
+        const next = s[i + 1];
+        raw += ch + next;
+        if (next === '\n') line += 1;
         i += 2;
         continue;
       }
-      if (ch === quote) quote = null;
-      i += 1;
-      continue;
-    }
-    if (ch === '\'' || ch === '"' || ch === '`') {
-      quote = ch;
-      out += ch;
-      i += 1;
-      continue;
-    }
-    if (ch === '/' && next === '/') {
-      while (i < src.length && src[i] !== '\n') {
-        out += ' ';
+      if (ch === '`') {
         i += 1;
+        pushSig({
+          type: 'template',
+          value: decodeSimpleEscapes(raw),
+          raw,
+          start,
+          end: i,
+          line: startLine,
+          tplGroupId: groupId,
+        });
+        return;
       }
-      continue;
-    }
-    if (ch === '/' && next === '*') {
-      out += '  ';
-      i += 2;
-      while (i < src.length && !(src[i] === '*' && src[i + 1] === '/')) {
-        out += src[i] === '\n' ? '\n' : ' ';
-        i += 1;
-      }
-      if (i < src.length) {
-        out += '  ';
+      if (ch === '$' && s[i + 1] === '{') {
+        pushSig({
+          type: 'template',
+          value: decodeSimpleEscapes(raw),
+          raw,
+          start,
+          end: i,
+          line: startLine,
+          tplGroupId: groupId,
+        });
+        const exprStart = i;
         i += 2;
+        templateStack.push({ braceDepth: 0, groupId });
+        pushSig({ type: 'punct', value: '${', raw: '${', start: exprStart, end: i, line });
+        return;
       }
+      if (ch === '\n') line += 1;
+      raw += ch;
+      i += 1;
+    }
+    pushSig({
+      type: 'template',
+      value: decodeSimpleEscapes(raw),
+      raw,
+      start,
+      end: i,
+      line: startLine,
+      tplGroupId: groupId,
+    });
+  };
+
+  while (i < s.length) {
+    const ch = s[i];
+    const next = s[i + 1];
+
+    // Whitespace
+    if (ch === ' ' || ch === '\t' || ch === '\r' || ch === '\f' || ch === '\v' || ch === '\n') {
+      if (ch === '\n') line += 1;
+      i += 1;
       continue;
     }
-    out += ch;
+
+    // Single-line comment
+    if (ch === '/' && next === '/') {
+      const start = i;
+      const startLine = line;
+      i += 2;
+      while (i < s.length && s[i] !== '\n') i += 1;
+      tokens.push({ type: 'comment', value: s.slice(start, i), raw: s.slice(start, i), start, end: i, line: startLine });
+      continue;
+    }
+
+    // Block comment
+    if (ch === '/' && next === '*') {
+      const start = i;
+      const startLine = line;
+      i += 2;
+      while (i < s.length && !(s[i] === '*' && s[i + 1] === '/')) {
+        if (s[i] === '\n') line += 1;
+        i += 1;
+      }
+      if (i < s.length) i += 2;
+      tokens.push({ type: 'comment', value: s.slice(start, i), raw: s.slice(start, i), start, end: i, line: startLine });
+      continue;
+    }
+
+    // String literal ('...' or "...")
+    if (ch === '\'' || ch === '"') {
+      const quote = ch;
+      const start = i;
+      const startLine = line;
+      i += 1;
+      let inner = '';
+      while (i < s.length) {
+        const c = s[i];
+        if (c === '\\' && i + 1 < s.length) {
+          const n = s[i + 1];
+          inner += c + n;
+          if (n === '\n') line += 1;
+          i += 2;
+          continue;
+        }
+        if (c === quote) {
+          i += 1;
+          break;
+        }
+        if (c === '\n') line += 1;
+        inner += c;
+        i += 1;
+      }
+      pushSig({
+        type: 'string',
+        value: decodeSimpleEscapes(inner),
+        raw: s.slice(start, i),
+        start,
+        end: i,
+        line: startLine,
+      });
+      lastClosedParenWasCondition = false;
+      continue;
+    }
+
+    // Template literal (`...`)
+    if (ch === '`') {
+      i += 1;
+      const groupId = nextTplGroupId++;
+      readTemplateChunk(groupId);
+      lastClosedParenWasCondition = false;
+      continue;
+    }
+
+    // Regex literal vs division operator
+    if (ch === '/' && canStartRegex(prevSig, lastClosedParenWasCondition)) {
+      const start = i;
+      const startLine = line;
+      let j = i + 1;
+      let inClass = false;
+      let closed = false;
+      while (j < s.length) {
+        const c = s[j];
+        if (c === '\n' || c === '\r') break;
+        if (c === '\\' && j + 1 < s.length) {
+          j += 2;
+          continue;
+        }
+        if (c === '[') inClass = true;
+        else if (c === ']') inClass = false;
+        else if (c === '/' && !inClass) {
+          j += 1;
+          while (j < s.length && /[a-zA-Z]/.test(s[j])) j += 1;
+          closed = true;
+          break;
+        }
+        j += 1;
+      }
+      if (closed) {
+        const raw = s.slice(start, j);
+        i = j;
+        pushSig({ type: 'regex', value: raw, raw, start, end: i, line: startLine });
+        lastClosedParenWasCondition = false;
+        continue;
+      }
+    }
+
+    // Template expression closing brace
+    if (ch === '}' && templateStack.length > 0) {
+      const top = templateStack[templateStack.length - 1];
+      if (top.braceDepth === 0) {
+        templateStack.pop();
+        const start = i;
+        i += 1;
+        pushSig({ type: 'punct', value: '}', raw: '}', start, end: i, line });
+        readTemplateChunk(top.groupId);
+        lastClosedParenWasCondition = false;
+        continue;
+      }
+      top.braceDepth -= 1;
+      const start = i;
+      i += 1;
+      pushSig({ type: 'punct', value: '}', raw: '}', start, end: i, line });
+      lastClosedParenWasCondition = false;
+      continue;
+    }
+
+    if (ch === '{' && templateStack.length > 0) {
+      templateStack[templateStack.length - 1].braceDepth += 1;
+    }
+
+    // Identifier / keyword
+    if (/[A-Za-z_$]/.test(ch)) {
+      const start = i;
+      i += 1;
+      while (i < s.length && /[\w$]/.test(s[i])) i += 1;
+      const val = s.slice(start, i);
+      pushSig({ type: 'identifier', value: val, raw: val, start, end: i, line });
+      lastClosedParenWasCondition = false;
+      continue;
+    }
+
+    // Number literal
+    if (/\d/.test(ch)) {
+      const start = i;
+      i += 1;
+      while (i < s.length && /[\w.]/.test(s[i])) i += 1;
+      const val = s.slice(start, i);
+      pushSig({ type: 'number', value: val, raw: val, start, end: i, line });
+      lastClosedParenWasCondition = false;
+      continue;
+    }
+
+    // Multi-char punctuators
+    const three = s.slice(i, i + 3);
+    const two = s.slice(i, i + 2);
+    if (three === '===' || three === '!==' || three === '...') {
+      pushSig({ type: 'punct', value: three, raw: three, start: i, end: i + 3, line });
+      i += 3;
+      lastClosedParenWasCondition = false;
+      continue;
+    }
+    if (['=>', '==', '!=', '<=', '>=', '++', '--', '&&', '||', '??'].includes(two)) {
+      pushSig({ type: 'punct', value: two, raw: two, start: i, end: i + 2, line });
+      i += 2;
+      lastClosedParenWasCondition = false;
+      continue;
+    }
+
+    // Single-char punctuator
+    if (ch === '(') {
+      parenStack.push(prevSig?.type === 'identifier' && CONDITIONAL_PAREN_KEYWORDS.has(prevSig.value));
+      lastClosedParenWasCondition = false;
+    } else if (ch === ')') {
+      lastClosedParenWasCondition = parenStack.length > 0 ? Boolean(parenStack.pop()) : false;
+    } else {
+      lastClosedParenWasCondition = false;
+    }
+    pushSig({ type: 'punct', value: ch, raw: ch, start: i, end: i + 1, line });
     i += 1;
   }
-  return out;
+
+  return tokens;
 }
 
-/**
- * 从左括号位置提取平衡括号内的完整调用片段（支持多行参数与嵌套括号）。
- */
-function extractBalancedCall(src, openParenIdx) {
+function findMatchingParenTokenIndex(sigTokens, openIdx) {
   let depth = 0;
-  let quote = null;
-  for (let i = openParenIdx; i < src.length; i++) {
-    const ch = src[i];
-    if (quote) {
-      if (ch === '\\') {
-        i += 1;
-        continue;
-      }
-      if (ch === quote) quote = null;
-      continue;
-    }
-    if (ch === '\'' || ch === '"' || ch === '`') {
-      quote = ch;
-      continue;
-    }
-    if (ch === '(') depth += 1;
-    else if (ch === ')') {
+  for (let i = openIdx; i < sigTokens.length; i++) {
+    const t = sigTokens[i];
+    if (t.type === 'punct' && t.value === '(') depth += 1;
+    else if (t.type === 'punct' && t.value === ')') {
       depth -= 1;
-      if (depth === 0) return src.slice(openParenIdx, i + 1);
+      if (depth === 0) return i;
     }
   }
-  return src.slice(openParenIdx, Math.min(src.length, openParenIdx + 800));
+  return Math.min(sigTokens.length - 1, openIdx + 120);
 }
 
 function isAllowedDocsUrlLiteral(rawUrl) {
@@ -111,10 +340,30 @@ function isAllowedDocsUrlLiteral(rawUrl) {
   return isAllowedOfficialDocsUrl(cleaned);
 }
 
+function collectTextLiterals(sigTokens) {
+  const literals = [];
+  const tplGroups = new Map();
+  for (let idx = 0; idx < sigTokens.length; idx++) {
+    const t = sigTokens[idx];
+    if (t.type === 'string') {
+      literals.push({ text: t.value, line: t.line, tokenIdx: idx });
+    } else if (t.type === 'template') {
+      if (!tplGroups.has(t.tplGroupId)) {
+        tplGroups.set(t.tplGroupId, { parts: [], line: t.line, tokenIdx: idx });
+      }
+      tplGroups.get(t.tplGroupId).parts.push(t.value);
+    }
+  }
+  for (const g of tplGroups.values()) {
+    literals.push({ text: g.parts.join('${1}'), line: g.line, tokenIdx: g.tokenIdx });
+  }
+  return literals;
+}
+
 /**
- * 扫描单个脚本源码文本，检测：
+ * 扫描单个脚本源码文本（基于 JS 词法分析，严格区分代码、正则、注释和字符串），检测：
  * 1. 非统一下载入口（scripts/lib/common.mjs）直接发起网络请求/调用 curl；
- * 2. 单行/多行 curl 自动跳转参数（-L、-Ls、-sL、-fsSL、--location、--location-trusted）；
+ * 2. 单行/多行/独立参数数组中的 curl 自动跳转与高危参数（-L、-Ls、-sL、-fsSL、--location、--location-trusted、-K/--config）；
  * 3. 对 docs.midjourney.com 请求非纯文字 API 路径（如图片/附件/网页）；
  * 4. 对 MJ / mj.run / Discord 站点的请求或非法字面量引用。
  */
@@ -122,65 +371,124 @@ export function scanScriptContentForMjViolations(rel, content) {
   const errors = [];
   if (rel === SELF_SCANNER) return errors;
 
-  const code = stripJsCommentsPreserveLines(String(content || ''));
+  const rawText = String(content || '');
+  const rawLines = rawText.split(/\r?\n/);
+  const tokens = tokenizeJs(rawText);
+  const sig = tokens.filter((t) => t.type !== 'comment');
 
-  // A. Enforce unified network/download entry point (#22)
+  const pushUnique = (msg) => {
+    if (!errors.includes(msg)) errors.push(msg);
+  };
+
+  // Collect token indices inside network/process call argument spans
+  const callSpans = [];
+  for (let i = 0; i < sig.length; i++) {
+    const t = sig[i];
+    const next = sig[i + 1];
+    if (t.type !== 'identifier' || next?.type !== 'punct' || next.value !== '(') continue;
+    const prev = sig[i - 1];
+    const prev2 = sig[i - 2];
+
+    if (NETWORK_CALL_FNS.has(t.value)) {
+      const closeIdx = findMatchingParenTokenIndex(sig, i + 1);
+      callSpans.push({ fnName: t.value, nameIdx: i, openIdx: i + 1, closeIdx, line: t.line, prev, prev2 });
+    }
+  }
+
+  const isInsideNetworkCall = (tokenIdx) => callSpans.some((s) => tokenIdx >= s.openIdx && tokenIdx <= s.closeIdx);
+
+  // A. Enforce unified network/download entry point (#22) using real code tokens (never fires on strings/comments/regex)
   if (rel !== UNIFIED_NET_OWNER) {
-    const directMatch = DIRECT_NET_CALL_RE.exec(code);
-    if (directMatch) {
-      const ln = lineNumberAt(code, directMatch.index);
-      errors.push(`${rel}:${ln}: 禁止绕过统一下载入口（scripts/lib/common.mjs）直接调用 curl/fetch/http`);
-    }
-  }
+    for (let i = 0; i < sig.length; i++) {
+      const t = sig[i];
+      const next = sig[i + 1];
+      const prev = sig[i - 1];
+      const prev2 = sig[i - 2];
 
-  // B. Inspect every balanced network/process call across multiple lines (#22)
-  REQUEST_CALL_START_RE.lastIndex = 0;
-  let m;
-  while ((m = REQUEST_CALL_START_RE.exec(code)) !== null) {
-    const openIdx = m.index + m[0].length - 1;
-    const callText = extractBalancedCall(code, openIdx);
-    const fullCall = `${m[0].slice(0, -1)}${callText}`;
-    const ln = lineNumberAt(code, m.index);
-
-    // Check multiline & combined curl redirect flags (-L, -Ls, -sL, -fsSL, --location)
-    if (/\bcurl\b/i.test(fullCall) && CURL_REDIRECT_FLAG_RE.test(fullCall)) {
-      errors.push(`${rel}:${ln}: 禁止使用 curl 自动跳转参数（-L/-Ls/--location），必须逐跳校验目标域名`);
-    }
-
-    // Check URLs inside request/download calls (including multiline args & docs non-text paths)
-    for (const um of fullCall.matchAll(URL_LITERAL_RE)) {
-      const rawUrl = um[0];
-      let host = '';
-      try {
-        host = new URL(rawUrl.replace(/\$\{[^}]*\}/g, '1')).hostname.toLowerCase();
-      } catch {
-        host = '';
-      }
-      if (host === 'docs.midjourney.com') {
-        if (!isAllowedDocsUrlLiteral(rawUrl)) {
-          errors.push(`${rel}:${ln}: 禁止向 docs.midjourney.com 请求非纯文字 API 路径/图片资源 (${rawUrl})`);
+      // Direct fetch(...) / globalThis.fetch(...) / wget(...)
+      if (t.type === 'identifier' && (t.value === 'fetch' || t.value === 'wget') && next?.type === 'punct' && next.value === '(') {
+        const isPropAccess = prev?.type === 'punct' && prev.value === '.';
+        const isGlobalProp = isPropAccess && prev2?.type === 'identifier' && GLOBAL_OBJ_NAMES.has(prev2.value);
+        const isFnDecl = prev?.type === 'identifier' && (prev.value === 'function' || prev.value === 'async');
+        if ((!isPropAccess && !isFnDecl) || isGlobalProp) {
+          pushUnique(`${rel}:${t.line}: 禁止绕过统一下载入口（scripts/lib/common.mjs）直接调用 curl/fetch/http`);
         }
-      } else if (isBlockedMjHost(rawUrl, { allowDocs: false })) {
-        errors.push(`${rel}:${ln}: 脚本存在对 MJ 站点的请求 (${rawUrl})`);
+      }
+
+      // http.get(...) / https.request(...)
+      if (
+        t.type === 'identifier' && (t.value === 'http' || t.value === 'https')
+        && next?.type === 'punct' && next.value === '.'
+        && sig[i + 2]?.type === 'identifier' && (sig[i + 2].value === 'get' || sig[i + 2].value === 'request')
+        && sig[i + 3]?.type === 'punct' && sig[i + 3].value === '('
+      ) {
+        pushUnique(`${rel}:${t.line}: 禁止绕过统一下载入口（scripts/lib/common.mjs）直接调用 curl/fetch/http`);
+      }
+
+      // import ... from 'node:http' / require('http') / import('https')
+      if (t.type === 'identifier' && t.value === 'from' && next?.type === 'string' && DIRECT_HTTP_MODULES.has(next.value)) {
+        pushUnique(`${rel}:${t.line}: 禁止绕过统一下载入口（scripts/lib/common.mjs）直接调用 curl/fetch/http`);
+      }
+      if (
+        t.type === 'identifier' && (t.value === 'require' || t.value === 'import')
+        && next?.type === 'punct' && next.value === '('
+        && sig[i + 2]?.type === 'string' && DIRECT_HTTP_MODULES.has(sig[i + 2].value)
+      ) {
+        pushUnique(`${rel}:${t.line}: 禁止绕过统一下载入口（scripts/lib/common.mjs）直接调用 curl/fetch/http`);
+      }
+    }
+
+    // Direct child_process invocation of curl/wget
+    for (const span of callSpans) {
+      if (!PROCESS_EXEC_FNS.has(span.fnName)) continue;
+      const firstArg = sig[span.openIdx + 1];
+      if (
+        (firstArg?.type === 'string' || firstArg?.type === 'template')
+        && /(?:^|[/\\\s])(?:curl|wget)(?:\s|$)/i.test(firstArg.value)
+      ) {
+        pushUnique(`${rel}:${span.line}: 禁止绕过统一下载入口（scripts/lib/common.mjs）直接调用 curl/fetch/http`);
       }
     }
   }
 
-  // C. Also check shell-continuation curl strings outside call parens (e.g. `const cmd = 'curl \\\n -Ls ...'`)
-  const joinedContinuations = code.replace(/\\\r?\n/g, ' ');
-  for (const cm of joinedContinuations.matchAll(/\bcurl\b[^;`\n]*?(?:-[a-zA-Z]*L[a-zA-Z]*|--location(?:-trusted)?)(?=$|[\s'"`),\]])/g)) {
-    const ln = lineNumberAt(joinedContinuations, cm.index);
-    const msg = `${rel}:${ln}: 禁止使用 curl 自动跳转参数（-L/-Ls/--location），必须逐跳校验目标域名`;
-    if (!errors.some((e) => e.includes('禁止使用 curl 自动跳转参数') && e.startsWith(`${rel}:`))) {
-      errors.push(msg);
+  // B. Check curl redirect / dangerous flags in BOTH inline calls AND standalone argument arrays/strings (#22)
+  const literals = collectTextLiterals(sig);
+  const fileMentionsCurl = rel === UNIFIED_NET_OWNER || literals.some((lit) => /\bcurl\b/i.test(lit.text));
+
+  for (const span of callSpans) {
+    if (!PROCESS_EXEC_FNS.has(span.fnName)) continue;
+    const spanStrings = sig
+      .slice(span.openIdx, span.closeIdx + 1)
+      .filter((t) => t.type === 'string' || t.type === 'template');
+    const isCurlCall = spanStrings.some((t) => /\bcurl\b/i.test(t.value));
+    if (!isCurlCall) continue;
+    for (const st of spanStrings) {
+      const joined = st.value.replace(/\\\r?\n/g, ' ').trim();
+      if (CURL_FORBIDDEN_FLAG_TOKEN_RE.test(joined) || CURL_REDIRECT_FLAG_RE.test(joined)) {
+        pushUnique(`${rel}:${st.line}: 禁止使用 curl 自动跳转或高危参数（-L/-Ls/--location/-K/--config），必须逐跳校验目标域名`);
+      }
     }
   }
 
-  // D. Check all literal URLs across the file (including docs.midjourney.com non-API paths & MJ hosts)
-  const lines = code.split(/\r?\n/);
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    for (const um of line.matchAll(URL_LITERAL_RE)) {
+  if (fileMentionsCurl) {
+    for (const lit of literals) {
+      const joined = lit.text.replace(/\\\r?\n/g, ' ');
+      const trimmed = joined.trim();
+      // Catch standalone flag tokens placed in separate arrays/constants (e.g. `const flags = ['-Ls']`)
+      if (CURL_FORBIDDEN_FLAG_TOKEN_RE.test(trimmed)) {
+        pushUnique(`${rel}:${lit.line}: 禁止在 curl 参数数组/字符串中使用自动跳转或高危参数 (${trimmed})`);
+        continue;
+      }
+      // Catch shell command strings combining curl + redirect flag across lines
+      if (/\bcurl\b/i.test(joined) && CURL_REDIRECT_FLAG_RE.test(joined)) {
+        pushUnique(`${rel}:${lit.line}: 禁止使用 curl 自动跳转参数（-L/-Ls/--location），必须逐跳校验目标域名`);
+      }
+    }
+  }
+
+  // C & D. Check all URL literals in strings & template literals (regex literals & comments are excluded!)
+  for (const lit of literals) {
+    for (const um of lit.text.matchAll(URL_LITERAL_RE)) {
       const rawUrl = um[0];
       let host = '';
       try {
@@ -190,20 +498,23 @@ export function scanScriptContentForMjViolations(rel, content) {
       }
       if (host === 'docs.midjourney.com') {
         if (!isAllowedDocsUrlLiteral(rawUrl)) {
-          const msg = `${rel}:${i + 1}: 禁止向 docs.midjourney.com 请求非纯文字 API 路径/图片资源 (${rawUrl})`;
-          if (!errors.includes(msg)) errors.push(msg);
+          pushUnique(`${rel}:${lit.line}: 禁止向 docs.midjourney.com 请求非纯文字 API 路径/图片资源 (${rawUrl})`);
         }
         continue;
       }
-      if (!ALLOWED_SELF_FILES.has(rel) && isBlockedMjHost(rawUrl, { allowDocs: false })) {
-        // Allow constructing read-only human job link `mj_job_url` (never fetched)
-        if (/mj_job_url/.test(line) && host === 'www.midjourney.com' && /\/jobs\//.test(rawUrl)) {
+      if (isBlockedMjHost(rawUrl, { allowDocs: false })) {
+        const inCall = isInsideNetworkCall(lit.tokenIdx);
+        if (inCall) {
+          pushUnique(`${rel}:${lit.line}: 脚本存在对 MJ 站点的请求 (${rawUrl})`);
           continue;
         }
-        const msg = `${rel}:${i + 1}: 脚本引用禁止的 MJ 域名 (${host})`;
-        if (!errors.some((e) => e.startsWith(`${rel}:${i + 1}:`) && e.includes('MJ 站点'))) {
-          errors.push(msg);
+        if (ALLOWED_SELF_FILES.has(rel)) continue;
+        const srcLine = rawLines[lit.line - 1] || '';
+        // Allow constructing read-only human job link `mj_job_url` (never fetched)
+        if (/mj_job_url/.test(srcLine) && host === 'www.midjourney.com' && /\/jobs\//.test(rawUrl)) {
+          continue;
         }
+        pushUnique(`${rel}:${lit.line}: 脚本引用禁止的 MJ 域名 (${host})`);
       }
     }
   }

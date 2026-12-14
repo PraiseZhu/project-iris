@@ -4,13 +4,13 @@ import {
   existsSync, mkdirSync, readdirSync, readFileSync, renameSync,
   statSync, unlinkSync, writeFileSync,
 } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import {
   MEDIA_MAX_FILE_BYTES, MEDIA_MAX_TOTAL_BYTES, ROOT_DIR,
   downloadFileSafeAsync, extractMjRules, listJsonlFiles, loadManifest,
-  loadState, readJsonl, sha256File, todayShanghai, writeJsonl,
+  loadState, readJsonl, sha256File, todayShanghai, walkFiles, writeJsonl,
 } from './lib/common.mjs';
 import { preflightPrompt } from './preflight.mjs';
 
@@ -610,37 +610,13 @@ export async function buildGallery({
 
     mediaManifest.pending_retries = pendingRetries;
     mediaManifest.updated_at = new Date().toISOString();
-    mkdirSync(dirname(mediaManifestPath), { recursive: true });
-    const tmpM = `${mediaManifestPath}.tmp`;
-    const fileLines = Object.entries(mediaManifest.files)
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
-    const compactManifest = [
-      '{',
-      `  "schema_version": ${JSON.stringify(mediaManifest.schema_version || 1)},`,
-      `  "updated_at": ${JSON.stringify(mediaManifest.updated_at)},`,
-      `  "pending_retries": ${JSON.stringify(mediaManifest.pending_retries || [])},`,
-      '  "files": {',
-      fileLines.join(',\n'),
-      '  }',
-      '}',
-      '',
-    ].join('\n');
-    writeFileSync(tmpM, compactManifest, 'utf8');
-    renameSync(tmpM, mediaManifestPath);
+    // Mark render_pending=true before patching cards/gallery/README; cleared ONLY after full sync verification (#10)
+    mediaManifest.render_pending = true;
+    writeMediaManifest(mediaManifestPath, mediaManifest);
   }
 
   // Patch preview & previews (multi-image!) fields on cards from media/manifest.json (#18)
-  const cardToEntries = new Map();
-  for (const [rel, meta] of Object.entries(mediaManifest.files || {})) {
-    if (meta.card_id && existsSync(join(rootDir, rel))) {
-      if (!cardToEntries.has(meta.card_id)) cardToEntries.set(meta.card_id, []);
-      cardToEntries.get(meta.card_id).push({ rel, idx: meta.image_index || 0 });
-    }
-  }
-  for (const list of cardToEntries.values()) {
-    list.sort((a, b) => a.idx - b.idx || a.rel.localeCompare(b.rel));
-  }
+  const cardToEntries = buildCardMediaMap(rootDir, mediaManifest);
 
   for (const cardFile of listJsonlFiles(join(rootDir, 'data/cards'))) {
     const rows = readJsonl(cardFile);
@@ -665,11 +641,160 @@ export async function buildGallery({
   }
 
   const stats = renderGalleryAndReadme({ rootDir });
+
+  // Verify cards, gallery pages, and README index all match media/manifest.json before clearing render_pending (#10)
+  const syncCheck = verifyCardsAndGallerySync(rootDir, mediaManifest);
+  if (!syncCheck.ok) {
+    mediaManifest.render_pending = true;
+    if (existsSync(mediaManifestPath) || Object.keys(mediaManifest.files || {}).length > 0) {
+      writeMediaManifest(mediaManifestPath, mediaManifest);
+    }
+    throw new Error(`画廊与卡片核对未通过，保留未完成标记：${syncCheck.errors.slice(0, 3).join('；')}`);
+  }
+  if (mediaManifest.render_pending) {
+    delete mediaManifest.render_pending;
+    writeMediaManifest(mediaManifestPath, mediaManifest);
+  }
+
   return { downloaded, skipped, failed, failedBySource, pendingRetries, failures: failures.slice(0, 20), ...stats };
 }
 
+function writeMediaManifest(mediaManifestPath, mediaManifest) {
+  mkdirSync(dirname(mediaManifestPath), { recursive: true });
+  const tmpM = `${mediaManifestPath}.tmp`;
+  const fileLines = Object.entries(mediaManifest.files || {})
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
+  const headerLines = [
+    '{',
+    `  "schema_version": ${JSON.stringify(mediaManifest.schema_version || 1)},`,
+    `  "updated_at": ${JSON.stringify(mediaManifest.updated_at || new Date().toISOString())},`,
+  ];
+  if (mediaManifest.render_pending) {
+    headerLines.push('  "render_pending": true,');
+  }
+  headerLines.push(
+    `  "pending_retries": ${JSON.stringify(mediaManifest.pending_retries || [])},`,
+    '  "files": {',
+    fileLines.join(',\n'),
+    '  }',
+    '}',
+    '',
+  );
+  writeFileSync(tmpM, headerLines.join('\n'), 'utf8');
+  renameSync(tmpM, mediaManifestPath);
+}
+
+function buildCardMediaMap(rootDir, mediaManifest) {
+  const cardToEntries = new Map();
+  for (const [rel, meta] of Object.entries(mediaManifest?.files || {})) {
+    if (meta?.card_id && existsSync(join(rootDir, rel))) {
+      if (!cardToEntries.has(meta.card_id)) cardToEntries.set(meta.card_id, []);
+      cardToEntries.get(meta.card_id).push({ rel, idx: meta.image_index || 0 });
+    }
+  }
+  for (const list of cardToEntries.values()) {
+    list.sort((a, b) => a.idx - b.idx || a.rel.localeCompare(b.rel));
+  }
+  return cardToEntries;
+}
+
+function extractMarkdownImagePaths(mdFile, rootDir) {
+  const text = readFileSync(mdFile, 'utf8');
+  const refs = new Set();
+  const patterns = [
+    /!\[[^\]]*\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g,
+    /<img\b[^>]*\bsrc=["']([^"']+)["']/gi,
+  ];
+  const resolvedRoot = resolve(rootDir);
+  for (const re of patterns) {
+    for (const m of text.matchAll(re)) {
+      const ref = m[1];
+      if (/^https?:\/\//i.test(ref)) continue;
+      const cleanRef = ref.split('#')[0].split('?')[0];
+      let decoded = cleanRef;
+      try { decoded = decodeURIComponent(cleanRef); } catch { /* keep raw */ }
+      const absTarget = resolve(dirname(mdFile), decoded);
+      if (absTarget.startsWith(resolvedRoot) && existsSync(absTarget)) {
+        refs.add(relative(rootDir, absTarget).replace(/\\/g, '/'));
+      }
+    }
+  }
+  return refs;
+}
+
 /**
- * 检测是否有待补图或待重建画廊项（用于 #10：即使上游版本未变，待补图也能独立触发画廊重建）。
+ * 核对 data/cards/*.jsonl 的 preview/previews 字段、docs/gallery/*.md 画廊页与 README.md 索引
+ * 是否与 media/manifest.json 完全一致（#10：堵住「媒体清单已替换、卡片/画廊未写入」的中断窗口）。
+ */
+export function verifyCardsAndGallerySync(rootDir = ROOT_DIR, mediaManifest = null) {
+  const errors = [];
+  const mediaManifestPath = join(rootDir, 'media/manifest.json');
+  const mm = mediaManifest || (
+    existsSync(mediaManifestPath) ? JSON.parse(readFileSync(mediaManifestPath, 'utf8')) : { files: {} }
+  );
+  const cardToEntries = buildCardMediaMap(rootDir, mm);
+  const expectedGalleryImages = new Map(); // relImg -> card_id
+
+  const cardFiles = listJsonlFiles(join(rootDir, 'data/cards'));
+  for (const cardFile of cardFiles) {
+    for (const r of readJsonl(cardFile)) {
+      const expectedList = (cardToEntries.get(r.id) || []).map((x) => x.rel);
+      const expectedPrimary = expectedList[0] || null;
+      const expectedMulti = expectedList.length > 1 ? expectedList : undefined;
+      if ((r.preview || null) !== expectedPrimary) {
+        errors.push(`卡片 ${r.id} 的 preview 与 media/manifest.json 不一致（卡片=${r.preview || 'null'}，清单=${expectedPrimary || 'null'}）`);
+      }
+      if (JSON.stringify(r.previews || null) !== JSON.stringify(expectedMulti || null)) {
+        errors.push(`卡片 ${r.id} 的 previews 与 media/manifest.json 不一致`);
+      }
+      for (const relImg of expectedList) {
+        expectedGalleryImages.set(relImg, r.id);
+      }
+      if (errors.length >= 20) break;
+    }
+    if (errors.length >= 20) break;
+  }
+
+  if (expectedGalleryImages.size > 0) {
+    const readmePath = join(rootDir, 'README.md');
+    if (!existsSync(readmePath)) {
+      errors.push('缺少首页索引 README.md，画廊构建未完成');
+    } else {
+      const readmeText = readFileSync(readmePath, 'utf8');
+      // Verify every docs/gallery/*.md link in README.md exists
+      for (const lm of readmeText.matchAll(/\]\((docs\/gallery\/[^)#\s]+\.md)(?:#[^)]*)?\)/g)) {
+        const target = join(rootDir, lm[1]);
+        if (!existsSync(target)) {
+          errors.push(`README.md 引用的画廊页不存在：${lm[1]}`);
+        }
+      }
+    }
+
+    const galleryDir = join(rootDir, 'docs/gallery');
+    const galleryReferenced = new Set();
+    if (!existsSync(galleryDir)) {
+      errors.push('缺少画廊目录 docs/gallery，画廊构建未完成');
+    } else {
+      for (const mdFile of walkFiles(galleryDir).filter((f) => f.endsWith('.md'))) {
+        for (const relImg of extractMarkdownImagePaths(mdFile, rootDir)) {
+          galleryReferenced.add(relImg);
+        }
+      }
+      for (const [relImg, cardId] of expectedGalleryImages.entries()) {
+        if (!galleryReferenced.has(relImg)) {
+          errors.push(`画廊 docs/gallery/*.md 缺少卡片 ${cardId} 的样图 ${relImg}`);
+          if (errors.length >= 20) break;
+        }
+      }
+    }
+  }
+
+  return { ok: errors.length === 0, errors };
+}
+
+/**
+ * 检测是否有待补图或待重建画廊项（用于 #10：即使上游版本未变，待补图、未完成标记或卡片/画廊脱节也能独立触发画廊重建）。
  */
 export function findPendingGalleryItems(rootDir = ROOT_DIR) {
   const queuePath = join(rootDir, 'data/preview-queue.json');
@@ -680,6 +805,7 @@ export function findPendingGalleryItems(rootDir = ROOT_DIR) {
     : { files: {}, pending_retries: [] };
   const files = mediaManifest.files || {};
   const pendingRetries = Array.isArray(mediaManifest.pending_retries) ? mediaManifest.pending_retries : [];
+  const renderPending = Boolean(mediaManifest.render_pending);
 
   const pendingItems = [];
   for (const item of queue) {
@@ -702,26 +828,37 @@ export function findPendingGalleryItems(rootDir = ROOT_DIR) {
     }
   }
 
+  const syncCheck = verifyCardsAndGallerySync(rootDir, mediaManifest);
+
   return {
     pendingItems,
     pendingRetries,
-    needsRebuild: pendingItems.length > 0 || pendingRetries.length > 0,
+    renderPending,
+    syncErrors: syncCheck.errors,
+    needsRebuild: pendingItems.length > 0 || pendingRetries.length > 0 || renderPending || !syncCheck.ok,
   };
 }
 
 /**
- * 推前一致性核对（#10）：比对 preview-queue、media/manifest.json、upstream/state.json 与落盘文件 sha256，
- * 确保不会带着缺图、旧图或损坏哈希自动推送。
+ * 推前一致性核对（#10）：比对 preview-queue、media/manifest.json、render_pending、卡片、画廊与索引、upstream/state.json 与落盘文件 sha256，
+ * 确保不会带着缺图、旧图、未同步卡片/画廊或损坏哈希自动推送。
  */
 export function verifyGalleryConsistency(rootDir = ROOT_DIR, { checkHashes = true } = {}) {
   const errors = [];
   const pending = findPendingGalleryItems(rootDir);
+  if (pending.renderPending) {
+    errors.push('media/manifest.json 带有未完成标记 render_pending=true（卡片、画廊与索引尚未完成核对）');
+  }
   if (pending.pendingRetries.length > 0) {
     errors.push(`media/manifest.json 仍有 ${pending.pendingRetries.length} 项 pending_retries 待补图`);
   }
   if (pending.pendingItems.length > 0) {
     const sample = pending.pendingItems.slice(0, 5).map((x) => `${x.card_id}(${x.reason})`).join(', ');
     errors.push(`preview-queue 有 ${pending.pendingItems.length} 项待补/未更新媒体：${sample}`);
+  }
+  for (const se of pending.syncErrors || []) {
+    errors.push(se);
+    if (errors.length >= 20) break;
   }
 
   const mediaManifestPath = join(rootDir, 'media/manifest.json');
