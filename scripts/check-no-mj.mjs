@@ -3,7 +3,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ROOT_DIR, isAllowedAssetUrl, isAllowedOfficialDocsUrl, isBlockedMjHost, loadManifest, walkFiles,
+  ROOT_DIR, hasMediaManifestFiles, isAllowedAssetUrl, isAllowedOfficialDocsUrl,
+  isBlockedMjHost, isMediaManifestFile, loadManifest, loadMediaManifest, walkFiles,
 } from './lib/common.mjs';
 
 const UNIFIED_NET_OWNER = 'scripts/lib/common.mjs';
@@ -782,16 +783,19 @@ export function checkNoMjViolations(rootDir = ROOT_DIR) {
     errors.push(...scanScriptContentForMjViolations(rel, content));
   }
 
-  // 3. Check media/ provenance manifest
+  // 3. Check media/ provenance manifest (primary + media/manifest.d/*.json shards)
   const mediaDir = join(rootDir, 'media');
   const mediaFiles = walkFiles(mediaDir)
     .map((f) => relative(rootDir, f).replace(/\\/g, '/'))
-    .filter((rel) => !rel.endsWith('media/manifest.json') && !rel.endsWith('.gitkeep'));
+    .filter((rel) => !isMediaManifestFile(rel) && !rel.endsWith('.gitkeep'));
 
-  const mediaManifestPath = join(rootDir, 'media/manifest.json');
   let mediaManifest = { files: {} };
-  if (existsSync(mediaManifestPath)) {
-    mediaManifest = JSON.parse(readFileSync(mediaManifestPath, 'utf8'));
+  if (hasMediaManifestFiles(rootDir)) {
+    try {
+      mediaManifest = loadMediaManifest(rootDir);
+    } catch (e) {
+      errors.push(e.message);
+    }
   } else if (mediaFiles.length > 0) {
     errors.push('media/ 存在文件但缺少 media/manifest.json 来源登记表');
   }

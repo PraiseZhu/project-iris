@@ -12,13 +12,16 @@
 - **风格强度 `--sw`**：范围 `0–1000`，默认 `100`；控制整组 `--sref` 对成图的影响强度。
 - **算法版本 `--sv`**：`--sref random` 与风格码仅兼容 `--sv 4` 和 `--sv 6`。
 
-## 2. 旧风格码（V6/V7/V8）在 V9 的迁移说明
+## 2. 旧版风格码（sv4）与 MJ 8.2 / V9 兼容性（实测事实）
 
-- 本资源库中大量存量风格码（尤其是 `jokerfree-sref`、`bloginya-sref`、`seosoyoung-blog` 的历史条目）来自 V7/V8.2 时期。
-- 按官方文档：
-  - V6→V7→V8→V9 之间风格参考算法有迭代，**旧风格码在 V9 依然可用，但呈现效果可能与 V8 样图存在偏差**。
-  - 因此本库所有非 V9 时期样图均在 `preview_note` 标注「V8 样图」或对应版本，供 agent 选用时提示用户。
-  - 若需要严格复现旧码效果，可尝试 `--sv 4` 或显式切回 `--v 8.2` / `--v 7`。
+以下结论基于 2026-12-14 在企业版 Mivo（`mivo.image.midjourney`，MJ 8.2）完成的实测回执：
+
+1. **MJ 8.2 拒绝 `--sv 4`**：实测 G（`aigc_immediately`，task `826e6493-440a-4a94-82e9-04d50ebe50fc`）与实测 I（`aigc_run`，task `afea8e45-c6f3-4414-a00c-17f2c25bccc5`）提交 `portrait --sv 4` 加风格码 `3888887470`，均被 MJ 原文拒绝：
+   `Upstream task failed: "Invalid parameter, Unsupported Style Reference version \`4\` for \`--version 8.2\`"`。
+   此外，`--sv 7` 不属于合法集（实测 task `0879877c-75b9-45f1-9d50-7bd7cc311168` 同样被拒）；8.2 接受 `--sv 6`（实测 I′，task `bd9069af-1e6a-4543-b229-7bd94c810579`），其输出与不传 `--sv` 同族（同族不等于相等，不能推出 `6` 即默认）。因此 **`--sv` 不能作为把旧码拉回旧版样图的可控旋钮**。
+2. **旧版风格码（sv4）在 MJ 8.2 默认算法下风格与样图完全不同**：实测 E（`portrait` + `3888887470`，task `c9bc40e9-4f6f-439a-a6aa-9199fcdcab3c`）与实测 F（`portrait` + `1080106253`，task `05cfff55-e134-44c7-8f41-1724f62eb60a`）在 `smarted=false` 下均成功出图，证实数字风格码逐码生效且码间隔离，但成图画风与旧版样图完全脱钩（且 F 四格均带入了原作者手写签名水印，实测件入库前须筛查是否带他方签名或水印）。因此旧版 sv4 样图不能代表 MJ 8.2 的出图效果；本库卡片已记录来源声明的 `sref_version`，并在 `preview_note` 区分「V8.2 样图」与「旧版码样图（sv4，MJ 8.2 不可复现）」。
+3. **Mivo 通道暂不支持图片风格参考**：实测 D（外层附件传图，task `2d745dd5-2ac6-4dc8-b4be-00dad6098970`）表现为图像提示词，会把参考图主体内容一起带入；实测 H（绑定图片到 `/modelFormat/sref`，task `0f1da63c-0c16-414b-883c-7aee7ce9efbe`）被静默忽略、不产生风格迁移效果。Mivo 通道仅使用数字风格码（正文 `--sref <码>` 与结构化 `modelFormat.sref` 均生效，见实测 A task `9cf452c3-4d61-4bab-872e-45dfa9ebda72`、实测 C task `9a4420ec-f1b0-40b4-befd-8016ba2a9e42`）。
+4. **旧码在 V9 的表现：未验证**。在 V9 完成对照实测前，旧码在 V9 下的兼容性统一按「未验证」处理，不承诺与旧版样图一致。
 
 ## 3. `--p` / `--profile`（个性化配置与 Moodboard）
 

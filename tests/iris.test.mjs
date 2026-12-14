@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
-  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
+  existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,7 +12,8 @@ import {
   detectModelVersion, downloadFileSafeAsync, extractMjRules,
   extractParamsFromPrompt, fetchTextSafeAsync, getIrisAppToken,
   isAllowedAssetUrl, isAllowedOfficialDocsUrl, isBlockedMjHost,
-  loadAllCards, loadAllLexicon, matchIncludeGlob, sha256File, walkFiles, writeJsonl,
+  loadAllCards, loadAllLexicon, loadMediaManifest, loadPreviewQueue,
+  matchIncludeGlob, sha256File, walkFiles, writeJsonl, writeMediaManifest, writePreviewQueue,
 } from '../scripts/lib/common.mjs';
 import { validateManifestObject } from '../scripts/validate-manifest.mjs';
 import {
@@ -20,7 +21,9 @@ import {
 } from '../scripts/validate-cards.mjs';
 import { checkNoMjViolations, scanScriptContentForMjViolations } from '../scripts/check-no-mj.mjs';
 import { checkReadmeAndMedia } from '../scripts/check-readme.mjs';
-import { hasPermutationSyntax, preflightPrompt } from '../scripts/preflight.mjs';
+import {
+  buildCardsSrefIndex, hasPermutationSyntax, preflightForMivo, preflightPrompt,
+} from '../scripts/preflight.mjs';
 import { queryResources } from '../scripts/query.mjs';
 import { createInboxEntry } from '../scripts/intake.mjs';
 import {
@@ -28,7 +31,7 @@ import {
   verifyCardsAndGallerySync, verifyGalleryConsistency,
 } from '../scripts/build-gallery.mjs';
 import { fetchOfficialDocsSnapshot, htmlToPlainText } from '../scripts/fetch-official-docs.mjs';
-import { syncUpstreams } from '../scripts/sync-upstream.mjs';
+import { parseJokerfree, syncUpstreams } from '../scripts/sync-upstream.mjs';
 import {
   buildDirManifest, buildRemoteSafeRmCommand, checkDailyUpstreamChanges, classifySshFailure,
   collectInboxes, computeManifestDigest, isCompleteInboxItem, isMechanicalAllowedPath,
@@ -1550,4 +1553,654 @@ test('#22 round-4 P2: catches promisify(execFile) and child_process alias bypass
     ),
     [],
   );
+});
+
+const MIVO_ABILITY_FIXTURE_PATH = join(ROOT_DIR, 'tests/fixtures/mivo-mj-ability-2026-12-14.json');
+
+test('preflight mivo: sv4 block, 8.2 pass, V9 block, deny params, invalid ratio, URL sref, --repeat, --sv 4, CLI round-trip', () => {
+  const rules = extractMjRules();
+  const ability = JSON.parse(readFileSync(MIVO_ABILITY_FIXTURE_PATH, 'utf8'));
+  const cardsIndex = buildCardsSrefIndex([
+    { id: 'jf-sref-3888887470', type: 'sref', params: '--sref 3888887470', sref_version: '4' },
+    { id: 'jf-sref-10000', type: 'sref', params: '--sref 10000 --v 8.2', sref_version: '8.2' },
+    { id: 'combo-multi', type: 'combo', params: '--sref 111222 333444', sref_version: '4' },
+  ]);
+
+  // 1. sv4 card rejected with sv4 and card ID
+  const sv4Res = preflightForMivo('portrait --sref 3888887470', { ability, rules, cardsIndex });
+  assert.equal(sv4Res.ok, false);
+  assert.equal(sv4Res.exitCode, 1);
+  assert.ok(sv4Res.errors.some((e) => e.includes('sv4') && e.includes('jf-sref-3888887470')));
+
+  // Multi-code card registers every individual code
+  const multiRes = preflightForMivo('portrait --sref 333444', { ability, rules, cardsIndex });
+  assert.equal(multiRes.ok, false);
+  assert.ok(multiRes.errors.some((e) => e.includes('sv4') && e.includes('combo-multi')));
+
+  // 2. 8.2 code passes and produces aigc_run call with stripped --ar and smarted=false
+  const okRes = preflightForMivo('a lighthouse at dusk --sref 10000 --ar 2:3', { ability, rules, cardsIndex });
+  assert.equal(okRes.ok, true, `unexpected errors: ${okRes.errors.join('; ')}`);
+  assert.equal(okRes.exitCode, 0);
+  assert.equal(okRes.target, 'mivo');
+  assert.equal(okRes.version, '8.2');
+  assert.equal(okRes.mivo_call.tool, 'aigc_run');
+  assert.equal(okRes.mivo_call.args.capability, 'mivo.image.midjourney');
+  assert.equal(okRes.mivo_call.args.mediaType, 'image');
+  assert.ok(okRes.mivo_call.args.extra.includes('MJ 8.2'));
+  assert.ok(okRes.mivo_call.args.extra.includes('比例 2:3'));
+  assert.ok(okRes.mivo_call.args.extra.includes('smarted=false'));
+  assert.equal(okRes.mivo_call.args.prompt.includes('--ar'), false);
+  assert.ok(okRes.mivo_call.args.prompt.includes('--sref 10000'));
+
+  // Default ratio 1:1 when --ar omitted
+  const defRatioRes = preflightForMivo('a lighthouse at dusk --sref 10000', { ability, rules, cardsIndex });
+  assert.equal(defRatioRes.ok, true);
+  assert.ok(defRatioRes.mivo_call.args.extra.includes('比例 1:1'));
+
+  // 3. V9 blocked in Mivo, still allowed in default preflight
+  const v9Mivo = preflightForMivo('a cat --v 9', { ability, rules, cardsIndex });
+  assert.equal(v9Mivo.ok, false);
+  assert.equal(v9Mivo.exitCode, 1);
+  assert.ok(v9Mivo.errors.some((e) => e.includes('Mivo 当前未开放')));
+  assert.equal(preflightPrompt('a cat --v 9', { rules }).ok, true);
+
+  // Niji 7 enabled in Mivo ability but not in Iris mj-rules.versions
+  const niji7Res = preflightForMivo('a cat --niji 7', { ability, rules, cardsIndex });
+  assert.equal(niji7Res.ok, false);
+  assert.ok(niji7Res.errors.some((e) => e.includes('资源库未收录该版本规则')));
+
+  // 4. deny params (--q / --quality / --cref / dynamic deny /modelFormat/s)
+  const qRes = preflightForMivo('a cat --quality 2', { ability, rules, cardsIndex });
+  assert.equal(qRes.ok, false);
+  assert.ok(qRes.errors.some((e) => e.includes('--quality')));
+  const customAbility = structuredClone(ability);
+  customAbility.request.variants['--v 8.2'].deny.push('/modelFormat/s');
+  const dynDenyRes = preflightForMivo('a cat --s 500', { ability: customAbility, rules, cardsIndex });
+  assert.equal(dynDenyRes.ok, false);
+  assert.ok(dynDenyRes.errors.some((e) => e.includes('--s')));
+
+  // 5. Ratio outside /payload/imgRatio enum
+  const badRatioRes = preflightForMivo('a cat --ar 5:4', { ability, rules, cardsIndex });
+  assert.equal(badRatioRes.ok, false);
+  assert.ok(badRatioRes.errors.some((e) => e.includes('5:4') && e.includes('16:9')));
+
+  // 6. Image URL style reference blocked
+  const urlSrefRes = preflightForMivo('a cat --sref https://example.com/style.jpg', { ability, rules, cardsIndex });
+  assert.equal(urlSrefRes.ok, false);
+  assert.ok(urlSrefRes.errors.some((e) => e.includes('暂不支持图片风格参考')));
+
+  // 7. --repeat & {a,b} blocked via submit=true reuse
+  const repRes = preflightForMivo('a cat --repeat 4', { ability, rules, cardsIndex });
+  assert.equal(repRes.ok, false);
+  assert.ok(repRes.errors.some((e) => e.includes('--repeat')));
+  const permRes = preflightForMivo('{red, blue} cat', { ability, rules, cardsIndex });
+  assert.equal(permRes.ok, false);
+  assert.ok(permRes.errors.some((e) => e.includes('排列组合')));
+
+  // 8. --sv 4 blocked directly
+  const svFlagRes = preflightForMivo('a cat --sref 10000 --sv 4', { ability, rules, cardsIndex });
+  assert.equal(svFlagRes.ok, false);
+  assert.ok(svFlagRes.errors.some((e) => e.includes('--sv 4')));
+
+  // 9. Unknown code & random produce warnings only
+  const unkRes = preflightForMivo('a cat --sref 999999999', { ability, rules, cardsIndex });
+  assert.equal(unkRes.ok, true);
+  assert.ok(unkRes.warnings.some((w) => w.includes('未验证')));
+  const randRes = preflightForMivo('a cat --sref random', { ability, rules, cardsIndex });
+  assert.equal(randRes.ok, true);
+  assert.ok(randRes.warnings.some((w) => w.includes('random')));
+
+  // 10. CLI exit codes 0 and 1 on real repo data
+  const cliFail = spawnSync('node', [
+    join(ROOT_DIR, 'scripts/preflight.mjs'),
+    '--target', 'mivo',
+    '--ability', MIVO_ABILITY_FIXTURE_PATH,
+    '--json',
+    'portrait --sref 3888887470',
+  ], { encoding: 'utf8' });
+  assert.equal(cliFail.status, 1);
+  const cliFailJson = JSON.parse(cliFail.stdout);
+  assert.equal(cliFailJson.ok, false);
+  assert.ok(cliFailJson.errors.some((e) => e.includes('sv4')));
+
+  const cliPass = spawnSync('node', [
+    join(ROOT_DIR, 'scripts/preflight.mjs'),
+    '--target', 'mivo',
+    '--ability', MIVO_ABILITY_FIXTURE_PATH,
+    '--json',
+    'a lighthouse at dusk --sref 10000 --ar 2:3',
+  ], { encoding: 'utf8' });
+  assert.equal(cliPass.status, 0);
+  const cliPassJson = JSON.parse(cliPass.stdout);
+  assert.equal(cliPassJson.ok, true);
+  assert.equal(cliPassJson.mivo_call.args.prompt.includes('--ar'), false);
+});
+
+test('preflight mivo bad ability: missing file, invalid JSON, wrong capability id, or missing variants returns exit code 2', () => {
+  const tmp = makeTempDir();
+  try {
+    const missingCli = spawnSync('node', [
+      join(ROOT_DIR, 'scripts/preflight.mjs'),
+      '--target', 'mivo',
+      '--ability', join(tmp, 'does-not-exist.json'),
+      '--json',
+      'a cat',
+    ], { encoding: 'utf8' });
+    assert.equal(missingCli.status, 2);
+
+    const badJsonPath = join(tmp, 'bad.json');
+    writeFileSync(badJsonPath, '{not json', 'utf8');
+    const badJsonCli = spawnSync('node', [
+      join(ROOT_DIR, 'scripts/preflight.mjs'),
+      '--target', 'mivo',
+      '--ability', badJsonPath,
+      '--json',
+      'a cat',
+    ], { encoding: 'utf8' });
+    assert.equal(badJsonCli.status, 2);
+
+    const ability = JSON.parse(readFileSync(MIVO_ABILITY_FIXTURE_PATH, 'utf8'));
+    const wrongIdPath = join(tmp, 'wrong-id.json');
+    writeFileSync(wrongIdPath, JSON.stringify({ ...ability, id: 'mivo.video.seedance' }), 'utf8');
+    const wrongIdCli = spawnSync('node', [
+      join(ROOT_DIR, 'scripts/preflight.mjs'),
+      '--target', 'mivo',
+      '--ability', wrongIdPath,
+      '--json',
+      'a cat',
+    ], { encoding: 'utf8' });
+    assert.equal(wrongIdCli.status, 2);
+
+    const noVariants = structuredClone(ability);
+    delete noVariants.request.variants;
+    const noVariantsRes = preflightForMivo('a cat', { ability: noVariants, cardsIndex: new Map() });
+    assert.equal(noVariantsRes.ok, false);
+    assert.equal(noVariantsRes.exitCode, 2);
+    assert.ok(noVariantsRes.errors.some((e) => e.includes('variants')));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('query target: filters sv4, scores verified and same-version cards, and preserves behavior without --target', () => {
+  const tmp = makeTempDir();
+  try {
+    mkdirSync(join(tmp, 'docs/spec'), { recursive: true });
+    writeFileSync(
+      join(tmp, 'docs/spec/00-overview.md'),
+      readFileSync(join(ROOT_DIR, 'docs/spec/00-overview.md'), 'utf8'),
+      'utf8',
+    );
+    const baseSrc = { repo: 'o/r', path: 'a.json', sha: 'a'.repeat(40), url: 'https://github.com/o/r', license: null };
+    writeJsonl(join(tmp, 'data/cards/demo.jsonl'), [
+      {
+        id: 'card-sv4', title: 'Portrait SV4', type: 'sref', text: 'portrait', params: '--sref 111',
+        model_version: 'unknown', sref_version: '4', prompt_provenance: 'verbatim',
+        tags_zh: ['人像'], tags_en: ['portrait'], use_cases: ['人像'],
+        source: baseSrc, preview: null, preview_note: null, verified_at: '2026-12-14', favs: 5000,
+      },
+      {
+        id: 'card-v82', title: 'Portrait V82', type: 'sref', text: 'portrait', params: '--sref 222',
+        model_version: 'v8', sref_version: '8.2', prompt_provenance: 'verbatim',
+        tags_zh: ['人像'], tags_en: ['portrait'], use_cases: ['人像'],
+        source: baseSrc, preview: null, preview_note: null, verified_at: '2026-12-14', favs: 0,
+      },
+      {
+        id: 'card-unverified', title: 'Portrait Unknown', type: 'sref', text: 'portrait', params: '--sref 333',
+        model_version: 'unknown', sref_version: null, prompt_provenance: 'verbatim',
+        tags_zh: ['人像'], tags_en: ['portrait'], use_cases: ['人像'],
+        source: baseSrc, preview: null, preview_note: null, verified_at: '2026-12-14', favs: 0,
+      },
+      {
+        id: 'card-verified', title: 'Portrait Verified', type: 'sref', text: 'portrait', params: '--sref 444',
+        model_version: 'unknown', sref_version: null, prompt_provenance: 'verbatim',
+        tags_zh: ['人像'], tags_en: ['portrait'], use_cases: ['人像'],
+        source: baseSrc, preview: null, preview_note: null, verified_at: '2026-12-14', favs: 0,
+      },
+    ]);
+    writeJsonl(join(tmp, 'data/mine/2026-12.jsonl'), [
+      {
+        id: 'mine-1', title: 'Mine Run', type: 'prompt', text: 'sunset coast', params: '--sref 444',
+        model_version: 'v8', tags_zh: [], tags_en: [], use_cases: [],
+        source: baseSrc, preview: null, preview_note: null, verified_at: '2026-12-14',
+        channel: 'mivo', engine_version: '8.2', card_id: 'card-verified',
+      },
+    ]);
+
+    // 1. With --target mivo-8.2: sv4 excluded; verified (+8) > same-version (+5) > unverified (+0)
+    const filtered = queryResources('portrait', { type: 'sref', target: 'mivo-8.2', limit: 20, rootDir: tmp });
+    assert.deepEqual(filtered.results.map((r) => r.id), ['card-verified', 'card-v82', 'card-unverified']);
+    assert.deepEqual(filtered.results.map((r) => r.compat), ['已实测', '同版本样图', '未验证']);
+
+    // 2. With --include-blocked: sv4 appears with compat='不可用'
+    const withBlocked = queryResources('portrait', {
+      type: 'sref', target: 'mivo-8.2', includeBlocked: true, limit: 20, rootDir: tmp,
+    });
+    const sv4Item = withBlocked.results.find((r) => r.id === 'card-sv4');
+    assert.ok(sv4Item);
+    assert.equal(sv4Item.compat, '不可用');
+
+    // 3. Without --target: sv4 included, no compat field, favs ranking preserved
+    const plain = queryResources('portrait', { type: 'sref', limit: 20, rootDir: tmp });
+    assert.equal(plain.results.length, 4);
+    assert.equal(plain.results[0].id, 'card-sv4');
+    assert.equal('compat' in plain.results[0], false);
+
+    // 4. CLI text output prepends [兼容:...] only when --target is passed
+    const cliTarget = spawnSync('node', [
+      join(ROOT_DIR, 'scripts/query.mjs'),
+      'portrait', '--type', 'sref', '--target', 'mivo-8.2', '--limit', '3',
+    ], { encoding: 'utf8' });
+    assert.equal(cliTarget.status, 0);
+    assert.ok(/^\[兼容:(已实测|同版本样图|未验证)\]\s+1\./m.test(cliTarget.stdout));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('intake mivo: records mivo metadata fields, infers model_version, and rejects unknown card ID', () => {
+  const tmp = makeTempDir();
+  try {
+    const baseSrc = { repo: 'o/r', path: 'a.json', sha: 'a'.repeat(40), url: 'https://github.com/o/r', license: null };
+    writeJsonl(join(tmp, 'data/cards/demo.jsonl'), [
+      {
+        id: 'jf-sref-10000', title: 'Operatic Mosaic', type: 'sref', text: 'portrait', params: '--sref 10000 --v 8.2',
+        model_version: 'v8', sref_version: '8.2', prompt_provenance: 'verbatim',
+        tags_zh: [], tags_en: [], use_cases: [], source: baseSrc, preview: null, preview_note: null, verified_at: '2026-12-14',
+      },
+    ]);
+    const img = join(tmp, 'out.jpg');
+    writeFileSync(img, Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
+
+    const taskUuid = '11111111-2222-3333-4444-555555555555';
+    const created = createInboxEntry({
+      prompt: 'a lighthouse at dusk --sref 10000 --ar 2:3',
+      imagePath: img,
+      rating: 5,
+      note: '风格一致',
+      tags: ['写实', 'coast'],
+      device: 'm4-pro',
+      channel: 'mivo',
+      engine: '8.2',
+      mivoTask: taskUuid,
+      mivoAsset: 'ast_abc123',
+      card: 'jf-sref-10000',
+    }, { rootDir: tmp });
+
+    assert.equal(created.entry.schema_version, 1);
+    assert.equal(created.entry.channel, 'mivo');
+    assert.equal(created.entry.engine_version, '8.2');
+    assert.equal(created.entry.mivo_task_id, taskUuid);
+    assert.equal(created.entry.mivo_asset_id, 'ast_abc123');
+    assert.equal(created.entry.card_id, 'jf-sref-10000');
+    assert.equal(created.entry.model_version, 'v8');
+    assert.equal(isCompleteInboxItem(created.entryDir).ok, true);
+
+    // Unknown --card ID fails (unit + CLI exit 1)
+    assert.throws(() => createInboxEntry({
+      prompt: 'a lighthouse --sref 10000',
+      channel: 'mivo',
+      engine: '8.2',
+      mivoTask: taskUuid,
+      card: 'no-such-id',
+    }, { rootDir: tmp }), /找不到资源卡 ID/);
+
+    const badCardCli = spawnSync('node', [
+      join(ROOT_DIR, 'scripts/intake.mjs'),
+      '--prompt', 'a lighthouse --sref 10000',
+      '--channel', 'mivo',
+      '--engine', '8.2',
+      '--mivo-task', taskUuid,
+      '--card', 'no-such-id',
+    ], { encoding: 'utf8' });
+    assert.equal(badCardCli.status, 1);
+
+    // Missing required --engine or --mivo-task when --channel mivo
+    assert.throws(() => createInboxEntry({
+      prompt: 'a lighthouse',
+      channel: 'mivo',
+      mivoTask: taskUuid,
+    }, { rootDir: tmp }), /--engine/);
+    assert.throws(() => createInboxEntry({
+      prompt: 'a lighthouse',
+      channel: 'mivo',
+      engine: '8.2',
+    }, { rootDir: tmp }), /--mivo-task/);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('readme wall sv4: README style wall excludes sv4 cards and check-readme blocks sv4 leaks', () => {
+  const tmp = makeTempDir();
+  try {
+    mkdirSync(join(tmp, 'upstream'), { recursive: true });
+    mkdirSync(join(tmp, 'docs/spec'), { recursive: true });
+    mkdirSync(join(tmp, 'media/styles'), { recursive: true });
+    writeFileSync(
+      join(tmp, 'docs/spec/00-overview.md'),
+      readFileSync(join(ROOT_DIR, 'docs/spec/00-overview.md'), 'utf8'),
+      'utf8',
+    );
+    writeFileSync(join(tmp, 'upstream/manifest.json'), JSON.stringify({
+      sources: [{
+        id: 'jokerfree-sref', repo: 'jokerfree/Midjourney-SREF', include: ['data/srefs.json'],
+        sync: 'once', pinned_sha: 'a'.repeat(40), license: null, private_only: true,
+        kind: 'sref', image_hosts: [], preview_quota: 10, preview_quota_v82: 10, notes: 'test',
+      }],
+    }));
+    writeFileSync(join(tmp, 'upstream/state.json'), JSON.stringify({ schema_version: 1, sources: {} }));
+
+    const tinyJpg = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x01, 0x00, 0x01, 0x00, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9]);
+    writeFileSync(join(tmp, 'media/styles/jf-sref-10000.jpg'), tinyJpg);
+    writeFileSync(join(tmp, 'media/styles/jf-sref-3888887470.jpg'), tinyJpg);
+    writeFileSync(join(tmp, 'media/manifest.json'), JSON.stringify({
+      schema_version: 1,
+      files: {
+        'media/styles/jf-sref-10000.jpg': { bytes: tinyJpg.length, orig_width: 256, width: 256 },
+        'media/styles/jf-sref-3888887470.jpg': { bytes: tinyJpg.length, orig_width: 256, width: 256 },
+      },
+    }));
+
+    const baseSrc = { repo: 'jokerfree/Midjourney-SREF', path: 'data/srefs.json', sha: 'a'.repeat(40), url: 'https://github.com/jokerfree/Midjourney-SREF', license: null };
+    writeJsonl(join(tmp, 'data/cards/jokerfree-sref.jsonl'), [
+      {
+        id: 'jf-sref-3888887470', title: 'Old SV4 High Favs', type: 'sref', text: 'portrait', params: '--sref 3888887470',
+        model_version: 'unknown', sref_version: '4', prompt_provenance: 'verbatim',
+        tags_zh: [], tags_en: [], use_cases: ['风格码'], source: baseSrc,
+        preview: 'media/styles/jf-sref-3888887470.jpg', preview_note: '旧版码样图（sv4，MJ 8.2 不可复现）',
+        verified_at: '2026-12-14', favs: 99999,
+      },
+      {
+        id: 'jf-sref-10000', title: 'Fresh V82', type: 'sref', text: 'portrait', params: '--sref 10000 --v 8.2',
+        model_version: 'v8', sref_version: '8.2', prompt_provenance: 'verbatim',
+        tags_zh: [], tags_en: [], use_cases: ['风格码'], source: baseSrc,
+        preview: 'media/styles/jf-sref-10000.jpg', preview_note: 'V8.2 样图',
+        verified_at: '2026-12-14', favs: 0,
+      },
+    ]);
+
+    renderGalleryAndReadme({ rootDir: tmp });
+    const readmeText = readFileSync(join(tmp, 'README.md'), 'utf8');
+    assert.ok(readmeText.includes('jf-sref-10000.jpg'));
+    assert.equal(readmeText.includes('jf-sref-3888887470'), false);
+
+    const page1 = readFileSync(join(tmp, 'docs/gallery/styles-sref-p1.md'), 'utf8');
+    assert.ok(page1.includes('样图版本：'));
+    assert.ok(page1.includes('jf-sref-3888887470') && page1.includes('旧版码·Mivo 不可用'));
+    assert.deepEqual(checkReadmeAndMedia(tmp).errors, []);
+
+    // Injecting an sv4 image into README style wall MUST fail checkReadmeAndMedia
+    const tainted = readmeText.replace('jf-sref-10000.jpg', 'jf-sref-3888887470.jpg');
+    writeFileSync(join(tmp, 'README.md'), tainted, 'utf8');
+    assert.ok(checkReadmeAndMedia(tmp).errors.some((e) => e.includes('sv4') && e.includes('jf-sref-3888887470')));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+
+  // Real repo check
+  assert.deepEqual(checkReadmeAndMedia(ROOT_DIR).errors, []);
+});
+
+test('jokerfree mapping: offline fixture verifies sref_version mapping, midlibrary 8.2 inclusion, separate quotas, and validator guard', async () => {
+  const fixtureData = {
+    meta: { category_zh: { portrait: '人像' } },
+    items: [
+      {
+        code: '101', title: 'Old SV4 Top', sources: ['sref-midjourney'], version: '4',
+        favs: 500, likes: 10, category: 'portrait', thumb: 'assets/101.jpg', prompt: 'portrait --sref 101',
+      },
+      {
+        code: '102', title: 'Old SV4 Low', sources: ['sref-midjourney'], version: '4',
+        favs: 10, likes: 1, category: 'portrait', thumb: 'assets/102.jpg', prompt: 'portrait --sref 102',
+      },
+      {
+        code: '103', title: 'Srefhunt Unknown', sources: ['srefhunt'], version: '',
+        favs: 100, likes: 0, category: 'portrait', thumb: 'assets/103.jpg', prompt: 'portrait --sref 103',
+      },
+      {
+        code: '104', title: 'V7 Card', sources: ['sref-midjourney'], version: '7',
+        favs: 5, likes: 0, category: 'portrait', thumb: 'assets/104.jpg', prompt: 'portrait --sref 104',
+      },
+      {
+        code: '201', title: 'Midlib 8.2 First', sources: ['midlibrary'], version: '8.2', pick: false,
+        favs: 0, likes: 0, category: 'portrait', thumb: 'assets/201.jpg', prompt: 'portrait --sref 201 --v 8.2',
+      },
+      {
+        code: '202', title: 'Midlib 8.2 Picked', sources: ['midlibrary'], version: '8.2', pick: true,
+        favs: 0, likes: 0, category: 'portrait', thumb: 'assets/202.jpg', prompt: 'portrait --sref 202 --v 8.2',
+      },
+      {
+        code: '203', title: 'Midlib 8.2 Third', sources: ['midlibrary'], version: '8.2', pick: false,
+        favs: 0, likes: 0, category: 'portrait', thumb: 'assets/203.jpg', prompt: 'portrait --sref 203 --v 8.2',
+      },
+      {
+        code: '204', title: 'Midlib V4 Excluded', sources: ['midlibrary'], version: '4', pick: true,
+        favs: 999, likes: 0, category: 'portrait', thumb: 'assets/204.jpg', prompt: 'portrait --sref 204',
+      },
+    ],
+  };
+
+  const source = {
+    id: 'jokerfree-sref',
+    repo: 'jokerfree/Midjourney-SREF',
+    license: null,
+    preview_quota: 1,
+    preview_quota_v82: 2,
+  };
+  const sha = 'a'.repeat(40);
+  const { cards, mediaQueue } = await parseJokerfree(source, sha, '2026-12-14', {}, { rawJson: fixtureData });
+
+  // midlibrary version 4 excluded; all other 7 included
+  assert.equal(cards.length, 7);
+  assert.equal(cards.some((c) => c.id === 'jf-sref-204'), false);
+
+  const byId = new Map(cards.map((c) => [c.id, c]));
+  assert.equal(byId.get('jf-sref-101').sref_version, '4');
+  assert.equal(byId.get('jf-sref-101').model_version, 'unknown');
+  assert.equal(byId.get('jf-sref-101').preview_note, '旧版码样图（sv4，MJ 8.2 不可复现）');
+
+  assert.equal(byId.get('jf-sref-103').sref_version, null);
+  assert.equal(byId.get('jf-sref-103').model_version, 'unknown');
+  assert.equal(byId.get('jf-sref-103').preview_note, null);
+
+  assert.equal(byId.get('jf-sref-104').sref_version, '7');
+  assert.equal(byId.get('jf-sref-104').model_version, 'v7');
+
+  assert.equal(byId.get('jf-sref-202').sref_version, '8.2');
+  assert.equal(byId.get('jf-sref-202').model_version, 'v8');
+  assert.equal(byId.get('jf-sref-202').preview_note, 'V8.2 样图');
+
+  // Separate quotas: non-8.2 gets top 1 by favs (101); 8.2 gets pick=true (202) + first in file order (201)
+  const queuedIds = new Set(mediaQueue.map((m) => m.card_id));
+  assert.deepEqual([...queuedIds].sort(), ['jf-sref-101', 'jf-sref-201', 'jf-sref-202']);
+
+  // Every generated card passes validateCardRecord
+  for (const card of cards) {
+    assert.deepEqual(validateCardRecord(card, { checkPreviewExists: false }), []);
+  }
+
+  // Anti-regression guard in validateCardRecord
+  const badSv4Model = { ...byId.get('jf-sref-101'), model_version: 'v8' };
+  assert.ok(validateCardRecord(badSv4Model, { checkPreviewExists: false }).some((e) => e.includes('unknown')));
+  const badSv4Note = { ...byId.get('jf-sref-101'), preview_note: 'V8 样图' };
+  assert.ok(validateCardRecord(badSv4Note, { checkPreviewExists: false }).some((e) => e.includes('旧版')));
+  const badPromptSrefVer = { ...byId.get('jf-sref-202'), type: 'prompt', sref_version: '8.2' };
+  assert.ok(validateCardRecord(badPromptSrefVer, { checkPreviewExists: false }).some((e) => e.includes('sref_version')));
+  const badFormatSrefVer = { ...byId.get('jf-sref-202'), sref_version: 'v8.2' };
+  assert.ok(validateCardRecord(badFormatSrefVer, { checkPreviewExists: false }).some((e) => e.includes('sref_version')));
+});
+
+test('sharded manifest & preview-queue: >1000 threshold, deterministic sort, mine in primary, duplicate key error, and mid-write crash recovery', async () => {
+  const tmp = makeTempDir();
+  try {
+    // 1. Default >1000 threshold: 1001 entries for big-src shard into p01 (1000) + p02 (1); small-src & mine stay in primary
+    const filesObj = {
+      'media/mine/my-shot.jpg': { source_id: 'mine', card_id: 'mine-1', source_url: 'local-inbox', bytes: 100 },
+      'media/styles/small-1.jpg': { source_id: 'small-src', card_id: 'sm-1', source_url: 'https://raw.githubusercontent.com/o/r/main/s1.jpg', bytes: 100 },
+    };
+    const queueItems = [
+      { source_id: 'small-src', card_id: 'sm-1', bucket: 'styles', filename: 'small-1.jpg', source_url: 'https://raw.githubusercontent.com/o/r/main/s1.jpg', priority: 10 },
+    ];
+    for (let i = 1001; i >= 1; i -= 1) {
+      const num = String(i).padStart(4, '0');
+      const rel = `media/styles/big-${num}.jpg`;
+      filesObj[rel] = { source_id: 'big-src', card_id: `big-${num}`, source_url: `https://raw.githubusercontent.com/o/r/main/big-${num}.jpg`, bytes: 100 };
+      queueItems.push({ source_id: 'big-src', card_id: `big-${num}`, bucket: 'styles', filename: `big-${num}.jpg`, source_url: `https://raw.githubusercontent.com/o/r/main/big-${num}.jpg`, priority: i });
+    }
+
+    writeMediaManifest(tmp, { schema_version: 1, updated_at: '2026-12-14T00:00:00.000Z', pending_retries: [], files: filesObj });
+    writePreviewQueue(tmp, queueItems, { updatedAt: '2026-12-14T00:00:00.000Z' });
+
+    const primaryMm = JSON.parse(readFileSync(join(tmp, 'media/manifest.json'), 'utf8'));
+    assert.deepEqual(Object.keys(primaryMm.files).sort(), ['media/mine/my-shot.jpg', 'media/styles/small-1.jpg']);
+    assert.equal(primaryMm.schema_version, 1);
+    assert.deepEqual(primaryMm.pending_retries, []);
+
+    const mmP1 = JSON.parse(readFileSync(join(tmp, 'media/manifest.d/big-src-p01.json'), 'utf8'));
+    const mmP2 = JSON.parse(readFileSync(join(tmp, 'media/manifest.d/big-src-p02.json'), 'utf8'));
+    assert.equal(Object.keys(mmP1.files).length, 1000);
+    assert.equal(Object.keys(mmP2.files).length, 1);
+    assert.equal(Object.keys(mmP1.files)[0], 'media/styles/big-0001.jpg');
+    assert.equal(Object.keys(mmP2.files)[0], 'media/styles/big-1001.jpg');
+
+    const primaryQ = JSON.parse(readFileSync(join(tmp, 'data/preview-queue.json'), 'utf8'));
+    assert.equal(primaryQ.items.length, 1);
+    const qP1 = JSON.parse(readFileSync(join(tmp, 'data/preview-queue.d/big-src-p01.json'), 'utf8'));
+    const qP2 = JSON.parse(readFileSync(join(tmp, 'data/preview-queue.d/big-src-p02.json'), 'utf8'));
+    assert.equal(qP1.items.length, 1000);
+    assert.equal(qP2.items.length, 1);
+    assert.equal(qP1.items[0].filename, 'big-0001.jpg');
+    assert.equal(qP2.items[0].filename, 'big-1001.jpg');
+
+    // Merged loads equal full count
+    assert.equal(Object.keys(loadMediaManifest(tmp).files).length, 1003);
+    assert.equal(loadPreviewQueue(tmp).items.length, 1002);
+
+    // Duplicate key across primary & shard MUST throw (never silently overwrite)
+    primaryMm.files['media/styles/big-0001.jpg'] = mmP1.files['media/styles/big-0001.jpg'];
+    writeFileSync(join(tmp, 'media/manifest.json'), JSON.stringify(primaryMm, null, 2), 'utf8');
+    assert.throws(() => loadMediaManifest(tmp), /键冲突/);
+
+    primaryQ.items.push(qP1.items[0]);
+    writeFileSync(join(tmp, 'data/preview-queue.json'), JSON.stringify(primaryQ, null, 2), 'utf8');
+    assert.throws(() => loadPreviewQueue(tmp), /键冲突/);
+
+    // 2. Precheck mechanical allowlist accepts shard directories
+    assert.equal(isMechanicalAllowedPath('media/manifest.d/jokerfree-sref-p01.json'), true);
+    assert.equal(isMechanicalAllowedPath('data/preview-queue.d/jokerfree-sref-p01.json'), true);
+    assert.equal(isMechanicalAllowedPath('media/mine/my-shot.jpg'), false);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+
+  // 3. Crash-recovery test: interrupted AFTER writing shards, BEFORE replacing primary media/manifest.json
+  const tmpCrash = makeTempDir();
+  try {
+    mkdirSync(join(tmpCrash, 'upstream'), { recursive: true });
+    mkdirSync(join(tmpCrash, 'data/cards'), { recursive: true });
+    mkdirSync(join(tmpCrash, 'media/styles'), { recursive: true });
+    const sha = 'a'.repeat(40);
+    writeFileSync(join(tmpCrash, 'upstream/manifest.json'), JSON.stringify({
+      sources: [{ id: 'demo', repo: 'o/r', kind: 'prompt', sync: 'daily', image_hosts: ['raw.githubusercontent.com'] }],
+    }));
+    writeFileSync(join(tmpCrash, 'upstream/state.json'), JSON.stringify({
+      sources: { demo: { sha, cards: 3, lexicon: 0 } },
+    }));
+    const mkCard = (id) => ({
+      id, title: `Card ${id}`, type: 'prompt', text: `portrait ${id}`, params: '--v 9',
+      model_version: 'v9', prompt_provenance: 'verbatim',
+      tags_zh: ['V9原生'], tags_en: ['v9'], use_cases: ['人像'],
+      source: { repo: 'o/r', path: 'a.json', sha, url: 'https://github.com/o/r/blob/main/a.json', license: 'MIT' },
+      preview: null, preview_note: 'V9 样图', verified_at: '2026-12-14',
+    });
+    writeJsonl(join(tmpCrash, 'data/cards/demo.jsonl'), [mkCard('c1'), mkCard('c2'), mkCard('c3')]);
+    writePreviewQueue(tmpCrash, [
+      { source_id: 'demo', source_sha: sha, card_id: 'c1', bucket: 'styles', filename: 'c1.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/r/main/c1.jpg', priority: 10 },
+      { source_id: 'demo', source_sha: sha, card_id: 'c2', bucket: 'styles', filename: 'c2.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/r/main/c2.jpg', priority: 10 },
+    ], { shardLimit: 2 });
+
+    const tinyJpg = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x02, 0x00, 0x02, 0x00, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9]);
+    await buildGallery({
+      rootDir: tmpCrash,
+      shardLimit: 2,
+      downloader: async (_u, dest) => { writeFileSync(dest, tinyJpg); return dest; },
+      compressor: async (_s, out) => { writeFileSync(out, tinyJpg); return { bytes: tinyJpg.length, width: 512, height: 512, origWidth: 512 }; },
+    });
+    assert.equal(verifyGalleryConsistency(tmpCrash).ok, true);
+
+    // Grow demo to 3 items (> shardLimit=2): write queue shards, c3.jpg, and manifest shards,
+    // but simulate crash BEFORE primary media/manifest.json is replaced!
+    const c3Abs = join(tmpCrash, 'media/styles/c3.jpg');
+    writeFileSync(c3Abs, tinyJpg);
+    writePreviewQueue(tmpCrash, [
+      { source_id: 'demo', source_sha: sha, card_id: 'c1', bucket: 'styles', filename: 'c1.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/r/main/c1.jpg', priority: 10 },
+      { source_id: 'demo', source_sha: sha, card_id: 'c2', bucket: 'styles', filename: 'c2.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/r/main/c2.jpg', priority: 10 },
+      { source_id: 'demo', source_sha: sha, card_id: 'c3', bucket: 'styles', filename: 'c3.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/r/main/c3.jpg', priority: 10 },
+    ], { shardLimit: 2 });
+
+    const oldPrimary = JSON.parse(readFileSync(join(tmpCrash, 'media/manifest.json'), 'utf8'));
+    mkdirSync(join(tmpCrash, 'media/manifest.d'), { recursive: true });
+    writeFileSync(join(tmpCrash, 'media/manifest.d/demo-p01.json'), JSON.stringify({
+      schema_version: 1,
+      source_id: 'demo',
+      part: 1,
+      files: oldPrimary.files,
+    }, null, 2), 'utf8');
+    writeFileSync(join(tmpCrash, 'media/manifest.d/demo-p02.json'), JSON.stringify({
+      schema_version: 1,
+      source_id: 'demo',
+      part: 2,
+      files: {
+        'media/styles/c3.jpg': {
+          source_id: 'demo', source_sha: sha, card_id: 'c3', image_index: 0,
+          source_url: 'https://raw.githubusercontent.com/o/r/main/c3.jpg',
+          bytes: tinyJpg.length, width: 512, height: 512, orig_width: 512,
+          resize_mode: 'width-512', sha256: sha256File(c3Abs), updated_at: new Date().toISOString(),
+        },
+      },
+    }, null, 2), 'utf8');
+    // Note: primary media/manifest.json was NOT replaced yet!
+
+    // Detection: conflict MUST be caught by loader, pending detector, sync check, consistency check, check-no-mj, and check-readme
+    assert.throws(() => loadMediaManifest(tmpCrash), /键冲突/);
+    const pendingMidWrite = findPendingGalleryItems(tmpCrash);
+    assert.equal(pendingMidWrite.needsRebuild, true);
+    assert.ok(pendingMidWrite.syncErrors.some((e) => e.includes('键冲突')));
+    assert.equal(verifyCardsAndGallerySync(tmpCrash).ok, false);
+    assert.equal(verifyGalleryConsistency(tmpCrash).ok, false);
+    assert.ok(checkNoMjViolations(tmpCrash).errors.some((e) => e.includes('键冲突')));
+    assert.ok(checkReadmeAndMedia(tmpCrash).errors.some((e) => e.includes('键冲突')));
+
+    // Recovery: re-running buildGallery reconciles shards + primary, patches c3 card & gallery, and restores clean state
+    await buildGallery({ rootDir: tmpCrash, skipDownload: true, shardLimit: 2 });
+    const recoveredPrimary = JSON.parse(readFileSync(join(tmpCrash, 'media/manifest.json'), 'utf8'));
+    assert.deepEqual(Object.keys(recoveredPrimary.files), []);
+    assert.equal(Object.keys(loadMediaManifest(tmpCrash).files).length, 3);
+    assert.equal(findPendingGalleryItems(tmpCrash).needsRebuild, false);
+    assert.equal(verifyGalleryConsistency(tmpCrash).ok, true);
+    assert.deepEqual(checkReadmeAndMedia(tmpCrash).errors, []);
+    assert.deepEqual(checkNoMjViolations(tmpCrash).errors, []);
+    assert.equal(loadAllCards(tmpCrash).find((c) => c.id === 'c3')?.preview, 'media/styles/c3.jpg');
+  } finally {
+    rmSync(tmpCrash, { recursive: true, force: true });
+  }
+});
+
+test('SC12 受管文件 ≤1,000,000 B: all managed data/** and media/**/*.json files stay within 1,000,000 bytes', () => {
+  const MAX_BYTES = 1_000_000;
+  const oversized = [];
+  for (const file of walkFiles(join(ROOT_DIR, 'data'))) {
+    const sz = statSync(file).size;
+    if (sz > MAX_BYTES) oversized.push(`${file} (${sz} B)`);
+  }
+  for (const file of walkFiles(join(ROOT_DIR, 'media')).filter((f) => f.endsWith('.json'))) {
+    const sz = statSync(file).size;
+    if (sz > MAX_BYTES) oversized.push(`${file} (${sz} B)`);
+  }
+  assert.deepEqual(oversized, [], `发现超过 1,000,000 B 的受管文件：${oversized.join(', ')}`);
+
+  // Real repo sharded manifest & queue pass full consistency check
+  const cons = verifyGalleryConsistency(ROOT_DIR, { checkHashes: false });
+  assert.equal(cons.ok, true, `real repo gallery consistency failed: ${cons.errors.join('; ')}`);
 });

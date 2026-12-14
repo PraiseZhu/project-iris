@@ -5,7 +5,7 @@ import {
   renameSync, statSync, unlinkSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
@@ -42,7 +42,284 @@ export const SYNC_MODES = Object.freeze(['daily', 'once']);
 
 export const MEDIA_MAX_FILE_BYTES = 150 * 1024;
 export const MEDIA_MAX_TOTAL_BYTES = 250 * 1024 * 1024;
+export const DEFAULT_MANIFEST_SHARD_LIMIT = 1000;
 const MAX_REDIRECTS = 5;
+
+export function isMediaManifestFile(relPath) {
+  const norm = String(relPath || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  return norm === 'media/manifest.json' || /^media\/manifest\.d\/[^/]+\.json$/.test(norm);
+}
+
+export function isPreviewQueueFile(relPath) {
+  const norm = String(relPath || '').replace(/\\/g, '/').replace(/^\.\//, '');
+  return norm === 'data/preview-queue.json' || /^data\/preview-queue\.d\/[^/]+\.json$/.test(norm);
+}
+
+function listShardJsonFiles(dirPath) {
+  if (!existsSync(dirPath)) return [];
+  return readdirSync(dirPath)
+    .filter((f) => f.endsWith('.json') && !f.startsWith('.'))
+    .sort((a, b) => a.localeCompare(b))
+    .map((f) => join(dirPath, f));
+}
+
+export function hasMediaManifestFiles(rootDir = ROOT_DIR) {
+  return (
+    existsSync(join(rootDir, 'media/manifest.json'))
+    || listShardJsonFiles(join(rootDir, 'media/manifest.d')).length > 0
+  );
+}
+
+export function loadMediaManifest(rootDir = ROOT_DIR, { allowDuplicateForRecovery = false } = {}) {
+  const primaryPath = join(rootDir, 'media/manifest.json');
+  const shardDir = join(rootDir, 'media/manifest.d');
+  const base = existsSync(primaryPath)
+    ? JSON.parse(readFileSync(primaryPath, 'utf8'))
+    : { schema_version: 1, files: {}, pending_retries: [] };
+  const mergedFiles = { ...(base.files || {}) };
+  const seenInShards = new Map();
+  const duplicates = [];
+
+  for (const shardFile of listShardJsonFiles(shardDir)) {
+    const shardName = `media/manifest.d/${basename(shardFile)}`;
+    const shard = JSON.parse(readFileSync(shardFile, 'utf8'));
+    for (const [k, v] of Object.entries(shard.files || {})) {
+      if (Object.prototype.hasOwnProperty.call(mergedFiles, k)) {
+        const origin = seenInShards.get(k) || 'media/manifest.json';
+        const msg = `media/manifest 键冲突（${k} 同时出现在 ${origin} 与 ${shardName}）`;
+        if (!allowDuplicateForRecovery) {
+          throw new Error(msg);
+        }
+        duplicates.push(msg);
+      }
+      mergedFiles[k] = v;
+      seenInShards.set(k, shardName);
+    }
+  }
+
+  return {
+    ...base,
+    schema_version: base.schema_version || 1,
+    pending_retries: Array.isArray(base.pending_retries) ? base.pending_retries : [],
+    files: mergedFiles,
+    ...(allowDuplicateForRecovery && duplicates.length > 0 ? { _recovered_duplicates: duplicates } : {}),
+  };
+}
+
+function formatManifestObjectLines(headerObj, fileEntries) {
+  const fileLines = fileEntries
+    .map(([k, v]) => `    ${JSON.stringify(k)}: ${JSON.stringify(v)}`);
+  const lines = ['{'];
+  for (const [hk, hv] of Object.entries(headerObj)) {
+    lines.push(`  ${JSON.stringify(hk)}: ${JSON.stringify(hv)},`);
+  }
+  lines.push('  "files": {');
+  if (fileLines.length > 0) lines.push(fileLines.join(',\n'));
+  lines.push('  }', '}', '');
+  return lines.join('\n');
+}
+
+export function writeMediaManifest(
+  rootDir = ROOT_DIR,
+  mediaManifest,
+  { shardLimit = DEFAULT_MANIFEST_SHARD_LIMIT } = {},
+) {
+  const primaryPath = join(rootDir, 'media/manifest.json');
+  const shardDir = join(rootDir, 'media/manifest.d');
+  mkdirSync(dirname(primaryPath), { recursive: true });
+
+  const primaryEntries = [];
+  const bySource = new Map();
+  for (const [rel, meta] of Object.entries(mediaManifest.files || {})) {
+    const isMine = rel.startsWith('media/mine/') || !meta?.source_id || meta.source_id === 'mine';
+    if (isMine) {
+      primaryEntries.push([rel, meta]);
+    } else {
+      if (!bySource.has(meta.source_id)) bySource.set(meta.source_id, []);
+      bySource.get(meta.source_id).push([rel, meta]);
+    }
+  }
+
+  const shardsToWrite = [];
+  for (const sourceId of [...bySource.keys()].sort((a, b) => a.localeCompare(b))) {
+    const entries = bySource.get(sourceId);
+    if (entries.length > shardLimit) {
+      entries.sort(([a], [b]) => a.localeCompare(b));
+      let part = 1;
+      for (let i = 0; i < entries.length; i += shardLimit) {
+        const chunk = entries.slice(i, i + shardLimit);
+        const filename = `${sourceId}-p${String(part).padStart(2, '0')}.json`;
+        shardsToWrite.push({ filename, sourceId, part, entries: chunk });
+        part += 1;
+      }
+    } else {
+      primaryEntries.push(...entries);
+    }
+  }
+
+  primaryEntries.sort(([a], [b]) => a.localeCompare(b));
+
+  // 1. Write shards atomically first
+  const activeShardNames = new Set();
+  if (shardsToWrite.length > 0) {
+    mkdirSync(shardDir, { recursive: true });
+    for (const s of shardsToWrite) {
+      activeShardNames.add(s.filename);
+      const target = join(shardDir, s.filename);
+      const tmp = `${target}.tmp`;
+      const content = formatManifestObjectLines(
+        { schema_version: mediaManifest.schema_version || 1, source_id: s.sourceId, part: s.part },
+        s.entries,
+      );
+      writeFileSync(tmp, content, 'utf8');
+      renameSync(tmp, target);
+    }
+  }
+
+  // 2. Write primary manifest atomically
+  const header = {
+    schema_version: mediaManifest.schema_version || 1,
+    updated_at: mediaManifest.updated_at || new Date().toISOString(),
+  };
+  if (mediaManifest.render_pending) {
+    header.render_pending = true;
+  }
+  header.pending_retries = mediaManifest.pending_retries || [];
+  const tmpPrimary = `${primaryPath}.tmp`;
+  writeFileSync(tmpPrimary, formatManifestObjectLines(header, primaryEntries), 'utf8');
+  renameSync(tmpPrimary, primaryPath);
+
+  // 3. Remove obsolete shard files
+  if (existsSync(shardDir)) {
+    for (const existing of listShardJsonFiles(shardDir)) {
+      if (!activeShardNames.has(basename(existing))) {
+        try { unlinkSync(existing); } catch { /* ignore */ }
+      }
+    }
+  }
+}
+
+export function loadPreviewQueue(rootDir = ROOT_DIR, { allowDuplicateForRecovery = false } = {}) {
+  const primaryPath = join(rootDir, 'data/preview-queue.json');
+  const shardDir = join(rootDir, 'data/preview-queue.d');
+  const base = existsSync(primaryPath)
+    ? JSON.parse(readFileSync(primaryPath, 'utf8'))
+    : { updated_at: null, items: [] };
+  const mergedItems = [];
+  const keyToIdx = new Map();
+  const keyToOrigin = new Map();
+
+  for (const item of base.items || []) {
+    const key = `${item?.bucket || ''}/${item?.filename || ''}`;
+    keyToIdx.set(key, mergedItems.length);
+    keyToOrigin.set(key, 'data/preview-queue.json');
+    mergedItems.push(item);
+  }
+
+  for (const shardFile of listShardJsonFiles(shardDir)) {
+    const shardName = `data/preview-queue.d/${basename(shardFile)}`;
+    const shard = JSON.parse(readFileSync(shardFile, 'utf8'));
+    for (const item of shard.items || []) {
+      const key = `${item?.bucket || ''}/${item?.filename || ''}`;
+      if (keyToOrigin.has(key)) {
+        const msg = `data/preview-queue 键冲突（${key} 同时出现在 ${keyToOrigin.get(key)} 与 ${shardName}）`;
+        if (!allowDuplicateForRecovery) {
+          throw new Error(msg);
+        }
+        mergedItems[keyToIdx.get(key)] = item;
+      } else {
+        keyToIdx.set(key, mergedItems.length);
+        mergedItems.push(item);
+      }
+      keyToOrigin.set(key, shardName);
+    }
+  }
+
+  return { ...base, items: mergedItems };
+}
+
+function formatQueueItemsJson(headerObj, items) {
+  const lines = ['{'];
+  for (const [hk, hv] of Object.entries(headerObj)) {
+    lines.push(`  ${JSON.stringify(hk)}: ${JSON.stringify(hv)},`);
+  }
+  lines.push('  "items": [');
+  if (items.length > 0) {
+    lines.push(items.map((it) => `    ${JSON.stringify(it)}`).join(',\n'));
+  }
+  lines.push('  ]', '}', '');
+  return lines.join('\n');
+}
+
+export function writePreviewQueue(
+  rootDir = ROOT_DIR,
+  items,
+  { updatedAt = new Date().toISOString(), shardLimit = DEFAULT_MANIFEST_SHARD_LIMIT } = {},
+) {
+  const primaryPath = join(rootDir, 'data/preview-queue.json');
+  const shardDir = join(rootDir, 'data/preview-queue.d');
+  mkdirSync(dirname(primaryPath), { recursive: true });
+
+  const primaryItems = [];
+  const bySource = new Map();
+  for (const item of items || []) {
+    const sid = item?.source_id;
+    if (!sid || sid === 'mine') {
+      primaryItems.push(item);
+    } else {
+      if (!bySource.has(sid)) bySource.set(sid, []);
+      bySource.get(sid).push(item);
+    }
+  }
+
+  const shardsToWrite = [];
+  for (const sourceId of [...bySource.keys()].sort((a, b) => a.localeCompare(b))) {
+    const group = bySource.get(sourceId);
+    if (group.length > shardLimit) {
+      const sorted = [...group].sort((a, b) => (
+        String(a.filename || '').localeCompare(String(b.filename || ''))
+        || String(a.bucket || '').localeCompare(String(b.bucket || ''))
+        || String(a.card_id || '').localeCompare(String(b.card_id || ''))
+      ));
+      let part = 1;
+      for (let i = 0; i < sorted.length; i += shardLimit) {
+        const chunk = sorted.slice(i, i + shardLimit);
+        const filename = `${sourceId}-p${String(part).padStart(2, '0')}.json`;
+        shardsToWrite.push({ filename, sourceId, part, items: chunk });
+        part += 1;
+      }
+    } else {
+      primaryItems.push(...group);
+    }
+  }
+
+  // 1. Write shards atomically first
+  const activeShardNames = new Set();
+  if (shardsToWrite.length > 0) {
+    mkdirSync(shardDir, { recursive: true });
+    for (const s of shardsToWrite) {
+      activeShardNames.add(s.filename);
+      const target = join(shardDir, s.filename);
+      const tmp = `${target}.tmp`;
+      writeFileSync(tmp, formatQueueItemsJson({ source_id: s.sourceId, part: s.part }, s.items), 'utf8');
+      renameSync(tmp, target);
+    }
+  }
+
+  // 2. Write primary queue atomically
+  const tmpPrimary = `${primaryPath}.tmp`;
+  writeFileSync(tmpPrimary, formatQueueItemsJson({ updated_at: updatedAt }, primaryItems), 'utf8');
+  renameSync(tmpPrimary, primaryPath);
+
+  // 3. Remove obsolete shard files
+  if (existsSync(shardDir)) {
+    for (const existing of listShardJsonFiles(shardDir)) {
+      if (!activeShardNames.has(basename(existing))) {
+        try { unlinkSync(existing); } catch { /* ignore */ }
+      }
+    }
+  }
+}
 
 export function normalizeHost(raw) {
   if (!raw || typeof raw !== 'string') return '';

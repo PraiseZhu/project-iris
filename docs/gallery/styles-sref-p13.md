@@ -1,338 +1,236 @@
-# 风格码缩略图库 — 第 13 / 15 页（V8 样图）
+# 风格码缩略图库 — 第 13 / 25 页（样图版本：旧版码·Mivo 不可用（sv4））
 
-> 来源：`jokerfree/Midjourney-SREF`（sref-midjourney / srefhunt 按收藏数排序前 1,500）。以下样图均为 **V8 样图**，在 V9 下风格码仍可用但表现可能略有不同。
+> 来源：`jokerfree/Midjourney-SREF`（含 `midlibrary` V8.2 样图与 `sref-midjourney` / `srefhunt` 存量样图）。标有「旧版码·Mivo 不可用」的 sv4 风格码在 MJ 8.2 下会被拒绝或风格完全脱钩，仅作历史归档展示。
 
 返回 [首页 README](../../README.md)
 
 | 作品 / 风格 | 作品 / 风格 | 作品 / 风格 | 作品 / 风格 |
 | :---: | :---: | :---: | :---: |
-| <a href="#jf-sref-3422279710"><img src="../../media/styles/jf-sref-3422279710.jpg" width="180" alt="Cinematic Art Nouveau Fusion"></a><br>[**Cinematic Art Nouveau Fusion**](#jf-sref-3422279710)<br>`--sref 3422279710  This style works best w` · V8 样图 | <a href="#jf-sref-2291842432"><img src="../../media/styles/jf-sref-2291842432.jpg" width="180" alt="Nostalgic Reverie"></a><br>[**Nostalgic Reverie**](#jf-sref-2291842432)<br>`--sref 2291842432` · V8 样图 | <a href="#jf-sref-1876796989"><img src="../../media/styles/jf-sref-1876796989.jpg" width="180" alt="Monochrome Surrealism"></a><br>[**Monochrome Surrealism**](#jf-sref-1876796989)<br>`--sref 1876796989` · V8 样图 | <a href="#jf-sref-3985270238"><img src="../../media/styles/jf-sref-3985270238.jpg" width="180" alt="Dreamy Minimalist Portrait"></a><br>[**Dreamy Minimalist Portrait**](#jf-sref-3985270238)<br>`--sref 3985270238` · V8 样图 |
-| <a href="#jf-sref-961352162"><img src="../../media/styles/jf-sref-961352162.jpg" width="180" alt="Iridescent Dreamscape"></a><br>[**Iridescent Dreamscape**](#jf-sref-961352162)<br>`--sref 961352162 --profile c6so3sz --sw 50` · V8 样图 | <a href="#jf-sref-3713615615"><img src="../../media/styles/jf-sref-3713615615.jpg" width="180" alt="Serene Elegance in Fantasy"></a><br>[**Serene Elegance in Fantasy**](#jf-sref-3713615615)<br>`--sref 3713615615` · V8 样图 | <a href="#jf-sref-2363667542"><img src="../../media/styles/jf-sref-2363667542.jpg" width="180" alt="Chiaroscuro Reflection"></a><br>[**Chiaroscuro Reflection**](#jf-sref-2363667542)<br>`--sref 2363667542` · V8 样图 | <a href="#jf-sref-1218995036"><img src="../../media/styles/jf-sref-1218995036.jpg" width="180" alt="Black & White Distressed Vintage Mon"></a><br>[**Black & White Distressed Vintage Mon**](#jf-sref-1218995036)<br>`--sref 1218995036  Black & White Damaged V` · V8 样图 |
-| <a href="#jf-sref-3141399347"><img src="../../media/styles/jf-sref-3141399347.jpg" width="180" alt="Dynamic Sci-Fi Adventure"></a><br>[**Dynamic Sci-Fi Adventure**](#jf-sref-3141399347)<br>`--sref 3141399347` · V8 样图 | <a href="#jf-sref-1482445646"><img src="../../media/styles/jf-sref-1482445646.jpg" width="180" alt="Frosted Urban Edge"></a><br>[**Frosted Urban Edge**](#jf-sref-1482445646)<br>`--sref 1482445646` · V8 样图 | <a href="#jf-sref-3678532354"><img src="../../media/styles/jf-sref-3678532354.jpg" width="180" alt="Moody Monochrome with Neon Accents"></a><br>[**Moody Monochrome with Neon Accents**](#jf-sref-3678532354)<br>`--sref 3678532354 --style raw  → I got bet` · V8 样图 | <a href="#jf-sref-3152816187"><img src="../../media/styles/jf-sref-3152816187.jpg" width="180" alt="Dynamic Urban Intensity"></a><br>[**Dynamic Urban Intensity**](#jf-sref-3152816187)<br>`--sref 3152816187  #Midjourney` · V8 样图 |
-| <a href="#jf-sref-1584199700"><img src="../../media/styles/jf-sref-1584199700.jpg" width="180" alt="Golden Mystique Chronicles"></a><br>[**Golden Mystique Chronicles**](#jf-sref-1584199700)<br>`--sref 1584199700  Egyptian Gods & Wraith` · V8 样图 | <a href="#jf-sref-2633398735"><img src="../../media/styles/jf-sref-2633398735.jpg" width="180" alt="Impressionistic Reverie"></a><br>[**Impressionistic Reverie**](#jf-sref-2633398735)<br>`--sref 2633398735` · V8 样图 | <a href="#jf-sref-2947605210"><img src="../../media/styles/jf-sref-2947605210.jpg" width="180" alt="Surreal Serenity in Soft Hues"></a><br>[**Surreal Serenity in Soft Hues**](#jf-sref-2947605210)<br>`--sref 2947605210  #midjourney` · V8 样图 | <a href="#jf-sref-4195804821"><img src="../../media/styles/jf-sref-4195804821.jpg" width="180" alt="Chromatic Soul"></a><br>[**Chromatic Soul**](#jf-sref-4195804821)<br>`--sref 4195804821` · V8 样图 |
-| <a href="#jf-sref-2736770105"><img src="../../media/styles/jf-sref-2736770105.jpg" width="180" alt="Neon Surrealism Collage"></a><br>[**Neon Surrealism Collage**](#jf-sref-2736770105)<br>`--sref unlocked!   Try using --sref 273677` · V8 样图 | <a href="#jf-sref-2961276877"><img src="../../media/styles/jf-sref-2961276877.jpg" width="180" alt="Vibrant Whimsical Portrait"></a><br>[**Vibrant Whimsical Portrait**](#jf-sref-2961276877)<br>`--sref 2961276877` · V8 样图 | <a href="#jf-sref-2736913902"><img src="../../media/styles/jf-sref-2736913902.jpg" width="180" alt="Retro Futuristic Chic"></a><br>[**Retro Futuristic Chic**](#jf-sref-2736913902)<br>`--sref 2736913902 I love it.   Prompt in A` · V8 样图 | <a href="#jf-sref-3978318509"><img src="../../media/styles/jf-sref-3978318509.jpg" width="180" alt="Simple Cartoon"></a><br>[**Simple Cartoon**](#jf-sref-3978318509)<br>`--sref 3978318509` · V8 样图 |
-| <a href="#jf-sref-503029819"><img src="../../media/styles/jf-sref-503029819.jpg" width="180" alt="Playful Cartoon Realism"></a><br>[**Playful Cartoon Realism**](#jf-sref-503029819)<br>`--sref 503029819` · V8 样图 | <a href="#jf-sref-124305202"><img src="../../media/styles/jf-sref-124305202.jpg" width="180" alt="Petal Fusion"></a><br>[**Petal Fusion**](#jf-sref-124305202)<br>`--sref 124305202` · V8 样图 | <a href="#jf-sref-2052001478"><img src="../../media/styles/jf-sref-2052001478.jpg" width="180" alt="Neo-Noir Anime Vibe"></a><br>[**Neo-Noir Anime Vibe**](#jf-sref-2052001478)<br>`--sref 2052001478` · V8 样图 | <a href="#jf-sref-4193904712"><img src="../../media/styles/jf-sref-4193904712.jpg" width="180" alt="Minimalist Tranquility"></a><br>[**Minimalist Tranquility**](#jf-sref-4193904712)<br>`--sref 4193904712` · V8 样图 |
-| <a href="#jf-sref-100000001"><img src="../../media/styles/jf-sref-100000001.jpg" width="180" alt="Futuristic Silhouette"></a><br>[**Futuristic Silhouette**](#jf-sref-100000001)<br>`--sref 100000001 先日ご紹介したスタイリッシュなスタイルリファレンス` · V8 样图 | <a href="#jf-sref-4180479045"><img src="../../media/styles/jf-sref-4180479045.jpg" width="180" alt="Psychedelic Purple"></a><br>[**Psychedelic Purple**](#jf-sref-4180479045)<br>`--sref 4180479045` · V8 样图 | <a href="#jf-sref-3505286651"><img src="../../media/styles/jf-sref-3505286651.jpg" width="180" alt="Moody Green Surrealism"></a><br>[**Moody Green Surrealism**](#jf-sref-3505286651)<br>`--sref 3505286651` · V8 样图 | <a href="#jf-sref-954433522"><img src="../../media/styles/jf-sref-954433522.jpg" width="180" alt="Tribal Fantasy Fusion"></a><br>[**Tribal Fantasy Fusion**](#jf-sref-954433522)<br>`--sref 954433522  Prompt in ALT` · V8 样图 |
-| <a href="#jf-sref-3627549163"><img src="../../media/styles/jf-sref-3627549163.jpg" width="180" alt="Dreamlike Serenity"></a><br>[**Dreamlike Serenity**](#jf-sref-3627549163)<br>`--sref 3627549163  Try: minimalism --c 50` · V8 样图 | <a href="#jf-sref-534680127"><img src="../../media/styles/jf-sref-534680127.jpg" width="180" alt="Cosmic Surrealism in Ceramic"></a><br>[**Cosmic Surrealism in Ceramic**](#jf-sref-534680127)<br>`--sref 2373384148 534680127` · V8 样图 | <a href="#jf-sref-109571749"><img src="../../media/styles/jf-sref-109571749.jpg" width="180" alt="Mystic Contrast"></a><br>[**Mystic Contrast**](#jf-sref-109571749)<br>`--sref 109571749` · V8 样图 | <a href="#jf-sref-1215478377"><img src="../../media/styles/jf-sref-1215478377.jpg" width="180" alt="Teal and Red Futuristic Vector Art"></a><br>[**Teal and Red Futuristic Vector Art**](#jf-sref-1215478377)<br>`--sref 1215478377  Teal Green & Red Vector` · V8 样图 |
-| <a href="#jf-sref-4113964783"><img src="../../media/styles/jf-sref-4113964783.jpg" width="180" alt="Whimsical Surrealism with a Dreamlik"></a><br>[**Whimsical Surrealism with a Dreamlik**](#jf-sref-4113964783)<br>`--sref 4113964783` · V8 样图 | <a href="#jf-sref-2669124062"><img src="../../media/styles/jf-sref-2669124062.jpg" width="180" alt="Prismatic Expressionism"></a><br>[**Prismatic Expressionism**](#jf-sref-2669124062)<br>`--sref 2669124062` · V8 样图 | <a href="#jf-sref-1666955021"><img src="../../media/styles/jf-sref-1666955021.jpg" width="180" alt="Minimalistic Blue-Tone Portrait"></a><br>[**Minimalistic Blue-Tone Portrait**](#jf-sref-1666955021)<br>`--sref 1666955021` · V8 样图 | <a href="#jf-sref-887340924"><img src="../../media/styles/jf-sref-887340924.jpg" width="180" alt="Whimsical Surrealism with Vibrant Co"></a><br>[**Whimsical Surrealism with Vibrant Co**](#jf-sref-887340924)<br>`--sref 887340924` · V8 样图 |
-| <a href="#jf-sref-2384232129"><img src="../../media/styles/jf-sref-2384232129.jpg" width="180" alt="Bohemian Tribal Portrait"></a><br>[**Bohemian Tribal Portrait**](#jf-sref-2384232129)<br>`--sref 2384232129` · V8 样图 | <a href="#jf-sref-3133645495"><img src="../../media/styles/jf-sref-3133645495.jpg" width="180" alt="Whimsical Storybook Charm"></a><br>[**Whimsical Storybook Charm**](#jf-sref-3133645495)<br>`--sref 3133645495  Yes, I admit that I lov` · V8 样图 | <a href="#jf-sref-2745933859"><img src="../../media/styles/jf-sref-2745933859.jpg" width="180" alt="Whimsical Botanical Portrait"></a><br>[**Whimsical Botanical Portrait**](#jf-sref-2745933859)<br>`--sref 2745933859` · V8 样图 | <a href="#jf-sref-1102821986"><img src="../../media/styles/jf-sref-1102821986.jpg" width="180" alt="Whimsical Lineage"></a><br>[**Whimsical Lineage**](#jf-sref-1102821986)<br>`--sref 1102821986` · V8 样图 |
-| <a href="#jf-sref-3581618356"><img src="../../media/styles/jf-sref-3581618356.jpg" width="180" alt="Ethereal Ember"></a><br>[**Ethereal Ember**](#jf-sref-3581618356)<br>`--sref 3581618356` · V8 样图 | <a href="#jf-sref-1435990713"><img src="../../media/styles/jf-sref-1435990713.jpg" width="180" alt="Gilded Elegance"></a><br>[**Gilded Elegance**](#jf-sref-1435990713)<br>`--sref 1435990713` · V8 样图 | <a href="#jf-sref-1625184492"><img src="../../media/styles/jf-sref-1625184492.jpg" width="180" alt="Glossy Cinematic Fusion"></a><br>[**Glossy Cinematic Fusion**](#jf-sref-1625184492)<br>`--sref 1625184492  Glossy Cinematic Scenes` · V8 样图 | <a href="#jf-sref-1392877735"><img src="../../media/styles/jf-sref-1392877735.jpg" width="180" alt="Victorian Faerie Charm"></a><br>[**Victorian Faerie Charm**](#jf-sref-1392877735)<br>`--sref 1392877735` · V8 样图 |
-| <a href="#jf-sref-2109081688"><img src="../../media/styles/jf-sref-2109081688.jpg" width="180" alt="Crimson Noir Shadows"></a><br>[**Crimson Noir Shadows**](#jf-sref-2109081688)<br>`--sref 2109081688 --sw 500 --s 400  Show y` · V8 样图 | <a href="#jf-sref-885329542"><img src="../../media/styles/jf-sref-885329542.jpg" width="180" alt="Neon Intensity"></a><br>[**Neon Intensity**](#jf-sref-885329542)<br>`--sref 885329542` · V8 样图 | <a href="#jf-sref-3943965328"><img src="../../media/styles/jf-sref-3943965328.jpg" width="180" alt="Sunset Saturation Dreamscape"></a><br>[**Sunset Saturation Dreamscape**](#jf-sref-3943965328)<br>`--sref 3943965328` · V8 样图 | <a href="#jf-sref-3102110963"><img src="../../media/styles/jf-sref-3102110963.jpg" width="180" alt="Streetwise Cyberpunk Feline"></a><br>[**Streetwise Cyberpunk Feline**](#jf-sref-3102110963)<br>`--sref 3102110963` · V8 样图 |
-| <a href="#jf-sref-3286293822"><img src="../../media/styles/jf-sref-3286293822.jpg" width="180" alt="Classic Western Sketch"></a><br>[**Classic Western Sketch**](#jf-sref-3286293822)<br>`--sref 3286293822` · V8 样图 | <a href="#jf-sref-3347027050"><img src="../../media/styles/jf-sref-3347027050.jpg" width="180" alt="Gentle Pastel Impressions"></a><br>[**Gentle Pastel Impressions**](#jf-sref-3347027050)<br>`--sref 3347027050  It stands out for its m` · V8 样图 | <a href="#jf-sref-3719900095"><img src="../../media/styles/jf-sref-3719900095.jpg" width="180" alt="Tranquil Enigma"></a><br>[**Tranquil Enigma**](#jf-sref-3719900095)<br>`--sref 3719900095` · V8 样图 | <a href="#jf-sref-2368341679"><img src="../../media/styles/jf-sref-2368341679.jpg" width="180" alt="Serene Elegance"></a><br>[**Serene Elegance**](#jf-sref-2368341679)<br>`--sref 2368341679` · V8 样图 |
-| <a href="#jf-sref-1151346440"><img src="../../media/styles/jf-sref-1151346440.jpg" width="180" alt="Whimsical Floral Reverie"></a><br>[**Whimsical Floral Reverie**](#jf-sref-1151346440)<br>`--sref 1151346440` · V8 样图 | <a href="#jf-sref-160974525"><img src="../../media/styles/jf-sref-160974525.jpg" width="180" alt="Eclectic Graphic Collage"></a><br>[**Eclectic Graphic Collage**](#jf-sref-160974525)<br>`--sref 160974525  Fineliner Pen Art & Grap` · V8 样图 | <a href="#jf-sref-742333756"><img src="../../media/styles/jf-sref-742333756.jpg" width="180" alt="Serene Cleansing Aesthetics"></a><br>[**Serene Cleansing Aesthetics**](#jf-sref-742333756)<br>`--sref 742333756 at the end of your prompt` · V8 样图 | <a href="#jf-sref-667663323"><img src="../../media/styles/jf-sref-667663323.jpg" width="180" alt="Freckled Ruby Pop"></a><br>[**Freckled Ruby Pop**](#jf-sref-667663323)<br>`--sref 667663323` · V8 样图 |
-| <a href="#jf-sref-1305382554"><img src="../../media/styles/jf-sref-1305382554.jpg" width="180" alt="Neon Fantasy Lounge"></a><br>[**Neon Fantasy Lounge**](#jf-sref-1305382554)<br>`--sref 1305382554` · V8 样图 | <a href="#jf-sref-80267400"><img src="../../media/styles/jf-sref-80267400.jpg" width="180" alt="Embroidered Nighttime Serenity"></a><br>[**Embroidered Nighttime Serenity**](#jf-sref-80267400)<br>`--sref 80267400 3428789580::2 1708621025 -` · V8 样图 | <a href="#jf-sref-2300584813"><img src="../../media/styles/jf-sref-2300584813.jpg" width="180" alt="Intriguing Contrast: Surreal and Min"></a><br>[**Intriguing Contrast: Surreal and Min**](#jf-sref-2300584813)<br>`--sref 2300584813  How about you?` · V8 样图 | <a href="#jf-sref-1376956370"><img src="../../media/styles/jf-sref-1376956370.jpg" width="180" alt="Mystical Monochrome Elegance"></a><br>[**Mystical Monochrome Elegance**](#jf-sref-1376956370)<br>`--sref 1376956370` · V8 样图 |
-| <a href="#jf-sref-2219687"><img src="../../media/styles/jf-sref-2219687.jpg" width="180" alt="Whimsical Storybook Enchantment"></a><br>[**Whimsical Storybook Enchantment**](#jf-sref-2219687)<br>`--sref 2219687` · V8 样图 | <a href="#jf-sref-964693539"><img src="../../media/styles/jf-sref-964693539.jpg" width="180" alt="Emotional Bond in Snowy Serenity"></a><br>[**Emotional Bond in Snowy Serenity**](#jf-sref-964693539)<br>`--sref 964693539` · V8 样图 | <a href="#jf-sref-755149571"><img src="../../media/styles/jf-sref-755149571.jpg" width="180" alt="Vibrant Dual-Tone Portrait"></a><br>[**Vibrant Dual-Tone Portrait**](#jf-sref-755149571)<br>`--sref 755149571` · V8 样图 | <a href="#jf-sref-376635977"><img src="../../media/styles/jf-sref-376635977.jpg" width="180" alt="Neo-Noir Futuristic Aesthetic"></a><br>[**Neo-Noir Futuristic Aesthetic**](#jf-sref-376635977)<br>`--sref 376635977  Illustrative, dark tones` · V8 样图 |
-| <a href="#jf-sref-4200329123"><img src="../../media/styles/jf-sref-4200329123.jpg" width="180" alt="Minimalist Whimsical Serenity"></a><br>[**Minimalist Whimsical Serenity**](#jf-sref-4200329123)<br>`--sref 4200329123` · V8 样图 | <a href="#jf-sref-2720385281"><img src="../../media/styles/jf-sref-2720385281.jpg" width="180" alt="Serene Reverie"></a><br>[**Serene Reverie**](#jf-sref-2720385281)<br>`--sref 2720385281` · V8 样图 | <a href="#jf-sref-2618737203"><img src="../../media/styles/jf-sref-2618737203.jpg" width="180" alt="Abstract Expressionist Portrait"></a><br>[**Abstract Expressionist Portrait**](#jf-sref-2618737203)<br>`--sref 2618737203 (last image)  Prompt: Mi` · V8 样图 | <a href="#jf-sref-1493853894"><img src="../../media/styles/jf-sref-1493853894.jpg" width="180" alt="Vibrant Pop Vibes"></a><br>[**Vibrant Pop Vibes**](#jf-sref-1493853894)<br>`--sref 1493853894` · V8 样图 |
-| <a href="#jf-sref-19791"><img src="../../media/styles/jf-sref-19791.jpg" width="180" alt="Stylized Ink and Brush Art"></a><br>[**Stylized Ink and Brush Art**](#jf-sref-19791)<br>`--sref 19791 --sw 1000 --v 6.1` · V8 样图 | <a href="#jf-sref-3428789580"><img src="../../media/styles/jf-sref-3428789580.jpg" width="180" alt="Mystical Embroidery Dreamscape"></a><br>[**Mystical Embroidery Dreamscape**](#jf-sref-3428789580)<br>`--sref 3428789580` · V8 样图 | <a href="#jf-sref-2957596189"><img src="../../media/styles/jf-sref-2957596189.jpg" width="180" alt="Classical Pencil Sketches"></a><br>[**Classical Pencil Sketches**](#jf-sref-2957596189)<br>`--sref 2957596189  #midjourney #ai #sref #` · V8 样图 | <a href="#jf-sref-3556861680"><img src="../../media/styles/jf-sref-3556861680.jpg" width="180" alt="Playful Pastel Toys"></a><br>[**Playful Pastel Toys**](#jf-sref-3556861680)<br>`--sref 3556861680  #midjourney` · V8 样图 |
-| <a href="#jf-sref-2597082222"><img src="../../media/styles/jf-sref-2597082222.jpg" width="180" alt="Minimalist Cute Animal Portrait"></a><br>[**Minimalist Cute Animal Portrait**](#jf-sref-2597082222)<br>`--sref 2597082222` · V8 样图 | <a href="#jf-sref-3933515302"><img src="../../media/styles/jf-sref-3933515302.jpg" width="180" alt="Ethereal 35mm Surrealism"></a><br>[**Ethereal 35mm Surrealism**](#jf-sref-3933515302)<br>`--chaos 10 --sref 3933515302 --personalize` · V8 样图 | <a href="#jf-sref-2085577252"><img src="../../media/styles/jf-sref-2085577252.jpg" width="180" alt="Anime Surrealism with Urban Contrast"></a><br>[**Anime Surrealism with Urban Contrast**](#jf-sref-2085577252)<br>`--sref 4048808772 2085577252 --personalize` · V8 样图 | <a href="#jf-sref-414227008"><img src="../../media/styles/jf-sref-414227008.jpg" width="180" alt="Luminescent Realism"></a><br>[**Luminescent Realism**](#jf-sref-414227008)<br>`--sref 414227008` · V8 样图 |
-| <a href="#jf-sref-7777777"><img src="../../media/styles/jf-sref-7777777.jpg" width="180" alt="Cyberpunk Portrait"></a><br>[**Cyberpunk Portrait**](#jf-sref-7777777)<br>`--sref 7777777` · V8 样图 | <a href="#jf-sref-1983943018"><img src="../../media/styles/jf-sref-1983943018.jpg" width="180" alt="Whimsical Evening Animal Portraits"></a><br>[**Whimsical Evening Animal Portraits**](#jf-sref-1983943018)<br>`--ar 3:2 --sref 1983943018 --personalize x` · V8 样图 | <a href="#jf-sref-4154972393"><img src="../../media/styles/jf-sref-4154972393.jpg" width="180" alt="Ethereal Mystic Rebellion"></a><br>[**Ethereal Mystic Rebellion**](#jf-sref-4154972393)<br>`--sref 4154972393  by @hc_dsn  From Midjou` · V8 样图 | <a href="#jf-sref-1849027666"><img src="../../media/styles/jf-sref-1849027666.jpg" width="180" alt="Surreal Coastal Architecture"></a><br>[**Surreal Coastal Architecture**](#jf-sref-1849027666)<br>`--sref 1849027666  Thumbnail Settings: • S` · V8 样图 |
-| <a href="#jf-sref-2049847434"><img src="../../media/styles/jf-sref-2049847434.jpg" width="180" alt="Dreamy Forest Walk"></a><br>[**Dreamy Forest Walk**](#jf-sref-2049847434)<br>`--sref 2049847434  Try using the --no para` · V8 样图 | <a href="#jf-sref-365512982"><img src="../../media/styles/jf-sref-365512982.jpg" width="180" alt="Playful Psychedelic Pop"></a><br>[**Playful Psychedelic Pop**](#jf-sref-365512982)<br>`--sref 365512982 --p dg2k8l2 --sw 1000  #m` · V8 样图 | <a href="#jf-sref-2063895279"><img src="../../media/styles/jf-sref-2063895279.jpg" width="180" alt="Cheerful Anime Style"></a><br>[**Cheerful Anime Style**](#jf-sref-2063895279)<br>`--sref 2063895279  With this style even Fr` · V8 样图 | <a href="#jf-sref-103332895"><img src="../../media/styles/jf-sref-103332895.jpg" width="180" alt="Chromatic Reverie"></a><br>[**Chromatic Reverie**](#jf-sref-103332895)<br>`--sref 103332895` · V8 样图 |
-| <a href="#jf-sref-1122878458"><img src="../../media/styles/jf-sref-1122878458.jpg" width="180" alt="Playful Iridescent 3D Fantasia"></a><br>[**Playful Iridescent 3D Fantasia**](#jf-sref-1122878458)<br>`--sref 1122878458 1882762205 --sw 200` · V8 样图 | <a href="#jf-sref-1050755419"><img src="../../media/styles/jf-sref-1050755419.jpg" width="180" alt="Dynamic Hand-Drawn Comic Style"></a><br>[**Dynamic Hand-Drawn Comic Style**](#jf-sref-1050755419)<br>`--sref 1050755419  It also has a hand-draw` · V8 样图 | <a href="#jf-sref-669784221"><img src="../../media/styles/jf-sref-669784221.jpg" width="180" alt="Ethereal Dreamscape"></a><br>[**Ethereal Dreamscape**](#jf-sref-669784221)<br>`--sref 669784221` · V8 样图 | <a href="#jf-sref-1001773297"><img src="../../media/styles/jf-sref-1001773297.jpg" width="180" alt="Ethereal Elegance"></a><br>[**Ethereal Elegance**](#jf-sref-1001773297)<br>`--ar 3:2 --sref 1001773297 --s 250` · V8 样图 |
-| <a href="#jf-sref-52398513"><img src="../../media/styles/jf-sref-52398513.jpg" width="180" alt="Neon Dream Mixology"></a><br>[**Neon Dream Mixology**](#jf-sref-52398513)<br>`--sref 52398513 3762814457 4057878209` · V8 样图 | <a href="#jf-sref-766735201"><img src="../../media/styles/jf-sref-766735201.jpg" width="180" alt="Surreal Ethereal Dreamscape"></a><br>[**Surreal Ethereal Dreamscape**](#jf-sref-766735201)<br>`--ar 7:3 --turbo --sref 766735201  Upscale` · V8 样图 | <a href="#jf-sref-2187863824"><img src="../../media/styles/jf-sref-2187863824.jpg" width="180" alt="Cinematic Comic Realism"></a><br>[**Cinematic Comic Realism**](#jf-sref-2187863824)<br>`--sref 2187863824  It tends to generate re` · V8 样图 | <a href="#jf-sref-2120841068"><img src="../../media/styles/jf-sref-2120841068.jpg" width="180" alt="Moody Minimalist Noir"></a><br>[**Moody Minimalist Noir**](#jf-sref-2120841068)<br>`--sref 3755246895 2120841068` · V8 样图 |
-| <a href="#jf-sref-2733452240"><img src="../../media/styles/jf-sref-2733452240.jpg" width="180" alt="Sunkissed Serenity"></a><br>[**Sunkissed Serenity**](#jf-sref-2733452240)<br>`--sref 2733452240` · V8 样图 | <a href="#jf-sref-3581305936"><img src="../../media/styles/jf-sref-3581305936.jpg" width="180" alt="Hyper Realism"></a><br>[**Hyper Realism**](#jf-sref-3581305936)<br>`--sref 3581305936` · V8 样图 | <a href="#jf-sref-4052890978"><img src="../../media/styles/jf-sref-4052890978.jpg" width="180" alt="Dreamy Pastel Reverie"></a><br>[**Dreamy Pastel Reverie**](#jf-sref-4052890978)<br>`--sref 4052890978` · V8 样图 | <a href="#jf-sref-1632280577"><img src="../../media/styles/jf-sref-1632280577.jpg" width="180" alt="Childhood Wonder Launch"></a><br>[**Childhood Wonder Launch**](#jf-sref-1632280577)<br>`--sref 1632280577 --sw 300` · V8 样图 |
-| <a href="#jf-sref-1457514500"><img src="../../media/styles/jf-sref-1457514500.jpg" width="180" alt="Cybernetic Elegance"></a><br>[**Cybernetic Elegance**](#jf-sref-1457514500)<br>`--sref 1457514500` · V8 样图 | <a href="#jf-sref-2208453950"><img src="../../media/styles/jf-sref-2208453950.jpg" width="180" alt="Vibrant Pop Art Collage"></a><br>[**Vibrant Pop Art Collage**](#jf-sref-2208453950)<br>`--sref 2208453950 --p dg2k8l2  #midjourney` · V8 样图 | <a href="#jf-sref-591415993"><img src="../../media/styles/jf-sref-591415993.jpg" width="180" alt="Melancholic Autumn Vibes"></a><br>[**Melancholic Autumn Vibes**](#jf-sref-591415993)<br>`--sref 748611529 704990746 591415993` · V8 样图 | <a href="#jf-sref-2954310459"><img src="../../media/styles/jf-sref-2954310459.jpg" width="180" alt="Galactic Resonance"></a><br>[**Galactic Resonance**](#jf-sref-2954310459)<br>`--sref 2954310459` · V8 样图 |
+| <a href="#jf-sref-2464752455"><img src="../../media/styles/jf-sref-2464752455.jpg" width="180" alt="Noir Vigilante Vibes"></a><br>[**Noir Vigilante Vibes**](#jf-sref-2464752455)<br>`--sref 2464752455` · 旧版码·Mivo 不可用 | <a href="#jf-sref-2554553196"><img src="../../media/styles/jf-sref-2554553196.jpg" width="180" alt="Vibrant 3D"></a><br>[**Vibrant 3D**](#jf-sref-2554553196)<br>`--sref 2554553196` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1913860886"><img src="../../media/styles/jf-sref-1913860886.jpg" width="180" alt="Medieval Dreamscape"></a><br>[**Medieval Dreamscape**](#jf-sref-1913860886)<br>`--sref 1913860886` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1466736050"><img src="../../media/styles/jf-sref-1466736050.jpg" width="180" alt="Vibrant Cute Drawing"></a><br>[**Vibrant Cute Drawing**](#jf-sref-1466736050)<br>`--sref 1466736050` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-3592792129"><img src="../../media/styles/jf-sref-3592792129.jpg" width="180" alt="Jokery Contrast"></a><br>[**Jokery Contrast**](#jf-sref-3592792129)<br>`--sref 3592792129` · 旧版码·Mivo 不可用 | <a href="#jf-sref-676519408"><img src="../../media/styles/jf-sref-676519408.jpg" width="180" alt="Vintage Glamour"></a><br>[**Vintage Glamour**](#jf-sref-676519408)<br>`--sref 676519408` · 旧版码·Mivo 不可用 | <a href="#jf-sref-2641809628"><img src="../../media/styles/jf-sref-2641809628.jpg" width="180" alt="Vibrant Psychedelism"></a><br>[**Vibrant Psychedelism**](#jf-sref-2641809628)<br>`--sref 2641809628` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1482314656"><img src="../../media/styles/jf-sref-1482314656.jpg" width="180" alt="Ethereal Floral Pink"></a><br>[**Ethereal Floral Pink**](#jf-sref-1482314656)<br>`--sref 1482314656` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-469710847"><img src="../../media/styles/jf-sref-469710847.jpg" width="180" alt="Ephemeral Cinematic"></a><br>[**Ephemeral Cinematic**](#jf-sref-469710847)<br>`--sref 469710847` · 旧版码·Mivo 不可用 | <a href="#jf-sref-2611787194"><img src="../../media/styles/jf-sref-2611787194.jpg" width="180" alt="Neon Urban Animation"></a><br>[**Neon Urban Animation**](#jf-sref-2611787194)<br>`--sref 1426171712  --sref 2611787194` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1733758741"><img src="../../media/styles/jf-sref-1733758741.jpg" width="180" alt="Neon Extravaganza"></a><br>[**Neon Extravaganza**](#jf-sref-1733758741)<br>`--sref 1733758741` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1698426083"><img src="../../media/styles/jf-sref-1698426083.jpg" width="180" alt="Art Nouveau Pop Fusion"></a><br>[**Art Nouveau Pop Fusion**](#jf-sref-1698426083)<br>`--sref 1698426083` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-4270736322"><img src="../../media/styles/jf-sref-4270736322.jpg" width="180" alt="Redish Dreams"></a><br>[**Redish Dreams**](#jf-sref-4270736322)<br>`--sref 4270736322` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1699022845"><img src="../../media/styles/jf-sref-1699022845.jpg" width="180" alt="Ethereal Light and Serenity"></a><br>[**Ethereal Light and Serenity**](#jf-sref-1699022845)<br>`--sref 1699022845` · 旧版码·Mivo 不可用 | <a href="#jf-sref-495247150"><img src="../../media/styles/jf-sref-495247150.jpg" width="180" alt="Pixar 3D Animation"></a><br>[**Pixar 3D Animation**](#jf-sref-495247150)<br>`--sref 495247150` · 旧版码·Mivo 不可用 | <a href="#jf-sref-951240700"><img src="../../media/styles/jf-sref-951240700.jpg" width="180" alt="Vibrant Neon Dreamscape"></a><br>[**Vibrant Neon Dreamscape**](#jf-sref-951240700)<br>`--sref 951240700` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-3982906704"><img src="../../media/styles/jf-sref-3982906704.jpg" width="180" alt="Vintage Cinematic Noir"></a><br>[**Vintage Cinematic Noir**](#jf-sref-3982906704)<br>`--sref 3982906704` · 旧版码·Mivo 不可用 | <a href="#jf-sref-3869545437"><img src="../../media/styles/jf-sref-3869545437.jpg" width="180" alt="Vivid Abstract Colorful"></a><br>[**Vivid Abstract Colorful**](#jf-sref-3869545437)<br>`--sref 3869545437` · 旧版码·Mivo 不可用 | <a href="#jf-sref-3858216161"><img src="../../media/styles/jf-sref-3858216161.jpg" width="180" alt="Dark Gothic Fantasy"></a><br>[**Dark Gothic Fantasy**](#jf-sref-3858216161)<br>`--sref 3858216161` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1682597506"><img src="../../media/styles/jf-sref-1682597506.jpg" width="180" alt="Colorful Expressionism"></a><br>[**Colorful Expressionism**](#jf-sref-1682597506)<br>`--sref 1682597506` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-3062371718"><img src="../../media/styles/jf-sref-3062371718.jpg" width="180" alt="Futuristic Minimalism"></a><br>[**Futuristic Minimalism**](#jf-sref-3062371718)<br>`--sref 3062371718` · 旧版码·Mivo 不可用 | <a href="#jf-sref-887071860"><img src="../../media/styles/jf-sref-887071860.jpg" width="180" alt="Vivid Character Illustration"></a><br>[**Vivid Character Illustration**](#jf-sref-887071860)<br>`--sref 887071860` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1972611933"><img src="../../media/styles/jf-sref-1972611933.jpg" width="180" alt="Digital Light"></a><br>[**Digital Light**](#jf-sref-1972611933)<br>`--sref 1972611933` · 旧版码·Mivo 不可用 | <a href="#jf-sref-955852072"><img src="../../media/styles/jf-sref-955852072.jpg" width="180" alt="Retro Whimsy"></a><br>[**Retro Whimsy**](#jf-sref-955852072)<br>`--sref 955852072` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-3499338633"><img src="../../media/styles/jf-sref-3499338633.jpg" width="180" alt="Classical Dark"></a><br>[**Classical Dark**](#jf-sref-3499338633)<br>`--sref 3499338633` · 旧版码·Mivo 不可用 | <a href="#jf-sref-3765855288"><img src="../../media/styles/jf-sref-3765855288.jpg" width="180" alt="Minimalist Abstract Portrait"></a><br>[**Minimalist Abstract Portrait**](#jf-sref-3765855288)<br>`--sref 3765855288` · 旧版码·Mivo 不可用 | <a href="#jf-sref-500522493"><img src="../../media/styles/jf-sref-500522493.jpg" width="180" alt="Arcane Painting"></a><br>[**Arcane Painting**](#jf-sref-500522493)<br>`--sref 500522493` · 旧版码·Mivo 不可用 | <a href="#jf-sref-561799748"><img src="../../media/styles/jf-sref-561799748.jpg" width="180" alt="Minimalist Abstract Pattern"></a><br>[**Minimalist Abstract Pattern**](#jf-sref-561799748)<br>`--sref 561799748` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-80545041"><img src="../../media/styles/jf-sref-80545041.jpg" width="180" alt="Monochrome Intensity"></a><br>[**Monochrome Intensity**](#jf-sref-80545041)<br>`--sref 80545041` · 旧版码·Mivo 不可用 | <a href="#jf-sref-3516226552"><img src="../../media/styles/jf-sref-3516226552.jpg" width="180" alt="Moody Digital Portrait"></a><br>[**Moody Digital Portrait**](#jf-sref-3516226552)<br>`--sref 3516226552` · 旧版码·Mivo 不可用 | <a href="#jf-sref-817937851"><img src="../../media/styles/jf-sref-817937851.jpg" width="180" alt="Dreamy Sunset"></a><br>[**Dreamy Sunset**](#jf-sref-817937851)<br>`--sref 817937851` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1851881805"><img src="../../media/styles/jf-sref-1851881805.jpg" width="180" alt="Vintage Gentleman Portrait"></a><br>[**Vintage Gentleman Portrait**](#jf-sref-1851881805)<br>`--sref 1851881805` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-3349094118"><img src="../../media/styles/jf-sref-3349094118.jpg" width="180" alt="Pop Art Glow"></a><br>[**Pop Art Glow**](#jf-sref-3349094118)<br>`--sref 3349094118` · 旧版码·Mivo 不可用 | <a href="#jf-sref-50764201"><img src="../../media/styles/jf-sref-50764201.jpg" width="180" alt="Surreal Emotive Lemon"></a><br>[**Surreal Emotive Lemon**](#jf-sref-50764201)<br>`--sref 50764201` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1738164590"><img src="../../media/styles/jf-sref-1738164590.jpg" width="180" alt="Comic Book"></a><br>[**Comic Book**](#jf-sref-1738164590)<br>`--sref 1738164590` · 旧版码·Mivo 不可用 | <a href="#jf-sref-3941225886"><img src="../../media/styles/jf-sref-3941225886.jpg" width="180" alt="Rustic Runes"></a><br>[**Rustic Runes**](#jf-sref-3941225886)<br>`--sref 3941225886` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-1630759617"><img src="../../media/styles/jf-sref-1630759617.jpg" width="180" alt="Regal Anime"></a><br>[**Regal Anime**](#jf-sref-1630759617)<br>`--sref 1630759617` · 旧版码·Mivo 不可用 | <a href="#jf-sref-2175683983"><img src="../../media/styles/jf-sref-2175683983.jpg" width="180" alt="Psychedelic Retro Pop"></a><br>[**Psychedelic Retro Pop**](#jf-sref-2175683983)<br>`--sref 2175683983` · 旧版码·Mivo 不可用 | <a href="#jf-sref-882031366"><img src="../../media/styles/jf-sref-882031366.jpg" width="180" alt="Pixel Art"></a><br>[**Pixel Art**](#jf-sref-882031366)<br>`--sref 882031366` · 旧版码·Mivo 不可用 | <a href="#jf-sref-116437024"><img src="../../media/styles/jf-sref-116437024.jpg" width="180" alt="Mystical Forest Portal"></a><br>[**Mystical Forest Portal**](#jf-sref-116437024)<br>`--sref 116437024` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-1263353395"><img src="../../media/styles/jf-sref-1263353395.jpg" width="180" alt="Vibrant Neon Portrait"></a><br>[**Vibrant Neon Portrait**](#jf-sref-1263353395)<br>`--sref 1263353395` · 旧版码·Mivo 不可用 | <a href="#jf-sref-2332700790"><img src="../../media/styles/jf-sref-2332700790.jpg" width="180" alt="Vintage Elegance"></a><br>[**Vintage Elegance**](#jf-sref-2332700790)<br>`--sref 2332700790` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1846519362"><img src="../../media/styles/jf-sref-1846519362.jpg" width="180" alt="Surrealism Bold Colors"></a><br>[**Surrealism Bold Colors**](#jf-sref-1846519362)<br>`--sref 1846519362` · 旧版码·Mivo 不可用 | <a href="#jf-sref-2447067291"><img src="../../media/styles/jf-sref-2447067291.jpg" width="180" alt="Gothic Elegance"></a><br>[**Gothic Elegance**](#jf-sref-2447067291)<br>`--sref 2447067291` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-1643627595"><img src="../../media/styles/jf-sref-1643627595.jpg" width="180" alt="Soft Touch"></a><br>[**Soft Touch**](#jf-sref-1643627595)<br>`--sref 1643627595` · 旧版码·Mivo 不可用 | <a href="#jf-sref-2793820794"><img src="../../media/styles/jf-sref-2793820794.jpg" width="180" alt="Cobalt Melancholia"></a><br>[**Cobalt Melancholia**](#jf-sref-2793820794)<br>`--sref 2793820794` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1412790155"><img src="../../media/styles/jf-sref-1412790155.jpg" width="180" alt="Abstract Emotional Portrait"></a><br>[**Abstract Emotional Portrait**](#jf-sref-1412790155)<br>`--sref 1412790155` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1949725487"><img src="../../media/styles/jf-sref-1949725487.jpg" width="180" alt="Mediterranean Vibes"></a><br>[**Mediterranean Vibes**](#jf-sref-1949725487)<br>`--sref 1949725487` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-2907424065"><img src="../../media/styles/jf-sref-2907424065.jpg" width="180" alt="Chic Azure"></a><br>[**Chic Azure**](#jf-sref-2907424065)<br>`--sref 2907424065` · 旧版码·Mivo 不可用 | <a href="#jf-sref-2632365266"><img src="../../media/styles/jf-sref-2632365266.jpg" width="180" alt="Neon Dreamscape Portrait"></a><br>[**Neon Dreamscape Portrait**](#jf-sref-2632365266)<br>`--sref 2632365266` · 旧版码·Mivo 不可用 | <a href="#jf-sref-2297136427"><img src="../../media/styles/jf-sref-2297136427.jpg" width="180" alt="Delicate Patterns"></a><br>[**Delicate Patterns**](#jf-sref-2297136427)<br>`--sref 2297136427` · 旧版码·Mivo 不可用 | <a href="#jf-sref-3888887470"><img src="../../media/styles/jf-sref-3888887470.jpg" width="180" alt="Ethereal Mosaic Impressionism"></a><br>[**Ethereal Mosaic Impressionism**](#jf-sref-3888887470)<br>`--sref 3888887470` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-1080106253"><img src="../../media/styles/jf-sref-1080106253.jpg" width="180" alt="Moody Neon Glow"></a><br>[**Moody Neon Glow**](#jf-sref-1080106253)<br>`--sref 1080106253` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1426171712"><img src="../../media/styles/jf-sref-1426171712.jpg" width="180" alt="Neon City Hero"></a><br>[**Neon City Hero**](#jf-sref-1426171712)<br>`--sref 1426171712` · 旧版码·Mivo 不可用 | <a href="#jf-sref-680572301"><img src="../../media/styles/jf-sref-680572301.jpg" width="180" alt="Whimsical Sunny Cat Portrait"></a><br>[**Whimsical Sunny Cat Portrait**](#jf-sref-680572301)<br>`--sref 680572301` · 旧版码·Mivo 不可用 | <a href="#jf-sref-3846026342"><img src="../../media/styles/jf-sref-3846026342.jpg" width="180" alt="Psycho Trip"></a><br>[**Psycho Trip**](#jf-sref-3846026342)<br>`--sref 3846026342` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-2979542835"><img src="../../media/styles/jf-sref-2979542835.jpg" width="180" alt="Mystical Comic Book Art"></a><br>[**Mystical Comic Book Art**](#jf-sref-2979542835)<br>`--sref 2979542835` · 旧版码·Mivo 不可用 | <a href="#jf-sref-2657852514"><img src="../../media/styles/jf-sref-2657852514.jpg" width="180" alt="Romantic Watercolor Wedding"></a><br>[**Romantic Watercolor Wedding**](#jf-sref-2657852514)<br>`--sref 2657852514` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1335589211"><img src="../../media/styles/jf-sref-1335589211.jpg" width="180" alt="Retro Pop Art"></a><br>[**Retro Pop Art**](#jf-sref-1335589211)<br>`--sref 1335589211  --sref 680572301` · 旧版码·Mivo 不可用 | <a href="#jf-sref-4204816104"><img src="../../media/styles/jf-sref-4204816104.jpg" width="180" alt="Realistic Digital Portrait"></a><br>[**Realistic Digital Portrait**](#jf-sref-4204816104)<br>`--sref 4204816104` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-4146350552"><img src="../../media/styles/jf-sref-4146350552.jpg" width="180" alt="Serene Minimalist Portrait"></a><br>[**Serene Minimalist Portrait**](#jf-sref-4146350552)<br>`--sref 4146350552` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1803718622"><img src="../../media/styles/jf-sref-1803718622.jpg" width="180" alt="Surreal Urban Dreamscape"></a><br>[**Surreal Urban Dreamscape**](#jf-sref-1803718622)<br>`--sref 1803718622` · 旧版码·Mivo 不可用 | <a href="#jf-sref-727822953"><img src="../../media/styles/jf-sref-727822953.jpg" width="180" alt="Emerald Serenity"></a><br>[**Emerald Serenity**](#jf-sref-727822953)<br>`--sref 727822953` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1"><img src="../../media/styles/jf-sref-1.jpg" width="180" alt="Retro Pastel Charm"></a><br>[**Retro Pastel Charm**](#jf-sref-1)<br>`--sref 1` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-2006630393"><img src="../../media/styles/jf-sref-2006630393.jpg" width="180" alt="Ethereal Minimalism"></a><br>[**Ethereal Minimalism**](#jf-sref-2006630393)<br>`--sref 2006630393` · 旧版码·Mivo 不可用 | <a href="#jf-sref-3814135322"><img src="../../media/styles/jf-sref-3814135322.jpg" width="180" alt="Melancholic Pencil Portrait"></a><br>[**Melancholic Pencil Portrait**](#jf-sref-3814135322)<br>`--sref 3814135322` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1183625093"><img src="../../media/styles/jf-sref-1183625093.jpg" width="180" alt="Abstract Linear Portrait"></a><br>[**Abstract Linear Portrait**](#jf-sref-1183625093)<br>`--sref 1183625093` · 旧版码·Mivo 不可用 | <a href="#jf-sref-20240806"><img src="../../media/styles/jf-sref-20240806.jpg" width="180" alt="Retro Sci-Fi Adventure"></a><br>[**Retro Sci-Fi Adventure**](#jf-sref-20240806)<br>`--sref 20240806` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-114511625"><img src="../../media/styles/jf-sref-114511625.jpg" width="180" alt="Ethereal Ember Landscapes"></a><br>[**Ethereal Ember Landscapes**](#jf-sref-114511625)<br>`--sref 114511625` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1571844914"><img src="../../media/styles/jf-sref-1571844914.jpg" width="180" alt="Coloring Book"></a><br>[**Coloring Book**](#jf-sref-1571844914)<br>`--sref 1571844914` · 旧版码·Mivo 不可用 | <a href="#jf-sref-739048661"><img src="../../media/styles/jf-sref-739048661.jpg" width="180" alt="Dreamlike Serenity in Pastel Tones"></a><br>[**Dreamlike Serenity in Pastel Tones**](#jf-sref-739048661)<br>`--sref 739048661` · 旧版码·Mivo 不可用 | <a href="#jf-sref-672013221"><img src="../../media/styles/jf-sref-672013221.jpg" width="180" alt="Desert Tranquility"></a><br>[**Desert Tranquility**](#jf-sref-672013221)<br>`--sref 672013221` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-1880366379"><img src="../../media/styles/jf-sref-1880366379.jpg" width="180" alt="Neon Twilight Dreamscapes"></a><br>[**Neon Twilight Dreamscapes**](#jf-sref-1880366379)<br>`--sref 1880366379 222778832 1531259205` · 旧版码·Mivo 不可用 | <a href="#jf-sref-418306101"><img src="../../media/styles/jf-sref-418306101.jpg" width="180" alt="Celestial Manga Reverie"></a><br>[**Celestial Manga Reverie**](#jf-sref-418306101)<br>`--sref 418306101` · 旧版码·Mivo 不可用 | <a href="#jf-sref-3531966236"><img src="../../media/styles/jf-sref-3531966236.jpg" width="180" alt="Dreamy Floral Anime Portrait"></a><br>[**Dreamy Floral Anime Portrait**](#jf-sref-3531966236)<br>`--sref 3531966236` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1586624611"><img src="../../media/styles/jf-sref-1586624611.jpg" width="180" alt="Dynamic Comic Vibrance"></a><br>[**Dynamic Comic Vibrance**](#jf-sref-1586624611)<br>`--sref 1586624611` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-222778832"><img src="../../media/styles/jf-sref-222778832.jpg" width="180" alt="Neon Glow Silhouettes"></a><br>[**Neon Glow Silhouettes**](#jf-sref-222778832)<br>`--sref 222778832` · 旧版码·Mivo 不可用 | <a href="#jf-sref-608595319"><img src="../../media/styles/jf-sref-608595319.jpg" width="180" alt="Whimsical Floral Portrait"></a><br>[**Whimsical Floral Portrait**](#jf-sref-608595319)<br>`--sref 608595319` · 旧版码·Mivo 不可用 | <a href="#jf-sref-2528157502"><img src="../../media/styles/jf-sref-2528157502.jpg" width="180" alt="Luminous Reptilian Elegance"></a><br>[**Luminous Reptilian Elegance**](#jf-sref-2528157502)<br>`--sref 2528157502` · 旧版码·Mivo 不可用 | <a href="#jf-sref-4248876758"><img src="../../media/styles/jf-sref-4248876758.jpg" width="180" alt="Flames & Order"></a><br>[**Flames & Order**](#jf-sref-4248876758)<br>`--sref 4248876758` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-3732761639"><img src="../../media/styles/jf-sref-3732761639.jpg" width="180" alt="Edgy Grunge"></a><br>[**Edgy Grunge**](#jf-sref-3732761639)<br>`--sref 3732761639` · 旧版码·Mivo 不可用 | <a href="#jf-sref-3861771670"><img src="../../media/styles/jf-sref-3861771670.jpg" width="180" alt="Cinematic Moody Nostalgia"></a><br>[**Cinematic Moody Nostalgia**](#jf-sref-3861771670)<br>`--sref 3861771670` · 旧版码·Mivo 不可用 | <a href="#jf-sref-3905903484"><img src="../../media/styles/jf-sref-3905903484.jpg" width="180" alt="Dark Blue Red"></a><br>[**Dark Blue Red**](#jf-sref-3905903484)<br>`--sref 3905903484` · 旧版码·Mivo 不可用 | <a href="#jf-sref-19797"><img src="../../media/styles/jf-sref-19797.jpg" width="180" alt="Intricate Pen and Ink Surrealism"></a><br>[**Intricate Pen and Ink Surrealism**](#jf-sref-19797)<br>`--sref 19797` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-3403886932"><img src="../../media/styles/jf-sref-3403886932.jpg" width="180" alt="Expressive Sketch Portrait"></a><br>[**Expressive Sketch Portrait**](#jf-sref-3403886932)<br>`--sref 3403886932` · 旧版码·Mivo 不可用 | <a href="#jf-sref-3651093099"><img src="../../media/styles/jf-sref-3651093099.jpg" width="180" alt="Contemporary Architectural Elegance"></a><br>[**Contemporary Architectural Elegance**](#jf-sref-3651093099)<br>`--sref 3651093099` · 旧版码·Mivo 不可用 | <a href="#jf-sref-2749571961"><img src="../../media/styles/jf-sref-2749571961.jpg" width="180" alt="Dystopian Shadows"></a><br>[**Dystopian Shadows**](#jf-sref-2749571961)<br>`--sref 2749571961` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1177177668"><img src="../../media/styles/jf-sref-1177177668.jpg" width="180" alt="Ethereal Neon Cityscape"></a><br>[**Ethereal Neon Cityscape**](#jf-sref-1177177668)<br>`--ar 16:9 --sref 1177177668 --personalize` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-383978262"><img src="../../media/styles/jf-sref-383978262.jpg" width="180" alt="Warm Glow Portrait"></a><br>[**Warm Glow Portrait**](#jf-sref-383978262)<br>`--sref 383978262` · 旧版码·Mivo 不可用 | <a href="#jf-sref-3611125414"><img src="../../media/styles/jf-sref-3611125414.jpg" width="180" alt="Charming Claymation Animals"></a><br>[**Charming Claymation Animals**](#jf-sref-3611125414)<br>`--sref 3611125414` · 旧版码·Mivo 不可用 | <a href="#jf-sref-2959860992"><img src="../../media/styles/jf-sref-2959860992.jpg" width="180" alt="White Bride"></a><br>[**White Bride**](#jf-sref-2959860992)<br>`--sref 2959860992` · 旧版码·Mivo 不可用 | <a href="#jf-sref-312345678"><img src="../../media/styles/jf-sref-312345678.jpg" width="180" alt="Iridescent Waves"></a><br>[**Iridescent Waves**](#jf-sref-312345678)<br>`--sref 312345678` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-1867856172"><img src="../../media/styles/jf-sref-1867856172.jpg" width="180" alt="Chromatic Dreamscape"></a><br>[**Chromatic Dreamscape**](#jf-sref-1867856172)<br>`--sref 1867856172` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1890934837"><img src="../../media/styles/jf-sref-1890934837.jpg" width="180" alt="Dynamic Contrast in Classical Confli"></a><br>[**Dynamic Contrast in Classical Confli**](#jf-sref-1890934837)<br>`--sref 1890934837` · 旧版码·Mivo 不可用 | <a href="#jf-sref-3649034944"><img src="../../media/styles/jf-sref-3649034944.jpg" width="180" alt="Realistic Portrait with Subdued Tone"></a><br>[**Realistic Portrait with Subdued Tone**](#jf-sref-3649034944)<br>`--sref 3649034944` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1855712653"><img src="../../media/styles/jf-sref-1855712653.jpg" width="180" alt="Renaissance Forest Fantasy"></a><br>[**Renaissance Forest Fantasy**](#jf-sref-1855712653)<br>`--sref 1855712653` · 旧版码·Mivo 不可用 |
+| <a href="#jf-sref-2460938662"><img src="../../media/styles/jf-sref-2460938662.jpg" width="180" alt="Vibrant Orchard Symphony"></a><br>[**Vibrant Orchard Symphony**](#jf-sref-2460938662)<br>`--sref 2460938662` · 旧版码·Mivo 不可用 | <a href="#jf-sref-1113391764"><img src="../../media/styles/jf-sref-1113391764.jpg" width="180" alt="Dystopian Noir"></a><br>[**Dystopian Noir**](#jf-sref-1113391764)<br>`--sref 1113391764` · 旧版码·Mivo 不可用 | <a href="#jf-sref-797507388"><img src="../../media/styles/jf-sref-797507388.jpg" width="180" alt="Radiant Elegance"></a><br>[**Radiant Elegance**](#jf-sref-797507388)<br>`--sref 797507388` · 旧版码·Mivo 不可用 | <a href="#jf-sref-2254199778"><img src="../../media/styles/jf-sref-2254199778.jpg" width="180" alt="Soft Anime Portrait"></a><br>[**Soft Anime Portrait**](#jf-sref-2254199778)<br>`--sref 2254199778` · 旧版码·Mivo 不可用 |
 
 ## 卡片明细
 
-<a id="jf-sref-3422279710"></a>
-- **Cinematic Art Nouveau Fusion** (`jf-sref-3422279710`) · `--sref 3422279710
-
-This style works best with fictional characters and a strong 300+ style weight. Otherwise it will switch to photo mode. The style loves movies, etc.
-
-Prompt: tribal warrior --ar 4:5 --sref 3422279710 --sw 300 --stylize 300
-
-Enjoy the style | #Midjourney` · 收藏 251 · 标签：复古 / 新艺术 / 电影感 / 优雅 / 插画感 / 忧郁 / retro / art nouveau / cinematic / elegant / emotional
-<a id="jf-sref-2291842432"></a>
-- **Nostalgic Reverie** (`jf-sref-2291842432`) · `--sref 2291842432` · 收藏 251 · 标签：复古 / 优雅 / 写实 / 装饰艺术 / retro / elegant / vintage / bold colors / realism
-<a id="jf-sref-1876796989"></a>
-- **Monochrome Surrealism** (`jf-sref-1876796989`) · `--sref 1876796989` · 收藏 249 · 标签：超现实 / 梦境 / 单色 / 抽象 / 黑白 / 空灵 / surreal / dreamlike / monochrome / abstract / black and white
-<a id="jf-sref-3985270238"></a>
-- **Dreamy Minimalist Portrait** (`jf-sref-3985270238`) · `--sref 3985270238` · 收藏 248 · 标签：人像 / 空灵 / 宁静 / 梦境 / 梦幻 / 极简 / portrait / ethereal / serene / dreamlike / dreamy
-<a id="jf-sref-961352162"></a>
-- **Iridescent Dreamscape** (`jf-sref-961352162`) · `--sref 961352162 --profile c6so3sz --sw 500 --stylize 500 --v 6.1` · 收藏 248 · 标签：超现实 / 极简 / 柔彩 / 未来感 / 空灵 / 柔和 / surreal / iridescent / minimalist / pastel / futuristic
-<a id="jf-sref-3713615615"></a>
-- **Serene Elegance in Fantasy** (`jf-sref-3713615615`) · `--sref 3713615615` · 收藏 247 · 标签：奇幻 / 梦境 / 空灵 / 超现实 / 优雅 / 极简 / fantasy / dreamlike / ethereal / surreal / elegant
-<a id="jf-sref-2363667542"></a>
-- **Chiaroscuro Reflection** (`jf-sref-2363667542`) · `--sref 2363667542` · 收藏 247 · 标签：材质肌理 / 质感 / 沉思 / 梦境 / texture / emotional depth / textured / abstract elements / aged canvas
-<a id="jf-sref-1218995036"></a>
-- **Black & White Distressed Vintage Montage** (`jf-sref-1218995036`) · `--sref 1218995036 
-Black & White Damaged Vintage Film
-
-Share your creations | #Midjourney` · 收藏 246 · 标签：拼贴 / 黑白 / 戏剧性 / 粗粝 / 高对比 / 怀旧 / collage / black and white / distressed / dramatic / emotional intensity
-<a id="jf-sref-3141399347"></a>
-- **Dynamic Sci-Fi Adventure** (`jf-sref-3141399347`) · `--sref 3141399347` · 收藏 246 · 标签：赛博科幻 / 动感 / 未来感 / 戏剧性 / 强烈 / 科幻 / cyberpunk / dynamic / futuristic / action-packed / dramatic
-<a id="jf-sref-1482445646"></a>
-- **Frosted Urban Edge** (`jf-sref-1482445646`) · `--sref 1482445646` · 收藏 246 · 标签：建筑场景 / 极简 / 单色 / 抽象 / 细腻 / 动感 / architecture / minimalist / contemporary / monochrome / isolated
-<a id="jf-sref-3678532354"></a>
-- **Moody Monochrome with Neon Accents** (`jf-sref-3678532354`) · `--sref 3678532354 --style raw
-
-→ I got better outputs when using `--style raw` with the prompt.
-Also, you can not control the color, at least I wasn't able during my testings
-
-Example Prompt:
-85mm minimalist` · 收藏 245 · 标签：极简 / 抽象 / 氛围感 / 对比 / 暗黑 / 单色 / minimal / abstract / atmospheric / contrast / dark
-<a id="jf-sref-3152816187"></a>
-- **Dynamic Urban Intensity** (`jf-sref-3152816187`) · `--sref 3152816187
-
-#Midjourney` · 收藏 243 · 标签：建筑场景 / 电影感 / 低沉 / 神秘 / 黑色电影 / 都市 / architecture / cinematic / moody / mysterious / noir
-<a id="jf-sref-1584199700"></a>
-- **Golden Mystique Chronicles** (`jf-sref-1584199700`) · `--sref 1584199700 
-Egyptian Gods & Wraith Assassins
-
-The Stargate has opened...
-
-Explore and share your artwork
-GOLDEN PROMPTS IN THREAD` · 收藏 243 · 标签：奇幻 / 电影感 / 对比 / 暗黑 / 优雅 / 难解 / fantasy / cinematic / contrast / dark / elegant
-<a id="jf-sref-2633398735"></a>
-- **Impressionistic Reverie** (`jf-sref-2633398735`) · `--sref 2633398735` · 收藏 243 · 标签：油画绘画 / 印象派 / 质感 / 空灵 / 表现力 / 宁静 / painting / blue / orange / impressionism / textured
-<a id="jf-sref-2947605210"></a>
-- **Surreal Serenity in Soft Hues** (`jf-sref-2947605210`) · `--sref 2947605210
-
-#midjourney` · 收藏 242 · 标签：超现实 / 梦境 / 空灵 / 神秘 / 宁静 / surreal / calm atmosphere / dreamlike / ethereal / mysterious
-<a id="jf-sref-4195804821"></a>
-- **Chromatic Soul** (`jf-sref-4195804821`) · `--sref 4195804821` · 收藏 242 · 标签：人像 / 抽象 / 动感 / 鲜明 / 多彩 / 表现力 / portrait / abstract / blue / dynamic / vivid
-<a id="jf-sref-2736770105"></a>
-- **Neon Surrealism Collage** (`jf-sref-2736770105`) · `--sref unlocked!
-
- Try using --sref 2736770105
-
-Overall Aesthetic:
-Surreal illustration with vibrant, neon colors and abstract elements.
-
-Colour Palette: 
-Dominantly neon blue, orange, and pink.
-
-Effects: 
-Use of bright neon colors, abstract elements, and high` · 收藏 240 · 标签：拼贴 / 抽象 / 氛围感 / 梦境 / 表现力 / 超现实 / collage / abstract / atmospheric / contrasting / dreamlike
-<a id="jf-sref-2961276877"></a>
-- **Vibrant Whimsical Portrait** (`jf-sref-2961276877`) · `--sref 2961276877` · 收藏 239 · 标签：人像 / 插画感 / 奇趣 / 平静 / 数字艺术 / 梦境 / portrait / illustrative / vibrant colors / soft lighting / warm tones
-<a id="jf-sref-2736913902"></a>
-- **Retro Futuristic Chic** (`jf-sref-2736913902`) · `--sref 2736913902 I love it. 
-
-Prompt in ALT` · 收藏 239 · 标签：赛博科幻 / 装饰艺术 / 优雅 / 未来感 / 魅惑 / 精致 / cyberpunk / art deco / blue skies / elegant / futuristic
-<a id="jf-sref-3978318509"></a>
-- **Simple Cartoon** (`jf-sref-3978318509`) · `--sref 3978318509` · 收藏 239 · 标签：漫画 / 动感 / 活力 / 表现力 / 英雄气 / 俏皮 / comic / dynamic / comic style / energetic / expressive
-<a id="jf-sref-503029819"></a>
-- **Playful Cartoon Realism** (`jf-sref-503029819`) · `--sref 503029819` · 收藏 239 · 标签：漫画 / 俏皮 / 卡通化 / 表现力 / 欢快 / 数字艺术 / comic / playful / vibrant colors / animated / bright colors
-<a id="jf-sref-124305202"></a>
-- **Petal Fusion** (`jf-sref-124305202`) · `--sref 124305202` · 收藏 239 · 标签：可爱童话 / 动漫 / 柔彩 / 平静 / 细腻 / 宁静 / cute / anime / pastel / calm / delicate
-<a id="jf-sref-2052001478"></a>
-- **Neo-Noir Anime Vibe** (`jf-sref-2052001478`) · `--sref 2052001478` · 收藏 239 · 标签：动漫 / 强烈 / 动感 / 单色 / 表现力 / 极简 / anime / intense / dynamic / monochrome / bold lines
-<a id="jf-sref-4193904712"></a>
-- **Minimalist Tranquility** (`jf-sref-4193904712`) · `--sref 4193904712` · 收藏 239 · 标签：极简 / 优雅 / 平静 / 抽象 / 宁静 / minimal / elegant / calm / minimalist / abstract
-<a id="jf-sref-100000001"></a>
-- **Futuristic Silhouette** (`jf-sref-100000001`) · `--sref 100000001
-先日ご紹介したスタイリッシュなスタイルリファレンス --sref 100000001 を使った「夏っぽい作品」` · 收藏 238 · 标签：赛博科幻 / 未来感 / 低沉 / 赛博朋克 / 神秘 / 氛围感 / cyberpunk / futuristic / moody / mysterious / atmospheric
-<a id="jf-sref-4180479045"></a>
-- **Psychedelic Purple** (`jf-sref-4180479045`) · `--sref 4180479045` · 收藏 238 · 标签：超现实 / 鲜艳 / 梦境 / 动感 / 表现力 / 俏皮 / surreal / psychedelic / vibrant / dreamlike / purple
-<a id="jf-sref-3505286651"></a>
-- **Moody Green Surrealism** (`jf-sref-3505286651`) · `--sref 3505286651` · 收藏 238 · 标签：超现实 / 数字艺术 / 抽象 / 沉思 / 鲜艳 / 平静 / surreal / digital art / modern / abstract / contemplative
-<a id="jf-sref-954433522"></a>
-- **Tribal Fantasy Fusion** (`jf-sref-954433522`) · `--sref 954433522
-
-Prompt in ALT` · 收藏 238 · 标签：民族传统 / 柔彩 / 超现实 / 动漫 / 梦幻 / 奇幻 / ethnic / pastel / surreal / anime / dreamy
-<a id="jf-sref-3627549163"></a>
-- **Dreamlike Serenity** (`jf-sref-3627549163`) · `--sref 3627549163
-
-Try:
-minimalism --c 50 --ar 2:3 --sref 3627549163 --p --s 800 --w 3` · 收藏 237 · 标签：超现实 / 轻盈 / 空灵 / 极简 / 神秘主义 / 柔彩 / surreal / airy / ethereal / harmonious / minimalist
-<a id="jf-sref-534680127"></a>
-- **Cosmic Surrealism in Ceramic** (`jf-sref-534680127`) · `--sref 2373384148 534680127` · 收藏 236 · 标签：材质肌理 / 抽象 / 陶瓷 / 多彩 / 暗黑 / 空灵 / texture / abstract / avant-garde / ceramic / colorful
-<a id="jf-sref-109571749"></a>
-- **Mystic Contrast** (`jf-sref-109571749`) · `--sref 109571749` · 收藏 236 · 标签：奇幻 / 戏剧性 / 空灵 / 低沉 / 神秘主义 / 电影感 / fantasy / dramatic / ethereal / intense gaze / moody
-<a id="jf-sref-1215478377"></a>
-- **Teal and Red Futuristic Vector Art** (`jf-sref-1215478377`) · `--sref 1215478377 
-Teal Green & Red Vector Illustrations
-
-Share your creations | #Midjourney` · 收藏 235 · 标签：平面矢量 / 大胆 / 未来感 / 插画感 / 极简 / 超现实 / graphic / bold / futuristic / illustrative / minimalist
-<a id="jf-sref-4113964783"></a>
-- **Whimsical Surrealism with a Dreamlike Atmosphere** (`jf-sref-4113964783`) · `--sref 4113964783` · 收藏 235 · 标签：超现实 / 梦境 / 空灵 / 细腻 / 奇幻 / 想象力 / surreal / dreamlike / ethereal / close-up / delicate
-<a id="jf-sref-2669124062"></a>
-- **Prismatic Expressionism** (`jf-sref-2669124062`) · `--sref 2669124062` · 收藏 235 · 标签：油画绘画 / 平静 / 多彩 / 插画 / 青春 / 大胆 / painting / calm / colorful / gentle / illustration
-<a id="jf-sref-1666955021"></a>
-- **Minimalistic Blue-Tone Portrait** (`jf-sref-1666955021`) · `--sref 1666955021` · 收藏 234 · 标签：人像 / 素描 / 平静 / 细腻 / 优雅 / 表现力 / portrait / sketch / artistic / calm / delicate
-<a id="jf-sref-887340924"></a>
-- **Whimsical Surrealism with Vibrant Colors** (`jf-sref-887340924`) · `--sref 887340924` · 收藏 234 · 标签：建筑场景 / 超现实 / 多彩 / 未来感 / 霓虹 / 鲜艳 / architecture / surreal / blue / colorful / futuristic
-<a id="jf-sref-2384232129"></a>
-- **Bohemian Tribal Portrait** (`jf-sref-2384232129`) · `--sref 2384232129` · 收藏 233 · 标签：民族传统 / 优雅 / 精致 / 极简 / 平静 / 宁静 / ethnic / elegant / sophisticated / minimalist / calm
-<a id="jf-sref-3133645495"></a>
-- **Whimsical Storybook Charm** (`jf-sref-3133645495`) · `--sref 3133645495
-
-Yes, I admit that I love illustrations for children's storybooks` · 收藏 233 · 标签：插画 / 奇趣 / 怀旧 / 绘本 / 奇幻 / 想象力 / illustration / whimsical / gentle / nostalgic / storybook
-<a id="jf-sref-2745933859"></a>
-- **Whimsical Botanical Portrait** (`jf-sref-2745933859`) · `--sref 2745933859` · 收藏 232 · 标签：自然风景 / 插画感 / 宁静 / 抽象 / 表现力 / 柔彩 / nature / illustrative / serene / abstract / earth tones
-<a id="jf-sref-1102821986"></a>
-- **Whimsical Lineage** (`jf-sref-1102821986`) · `--sref 1102821986` · 收藏 232 · 标签：可爱童话 / 表现力 / 鲜艳 / 抽象 / 大胆 / 梦境 / cute / expressive / vibrant / warm colors / abstract
-<a id="jf-sref-3581618356"></a>
-- **Ethereal Ember** (`jf-sref-3581618356`) · `--sref 3581618356` · 收藏 232 · 标签：暗黑哥特 / 对比 / 神秘主义 / 戏剧性 / 史诗 / 不祥 / dark / contrast / blue / mystical / orange
-<a id="jf-sref-1435990713"></a>
-- **Gilded Elegance** (`jf-sref-1435990713`) · `--sref 1435990713` · 收藏 231 · 标签：赛博科幻 / 未来感 / 优雅 / 金属 / 科幻 / 空灵 / cyberpunk / futuristic / elegant / golden hues / metallic
-<a id="jf-sref-1625184492"></a>
-- **Glossy Cinematic Fusion** (`jf-sref-1625184492`) · `--sref 1625184492 
-Glossy Cinematic Scenes & Characters
-
-Enjoy and share your creations` · 收藏 229 · 标签：3D渲染 / 大胆 / 电影感 / 对比 / 戏剧性 / 动感 / 3d / bold / cinematic / contrast / detailed
-<a id="jf-sref-1392877735"></a>
-- **Victorian Faerie Charm** (`jf-sref-1392877735`) · `--sref 1392877735` · 收藏 229 · 标签：复古 / 插画感 / 神秘主义 / retro / detailed / sepia tones / illustrative / intricate
-<a id="jf-sref-2109081688"></a>
-- **Crimson Noir Shadows** (`jf-sref-2109081688`) · `--sref 2109081688 --sw 500 --s 400
-
-Show your creations in comments` · 收藏 229 · 标签：暗黑哥特 / 戏剧性 / 强烈 / 对比 / 低沉 / 情绪化 / dark / black / chiaroscuro / dramatic / intense
-<a id="jf-sref-885329542"></a>
-- **Neon Intensity** (`jf-sref-885329542`) · `--sref 885329542` · 收藏 228 · 标签：霓虹光影 / 动感 / 情绪化 / 表现力 / 强烈 / 鲜艳 / neon / blue / bold colors / dynamic / emotive
-<a id="jf-sref-3943965328"></a>
-- **Sunset Saturation Dreamscape** (`jf-sref-3943965328`) · `--sref 3943965328` · 收藏 228 · 标签：超现实 / 情绪化 / 发光 / 亲密 / 抽象 / 平静 / surreal / contrasting shadows / emotive / glow / intimate
-<a id="jf-sref-3102110963"></a>
-- **Streetwise Cyberpunk Feline** (`jf-sref-3102110963`) · `--sref 3102110963` · 收藏 228 · 标签：赛博科幻 / 奇幻 / 未来感 / 都市 / 动漫 / 赛博朋克 / cyberpunk / fantasy / bold colors / futuristic / stylized
-<a id="jf-sref-3286293822"></a>
-- **Classic Western Sketch** (`jf-sref-3286293822`) · `--sref 3286293822` · 收藏 228 · 标签：插画 / 表现力 / 复古 / 单色 / 动感 / 情绪化 / illustration / bold lines / expressive / vintage / monochrome
-<a id="jf-sref-3347027050"></a>
-- **Gentle Pastel Impressions** (`jf-sref-3347027050`) · `--sref 3347027050
-
-It stands out for its minimalist aesthetics of hand drawing with colored pencils.
-
-I found it today and I love it 
-
-I will definitely mix it with other srefs.` · 收藏 228 · 标签：可爱童话 / 平静 / 极简 / 童趣 / 柔彩 / 奇幻 / cute / calm / colored pencils / green / minimalist
-<a id="jf-sref-3719900095"></a>
-- **Tranquil Enigma** (`jf-sref-3719900095`) · `--sref 3719900095` · 收藏 228 · 标签：暗黑哥特 / 梦境 / 空灵 / 忧郁 / 极简 / dark / dreamlike / ethereal / Contemporary / Dreamlike
-<a id="jf-sref-2368341679"></a>
-- **Serene Elegance** (`jf-sref-2368341679`) · `--sref 2368341679` · 收藏 227 · 标签：3D渲染 / 数字艺术 / 写实 / 梦境 / 奇幻 / 3d / soft lighting / digital art / realism / delicate features
-<a id="jf-sref-1151346440"></a>
-- **Whimsical Floral Reverie** (`jf-sref-1151346440`) · `--sref 1151346440` · 收藏 226 · 标签：自然风景 / 浪漫 / 花卉 / 梦境 / 梦幻 / 空灵 / nature / romantic / floral / soft lighting / warm colors
-<a id="jf-sref-160974525"></a>
-- **Eclectic Graphic Collage** (`jf-sref-160974525`) · `--sref 160974525 
-Fineliner Pen Art & Graphic Design
-
-I used --sw 300 --stylize 300
-Share your creations | #Midjourney` · 收藏 226 · 标签：拼贴 / 大胆 / 动感 / 单色 / 波普艺术 / collage / bold / contemporary / contrasting colors / dynamic
-<a id="jf-sref-742333756"></a>
-- **Serene Cleansing Aesthetics** (`jf-sref-742333756`) · `--sref 742333756 at the end of your prompt to get a similar effect  
-
-prompt formula: (subject description), (background), (additional elements), (effect), (overall` · 收藏 226 · 标签：3D渲染 / 优雅 / 抽象 / 平静 / 动感 / 3d / warm tones / elegant / natural / abstract
-<a id="jf-sref-667663323"></a>
-- **Freckled Ruby Pop** (`jf-sref-667663323`) · `--sref 667663323` · 收藏 226 · 标签：人像 / 插画感 / portrait / freckles / bold colors / cartoon style / illustrative
-<a id="jf-sref-1305382554"></a>
-- **Neon Fantasy Lounge** (`jf-sref-1305382554`) · `--sref 1305382554` · 收藏 225 · 标签：3D渲染 / 霓虹 / 魅惑 / 对比 / 未来感 / 超现实 / 3d / neon / pink / glamorous / blue
-<a id="jf-sref-80267400"></a>
-- **Embroidered Nighttime Serenity** (`jf-sref-80267400`) · `--sref 80267400 3428789580::2 1708621025 --personalize uqxt6lx --s 1000` · 收藏 225 · 标签：自然风景 / 梦境 / 花卉 / 插画感 / 神秘主义 / 宁静 / nature / calm atmosphere / dreamlike / embroidery style / floral
-<a id="jf-sref-2300584813"></a>
-- **Intriguing Contrast: Surreal and Minimalist** (`jf-sref-2300584813`) · `--sref 2300584813
-
-How about you?` · 收藏 225 · 标签：产品静物 / 戏剧性 / 情绪化 / 高对比 / 神秘 / 超现实 / product / dramatic / emotive / high contrast / mysterious
-<a id="jf-sref-1376956370"></a>
-- **Mystical Monochrome Elegance** (`jf-sref-1376956370`) · `--sref 1376956370` · 收藏 225 · 标签：暗黑哥特 / 黑白 / 优雅 / 戏剧性 / 奇幻 / 奢华 / dark / black and white / elegant / dramatic / fantasy
-<a id="jf-sref-2219687"></a>
-- **Whimsical Storybook Enchantment** (`jf-sref-2219687`) · `--sref 2219687` · 收藏 225 · 标签：插画 / 极简 / 平和 / 动漫 / illustration / calm atmosphere / delicate lines / delicate shading / gentle expression
-<a id="jf-sref-964693539"></a>
-- **Emotional Bond in Snowy Serenity** (`jf-sref-964693539`) · `--sref 964693539` · 收藏 225 · 标签：人像 / 表现力 / 神秘主义 / portrait / expressive / detailed / hyper-realistic / intense gaze
-<a id="jf-sref-755149571"></a>
-- **Vibrant Dual-Tone Portrait** (`jf-sref-755149571`) · `--sref 755149571` · 收藏 224 · 标签：人像 / 低沉 / 氛围感 / 对比 / 梦幻 / 空灵 / portrait / moody / atmospheric / blue / contrast
-<a id="jf-sref-376635977"></a>
-- **Neo-Noir Futuristic Aesthetic** (`jf-sref-376635977`) · `--sref 376635977
-
-Illustrative, dark tones, high contrast, and glowing accents.` · 收藏 224 · 标签：暗黑哥特 / 氛围感 / 戏剧性 / 未来感 / 高对比 / 插画感 / dark / atmospheric / dark tones / dramatic / futuristic
-<a id="jf-sref-4200329123"></a>
-- **Minimalist Whimsical Serenity** (`jf-sref-4200329123`) · `--sref 4200329123` · 收藏 224 · 标签：可爱童话 / 宁静 / 平静 / 极简 / 优雅 / 几何 / cute / serene / calm / minimalist / modern
-<a id="jf-sref-2720385281"></a>
-- **Serene Reverie** (`jf-sref-2720385281`) · `--sref 2720385281` · 收藏 224 · 标签：动漫 / 内省 / 平静 / 数字艺术 / 梦幻 / 空灵 / anime / expressive eyes / introspective / soft colors / anime style
-<a id="jf-sref-2618737203"></a>
-- **Abstract Expressionist Portrait** (`jf-sref-2618737203`) · `--sref 2618737203 (last image)
-
-Prompt: Minimalist abstract SUBJECT isolated in negative space, dry brushed with cool blue, warm terra cotta and charcoal. Black marker outlines, gold foil accents. Evoking loneliness and` · 收藏 223 · 标签：油画绘画 / 抽象 / 沉思 / 极简 / 质感 / 几何 / painting / abstract / contemplative / minimalist / textured
-<a id="jf-sref-1493853894"></a>
-- **Vibrant Pop Vibes** (`jf-sref-1493853894`) · `--sref 1493853894` · 收藏 223 · 标签：平面矢量 / 复古 / 对比 / 波普艺术 / 鲜艳 / 平面设计 / graphic / bold colors / retro / contrast / vintage
-<a id="jf-sref-19791"></a>
-- **Stylized Ink and Brush Art** (`jf-sref-19791`) · `--sref 19791 --sw 1000 --v 6.1` · 收藏 222 · 标签：漫画 / 卡通 / 对比 / 水墨 / 超现实 / 抽象 / comic / cartoon / contrast / hand-drawn / humorous
-<a id="jf-sref-3428789580"></a>
-- **Mystical Embroidery Dreamscape** (`jf-sref-3428789580`) · `--sref 3428789580` · 收藏 221 · 标签：超现实 / 宁静 / 质感 / 平静 / 花卉 / 奇趣 / surreal / serene / textured / artistic / blue tones
-<a id="jf-sref-2957596189"></a>
-- **Classical Pencil Sketches** (`jf-sref-2957596189`) · `--sref 2957596189
-
-#midjourney #ai #sref #AIart #AIArtwork` · 收藏 221 · 标签：素描线稿 / 黑白 / 素描 / sketch / artistic study / black and white / detailed / grid
-<a id="jf-sref-3556861680"></a>
-- **Playful Pastel Toys** (`jf-sref-3556861680`) · `--sref 3556861680
-
-#midjourney` · 收藏 221 · 标签：可爱童话 / 可爱 / 俏皮 / 奇趣 / cute / 3D rendering / fun atmosphere / minimalistic / modern
-<a id="jf-sref-2597082222"></a>
-- **Minimalist Cute Animal Portrait** (`jf-sref-2597082222`) · `--sref 2597082222` · 收藏 221 · 标签：可爱童话 / 俏皮 / 奇趣 / 可爱 / 复古 / 超现实 / cute / playful / whimsical / fun / pastel colors
-<a id="jf-sref-3933515302"></a>
-- **Ethereal 35mm Surrealism** (`jf-sref-3933515302`) · `--chaos 10 --sref 3933515302 --personalize uqxt6lx` · 收藏 220 · 标签：摄影 / 平静 / 梦境 / 空灵 / 忧郁 / 单色 / photography / 35mm film / calm / double exposure / dreamlike
-<a id="jf-sref-2085577252"></a>
-- **Anime Surrealism with Urban Contrast** (`jf-sref-2085577252`) · `--sref 4048808772 2085577252 --personalize afaeiwq` · 收藏 219 · 标签：奇幻 / 对比 / 神话 / 超现实主义 / 动漫 / 超现实 / fantasy / contrast / mythical / surrealism / anime
-<a id="jf-sref-414227008"></a>
-- **Luminescent Realism** (`jf-sref-414227008`) · `--sref 414227008` · 收藏 219 · 标签：赛博科幻 / 高对比 / 空灵 / 低沉 / 赛博朋克 / cyberpunk / high contrast / hyper-realistic / ethereal / intense gaze
-<a id="jf-sref-7777777"></a>
-- **Cyberpunk Portrait** (`jf-sref-7777777`) · `--sref 7777777` · 收藏 218 · 标签：赛博科幻 / 赛博朋克 / 动感 / 未来感 / 科幻 / cyberpunk / animation / bold colors / digital illustration / dynamic
-<a id="jf-sref-1983943018"></a>
-- **Whimsical Evening Animal Portraits** (`jf-sref-1983943018`) · `--ar 3:2 --sref 1983943018 --personalize xiosrsd` · 收藏 218 · 标签：可爱童话 / 奇趣 / cute / animated characters / cartoonish style / evening lighting / expressive emotions
-<a id="jf-sref-4154972393"></a>
-- **Ethereal Mystic Rebellion** (`jf-sref-4154972393`) · `--sref 4154972393  by @hc_dsn
-
-From Midjourney Style Explorers` · 收藏 218 · 标签：摄影 / 暗黑 / 神秘 / 低沉 / 优雅 / 梦境 / photography / dark / mysterious / moody / rebellious
-<a id="jf-sref-1849027666"></a>
-- **Surreal Coastal Architecture** (`jf-sref-1849027666`) · `--sref 1849027666
-
-Thumbnail Settings:
-• Seed: 3562330817
-• Aspect Ratio: 3:4
-• Style Weight: 100, 150
-• Prompt: Minimalist photo` · 收藏 218 · 标签：建筑场景 / 建筑 / 氛围感 / 对比 / 戏剧性 / 梦境 / architecture / atmospheric / coastal / contrast / dramatic
-<a id="jf-sref-2049847434"></a>
-- **Dreamy Forest Walk** (`jf-sref-2049847434`) · `--sref 2049847434
-
-Try using the --no parameter to mix it up` · 收藏 218 · 标签：自然风景 / 梦境 / 超现实 / 空灵 / 未来感 / 怀旧 / nature / dreamlike / surreal / ethereal / futuristic
-<a id="jf-sref-365512982"></a>
-- **Playful Psychedelic Pop** (`jf-sref-365512982`) · `--sref 365512982 --p dg2k8l2 --sw 1000
-
-#midjourney` · 收藏 218 · 标签：漫画 / 卡通 / 多彩 / 想象力 / 波普艺术 / 超现实 / comic / bold outlines / bright / cartoon / colorful
-<a id="jf-sref-2063895279"></a>
-- **Cheerful Anime Style** (`jf-sref-2063895279`) · `--sref 2063895279
-
-With this style even Frieza seems friendly` · 收藏 217 · 标签：动漫 / 愉快 / 动感 / 俏皮 / 青春 / 卡通化 / anime / cheerful / dynamic / playful / stylized
-<a id="jf-sref-103332895"></a>
-- **Chromatic Reverie** (`jf-sref-103332895`) · `--sref 103332895` · 收藏 216 · 标签：拼贴 / 多彩 / 质感 / 抽象 / 表现力 / 梦幻 / collage / colorful / textured / abstract / expressive
-<a id="jf-sref-1122878458"></a>
-- **Playful Iridescent 3D Fantasia** (`jf-sref-1122878458`) · `--sref 1122878458 1882762205 --sw 200` · 收藏 215 · 标签：3D渲染 / 3D / 多彩 / 奇幻 / 未来感 / 俏皮 / 3d / 3D / colorful / fantasy / futuristic
-<a id="jf-sref-1050755419"></a>
-- **Dynamic Hand-Drawn Comic Style** (`jf-sref-1050755419`) · `--sref 1050755419
-
-It also has a hand-drawn aesthetic.
-
-Thanks to the prompt I used and my own personalization I have achieved some very cool results such as One Punch Man and Venom and` · 收藏 215 · 标签：漫画 / 动感 / 活力 / 表现力 / 鲜艳 / 动漫 / comic / dynamic / hand-drawn / energetic / expressive
-<a id="jf-sref-669784221"></a>
-- **Ethereal Dreamscape** (`jf-sref-669784221`) · `--sref 669784221` · 收藏 215 · 标签：超现实 / 空灵 / 梦境 / 宁静 / 鲜艳 / 梦幻 / surreal / ethereal / soft focus / dreamlike / serene
-<a id="jf-sref-1001773297"></a>
-- **Ethereal Elegance** (`jf-sref-1001773297`) · `--ar 3:2 --sref 1001773297 --s 250` · 收藏 214 · 标签：超现实 / 梦境 / 空灵 / 宁静 / 细腻 / 优雅 / surreal / dreamlike / ethereal / serene / delicate
-<a id="jf-sref-52398513"></a>
-- **Neon Dream Mixology** (`jf-sref-52398513`) · `--sref 52398513 3762814457 4057878209` · 收藏 213 · 标签：霓虹光影 / 抽象 / 多彩 / 动感 / 活力 / 鲜艳 / neon / abstract / colorful / dynamic / energetic
-<a id="jf-sref-766735201"></a>
-- **Surreal Ethereal Dreamscape** (`jf-sref-766735201`) · `--ar 7:3 --turbo --sref 766735201
-
-Upscaled in Magnific.` · 收藏 213 · 标签：超现实 / 氛围感 / 平静 / 梦境 / 空灵 / 奇幻 / surreal / atmospheric / calm / dreamlike / ethereal
-<a id="jf-sref-2187863824"></a>
-- **Cinematic Comic Realism** (`jf-sref-2187863824`) · `--sref 2187863824
-
-It tends to generate realistic, cinematic shots, although sometimes it also mixes realism with comic book aesthetics, and that's what interests me the most.
-
-It also often designs backgrounds` · 收藏 213 · 标签：漫画 / 电影感 / 美漫 / 动感 / 前卫 / 动漫 / comic / cinematic / dramatic lighting / realistic / comic book
-<a id="jf-sref-2120841068"></a>
-- **Moody Minimalist Noir** (`jf-sref-2120841068`) · `--sref 3755246895 2120841068` · 收藏 213 · 标签：暗黑哥特 / 优雅 / 剪影 / 电影感 / 极简 / 未来感 / dark / elegant / silhouette / cinematic / minimalist
-<a id="jf-sref-2733452240"></a>
-- **Sunkissed Serenity** (`jf-sref-2733452240`) · `--sref 2733452240` · 收藏 213 · 标签：人像 / 数字艺术 / 空灵 / 亲密 / 浪漫 / 平静 / portrait / realistic / soft lighting / detailed features / digital art
-<a id="jf-sref-3581305936"></a>
-- **Hyper Realism** (`jf-sref-3581305936`) · `--sref 3581305936` · 收藏 213 · 标签：人像 / 写实 / 戏剧性 / 超现实 / 表现力 / 强烈 / portrait / realism / realistic / dramatic / surreal
-<a id="jf-sref-4052890978"></a>
-- **Dreamy Pastel Reverie** (`jf-sref-4052890978`) · `--sref 4052890978` · 收藏 213 · 标签：可爱童话 / 表现力 / 怀旧 / 鲜艳 / 细腻 / 梦境 / cute / expressive / nostalgic / vibrant / artistic
-<a id="jf-sref-1632280577"></a>
-- **Childhood Wonder Launch** (`jf-sref-1632280577`) · `--sref 1632280577 --sw 300` · 收藏 212 · 标签：可爱童话 / 柔彩 / 平静 / 动感 / 极简 / 怀旧 / cute / pastel / calm / dynamic / minimalist
-<a id="jf-sref-1457514500"></a>
-- **Cybernetic Elegance** (`jf-sref-1457514500`) · `--sref 1457514500` · 收藏 211 · 标签：赛博科幻 / 未来感 / 极简 / 超现实 / 数字艺术 / 空灵 / cyberpunk / futuristic / minimalist / surreal / cyber
-<a id="jf-sref-2208453950"></a>
-- **Vibrant Pop Art Collage** (`jf-sref-2208453950`) · `--sref 2208453950 --p dg2k8l2
-
-#midjourney` · 收藏 211 · 标签：漫画 / 大胆 / 对比 / 动感 / 俏皮 / 波普艺术 / comic / bold / contrast / dynamic / graphic style
-<a id="jf-sref-591415993"></a>
-- **Melancholic Autumn Vibes** (`jf-sref-591415993`) · `--sref 748611529 704990746 591415993` · 收藏 211 · 标签：暗黑哥特 / 低沉 / 神秘 / 氛围感 / 暗黑 / 电影感 / dark / moody / mysterious / atmospheric / melancholy
-<a id="jf-sref-2954310459"></a>
-- **Galactic Resonance** (`jf-sref-2954310459`) · `--sref 2954310459` · 收藏 211 · 标签：平面矢量 / 抽象 / 天体 / 宇宙 / 暗黑 / 动感 / graphic / abstract / celestial / cosmic / dark
+<a id="jf-sref-2464752455"></a>
+- **Noir Vigilante Vibes** (`jf-sref-2464752455`) · `--sref 2464752455` · [旧版码·Mivo 不可用] · 收藏 3131 · 标签：暗黑哥特 / 写实 / 电影感 / 暗黑 / 戏剧性 / 粗粝 / dark / realism / soft lighting / cinematic / dramatic
+<a id="jf-sref-2554553196"></a>
+- **Vibrant 3D** (`jf-sref-2554553196`) · `--sref 2554553196` · [旧版码·Mivo 不可用] · 收藏 3124 · 标签：3D渲染 / 鲜艳 / 3D / 3d
+<a id="jf-sref-1913860886"></a>
+- **Medieval Dreamscape** (`jf-sref-1913860886`) · `--sref 1913860886` · [旧版码·Mivo 不可用] · 收藏 3117 · 标签：奇幻 / 质感 / 复古 / 梦境 / 优雅 / 空灵 / fantasy / warm tones / detailed / intricate / textured
+<a id="jf-sref-1466736050"></a>
+- **Vibrant Cute Drawing** (`jf-sref-1466736050`) · `--sref 1466736050` · [旧版码·Mivo 不可用] · 收藏 3001 · 标签：插画 / 卡通化 / 俏皮 / 奇趣 / 青春 / 动漫 / illustration / cartoonish / playful / whimsical / vibrant colors
+<a id="jf-sref-3592792129"></a>
+- **Jokery Contrast** (`jf-sref-3592792129`) · `--sref 3592792129` · [旧版码·Mivo 不可用] · 收藏 2997 · 标签：暗黑哥特 / 暗黑 / 恐怖 / 混乱 / 粗粝 / 垃圾摇滚 / dark / dystopian / graphic / horror / chaotic
+<a id="jf-sref-676519408"></a>
+- **Vintage Glamour** (`jf-sref-676519408`) · `--sref 676519408` · [旧版码·Mivo 不可用] · 收藏 2972 · 标签：时尚 / 复古 / 优雅 / 大胆 / 电影感 / fashion / vintage / dramatic lighting / elegant / glamour
+<a id="jf-sref-2641809628"></a>
+- **Vibrant Psychedelism** (`jf-sref-2641809628`) · `--sref 2641809628` · [旧版码·Mivo 不可用] · 收藏 2929 · 标签：超现实 / 多彩 / 动感 / 强烈 / 鲜艳 / 梦境 / surreal / colorful / psychedelic / dynamic / intense
+<a id="jf-sref-1482314656"></a>
+- **Ethereal Floral Pink** (`jf-sref-1482314656`) · `--sref 1482314656` · [旧版码·Mivo 不可用] · 收藏 2906 · 标签：自然风景 / 柔彩 / 柔和 / 超现实 / 平静 / 细腻 / nature / pink / pastel / soft / surreal
+<a id="jf-sref-469710847"></a>
+- **Ephemeral Cinematic** (`jf-sref-469710847`) · `--sref 469710847` · [旧版码·Mivo 不可用] · 收藏 2866 · 标签：人像 / 戏剧性 / 低沉 / 都市 / 电影感 / 对比 / portrait / blue / dramatic / moody / close-up
+<a id="jf-sref-2611787194"></a>
+- **Neon Urban Animation** (`jf-sref-2611787194`) · `--sref 1426171712  --sref 2611787194` · [旧版码·Mivo 不可用] · 收藏 2864 · 标签：建筑场景 / 动漫 / 神秘 / 未来感 / 暗黑 / 戏剧性 / architecture / anime / mysterious / superhero / futuristic
+<a id="jf-sref-1733758741"></a>
+- **Neon Extravaganza** (`jf-sref-1733758741`) · `--sref 1733758741` · [旧版码·Mivo 不可用] · 收藏 2829 · 标签：霓虹光影 / 超现实 / 俏皮 / 鲜艳 / 抽象 / 活力 / neon / surreal / playful / vibrant / abstract
+<a id="jf-sref-1698426083"></a>
+- **Art Nouveau Pop Fusion** (`jf-sref-1698426083`) · `--sref 1698426083` · [旧版码·Mivo 不可用] · 收藏 2806 · 标签：复古 / 活力 / 表现力 / 超现实 / 鲜艳 / 大胆 / retro / psychedelic / energetic / expressive / surreal
+<a id="jf-sref-4270736322"></a>
+- **Redish Dreams** (`jf-sref-4270736322`) · `--sref 4270736322` · [旧版码·Mivo 不可用] · 收藏 2794 · 标签：超现实 / 对比 / 神秘主义 / 鲜艳 / 大胆 / 戏剧性 / surreal / contrast / mystical / vibrant / bold
+<a id="jf-sref-1699022845"></a>
+- **Ethereal Light and Serenity** (`jf-sref-1699022845`) · `--sref 1699022845` · [旧版码·Mivo 不可用] · 收藏 2789 · 标签：超现实 / 空灵 / 宁静 / 梦境 / 抽象 / 平静 / surreal / ethereal / light / serene / dreamlike
+<a id="jf-sref-495247150"></a>
+- **Pixar 3D Animation** (`jf-sref-495247150`) · `--sref 495247150` · [旧版码·Mivo 不可用] · 收藏 2762 · 标签：3D渲染 / 明亮 / 电影感 / 柔彩 / 宁静 / 俏皮 / 3d / Pixar / luminous / Luminous / cinematic
+<a id="jf-sref-951240700"></a>
+- **Vibrant Neon Dreamscape** (`jf-sref-951240700`) · `--sref 951240700` · [旧版码·Mivo 不可用] · 收藏 2726 · 标签：超现实 / 多彩 / 鲜艳 / 空灵 / 梦境 / 梦幻 / surreal / colorful / vibrant / ethereal / dreamlike
+<a id="jf-sref-3982906704"></a>
+- **Vintage Cinematic Noir** (`jf-sref-3982906704`) · `--sref 3982906704` · [旧版码·Mivo 不可用] · 收藏 2701 · 标签：暗黑哥特 / 神秘 / 黑色电影 / 未来感 / 低沉 / 暗黑 / dark / mysterious / noir / futuristic / moody
+<a id="jf-sref-3869545437"></a>
+- **Vivid Abstract Colorful** (`jf-sref-3869545437`) · `--sref 3869545437` · [旧版码·Mivo 不可用] · 收藏 2691 · 标签：极简 / 表现力 / 俏皮 / 抽象 / 大胆 / 对比 / minimal / stylized / expressive / playful / abstract
+<a id="jf-sref-3858216161"></a>
+- **Dark Gothic Fantasy** (`jf-sref-3858216161`) · `--sref 3858216161` · [旧版码·Mivo 不可用] · 收藏 2686 · 标签：暗黑哥特 / 哥特 / 低沉 / 暗黑 / 数字艺术 / 神秘主义 / dark / gothic / moody / digital art / mystical
+<a id="jf-sref-1682597506"></a>
+- **Colorful Expressionism** (`jf-sref-1682597506`) · `--sref 1682597506` · [旧版码·Mivo 不可用] · 收藏 2682 · 标签：油画绘画 / 动感 / 表现力 / 对比 / 波普艺术 / 大胆 / painting / dynamic / expressive / modern / vibrant colors
+<a id="jf-sref-3062371718"></a>
+- **Futuristic Minimalism** (`jf-sref-3062371718`) · `--sref 3062371718` · [旧版码·Mivo 不可用] · 收藏 2674 · 标签：赛博科幻 / 未来感 / 神秘 / 优雅 / 单色 / 高对比 / cyberpunk / futuristic / mysterious / dramatic lighting / elegant
+<a id="jf-sref-887071860"></a>
+- **Vivid Character Illustration** (`jf-sref-887071860`) · `--sref 887071860` · [旧版码·Mivo 不可用] · 收藏 2672 · 标签：插画 / 对比 / 鲜艳 / 极简 / 大胆 / 卡通 / illustration / contrast / vibrant / minimalist / artistic
+<a id="jf-sref-1972611933"></a>
+- **Digital Light** (`jf-sref-1972611933`) · `--sref 1972611933` · [旧版码·Mivo 不可用] · 收藏 2667 · 标签：油画绘画 / 梦境 / 空灵 / 宁静 / 数字艺术 / 平和 / painting / dreamlike / ethereal / realistic / serene
+<a id="jf-sref-955852072"></a>
+- **Retro Whimsy** (`jf-sref-955852072`) · `--sref 955852072` · [旧版码·Mivo 不可用] · 收藏 2666 · 标签：可爱童话 / 极简 / 柔彩 / 俏皮 / 怀旧 / 复古 / cute / minimalist / pastel / playful / nostalgic
+<a id="jf-sref-3499338633"></a>
+- **Classical Dark** (`jf-sref-3499338633`) · `--sref 3499338633` · [旧版码·Mivo 不可用] · 收藏 2662 · 标签：暗黑哥特 / 优雅 / 戏剧性 / 空灵 / 表现力 / 哥特 / dark / elegant / classical / dark tones / dramatic
+<a id="jf-sref-3765855288"></a>
+- **Minimalist Abstract Portrait** (`jf-sref-3765855288`) · `--sref 3765855288` · [旧版码·Mivo 不可用] · 收藏 2600 · 标签：人像 / 极简 / 抽象 / 宁静 / 平静 / 对比 / portrait / minimalist / abstract / modern / serene
+<a id="jf-sref-500522493"></a>
+- **Arcane Painting** (`jf-sref-500522493`) · `--sref 500522493` · [旧版码·Mivo 不可用] · 收藏 2573 · 标签：赛博科幻 / 未来感 / 赛博朋克 / 数字艺术 / 前卫 / 动感 / cyberpunk / arcane / futuristic / digital art / edgy
+<a id="jf-sref-561799748"></a>
+- **Minimalist Abstract Pattern** (`jf-sref-561799748`) · `--sref 561799748` · [旧版码·Mivo 不可用] · 收藏 2570 · 标签：极简 / 质感 / 抽象 / 几何 / 黑白 / 沉思 / minimal / textured / abstract / detailed / geometric
+<a id="jf-sref-80545041"></a>
+- **Monochrome Intensity** (`jf-sref-80545041`) · `--sref 80545041` · [旧版码·Mivo 不可用] · 收藏 2567 · 标签：极简 / 黑白 / 戏剧性 / 表现力 / 高对比 / 对比 / minimal / black and white / dramatic / expressive / high contrast
+<a id="jf-sref-3516226552"></a>
+- **Moody Digital Portrait** (`jf-sref-3516226552`) · `--sref 3516226552` · [旧版码·Mivo 不可用] · 收藏 2539 · 标签：人像 / 数字艺术 / 表现力 / 低沉 / 动漫 / 氛围感 / portrait / digital art / expressive / moody / soft lighting
+<a id="jf-sref-817937851"></a>
+- **Dreamy Sunset** (`jf-sref-817937851`) · `--sref 817937851` · [旧版码·Mivo 不可用] · 收藏 2536 · 标签：摄影 / 梦幻 / 内省 / 沉思 / 温馨 / 空灵 / photography / dreamy / introspective / soft lighting / ambient
+<a id="jf-sref-1851881805"></a>
+- **Vintage Gentleman Portrait** (`jf-sref-1851881805`) · `--sref 1851881805` · [旧版码·Mivo 不可用] · 收藏 2523 · 标签：复古 / 极简 / 精致 / 优雅 / 宁静 / 平静 / retro / minimalist / vintage / sophisticated / elegant
+<a id="jf-sref-3349094118"></a>
+- **Pop Art Glow** (`jf-sref-3349094118`) · `--sref 3349094118` · [旧版码·Mivo 不可用] · 收藏 2519 · 标签：漫画 / 波普艺术 / 复古 / 霓虹 / 超现实 / 沉思 / comic / pop art / retro / bold contrasts / neon
+<a id="jf-sref-50764201"></a>
+- **Surreal Emotive Lemon** (`jf-sref-50764201`) · `--sref 50764201` · [旧版码·Mivo 不可用] · 收藏 2509 · 标签：漫画 / 俏皮 / 超现实 / 卡通 / 奇幻 / 对比 / comic / playful / surreal / blue / cartoon
+<a id="jf-sref-1738164590"></a>
+- **Comic Book** (`jf-sref-1738164590`) · `--sref 1738164590` · [旧版码·Mivo 不可用] · 收藏 2498 · 标签：漫画 / 动感 / 黑色电影 / 美漫 / 高对比 / comic / comic style / dynamic / bold colors / bold lines
+<a id="jf-sref-3941225886"></a>
+- **Rustic Runes** (`jf-sref-3941225886`) · `--sref 3941225886` · [旧版码·Mivo 不可用] · 收藏 2494 · 标签：人像 / 复古 / 插画 / 怀旧 / 奇趣 / 表现力 / portrait / vintage / illustration / nostalgic / whimsical
+<a id="jf-sref-1630759617"></a>
+- **Regal Anime** (`jf-sref-1630759617`) · `--sref 1630759617` · [旧版码·Mivo 不可用] · 收藏 2488 · 标签：动漫 / 优雅 / 空灵 / 浪漫 / 平静 / 多彩 / anime / elegant / ethereal / anime style / detailed features
+<a id="jf-sref-2175683983"></a>
+- **Psychedelic Retro Pop** (`jf-sref-2175683983`) · `--sref 2175683983` · [旧版码·Mivo 不可用] · 收藏 2483 · 标签：复古 / 波普艺术 / 对比 / 活力 / 俏皮 / 鲜艳 / retro / pop art / Pop Art / bold colors / bold outlines
+<a id="jf-sref-882031366"></a>
+- **Pixel Art** (`jf-sref-882031366`) · `--sref 882031366` · [旧版码·Mivo 不可用] · 收藏 2483 · 标签：材质肌理 / 像素艺术 / 数字艺术 / 神秘主义 / 氛围感 / 对比 / texture / pixel art / vibrant colors / digital art / mystical
+<a id="jf-sref-116437024"></a>
+- **Mystical Forest Portal** (`jf-sref-116437024`) · `--sref 116437024` · [旧版码·Mivo 不可用] · 收藏 2473 · 标签：自然风景 / 自然 / 宁静 / 插画感 / 氛围感 / 平静 / nature / serene / illustrative / atmospheric / calm
+<a id="jf-sref-1263353395"></a>
+- **Vibrant Neon Portrait** (`jf-sref-1263353395`) · `--sref 1263353395` · [旧版码·Mivo 不可用] · 收藏 2468 · 标签：人像 / 多彩 / 梦幻 / 空灵 / 发光 / 霓虹 / portrait / colorful / dreamy / ethereal / glow
+<a id="jf-sref-2332700790"></a>
+- **Vintage Elegance** (`jf-sref-2332700790`) · `--sref 2332700790` · [旧版码·Mivo 不可用] · 收藏 2458 · 标签：复古 / 人像 / 宁静 / 怀旧 / 质感 / 平静 / retro / artistic / portrait / vintage / muted colors
+<a id="jf-sref-1846519362"></a>
+- **Surrealism Bold Colors** (`jf-sref-1846519362`) · `--sref 1846519362` · [旧版码·Mivo 不可用] · 收藏 2453 · 标签：超现实 / 超现实主义 / 大胆 / surreal
+<a id="jf-sref-2447067291"></a>
+- **Gothic Elegance** (`jf-sref-2447067291`) · `--sref 2447067291` · [旧版码·Mivo 不可用] · 收藏 2443 · 标签：暗黑哥特 / 优雅 / 戏剧性 / 低沉 / 神秘 / 人像 / dark / elegant / dark tones / dramatic / moody
+<a id="jf-sref-1643627595"></a>
+- **Soft Touch** (`jf-sref-1643627595`) · `--sref 1643627595` · [旧版码·Mivo 不可用] · 收藏 2432 · 标签：人像 / 空灵 / 细腻 / 梦幻 / 柔和 / 超现实 / portrait / ethereal / delicate / dreamy / gentle
+<a id="jf-sref-2793820794"></a>
+- **Cobalt Melancholia** (`jf-sref-2793820794`) · `--sref 2793820794` · [旧版码·Mivo 不可用] · 收藏 2416 · 标签：人像 / 梦幻 / 柔和 / 抽象 / 空灵 / 宁静 / portrait / blue / dreamy / soft / abstract
+<a id="jf-sref-1412790155"></a>
+- **Abstract Emotional Portrait** (`jf-sref-1412790155`) · `--sref 1412790155` · [旧版码·Mivo 不可用] · 收藏 2385 · 标签：人像 / 神秘主义 / 对比 / 超现实 / 超现实主义 / 忧郁 / portrait / mystical / contrast / surreal / surrealism
+<a id="jf-sref-1949725487"></a>
+- **Mediterranean Vibes** (`jf-sref-1949725487`) · `--sref 1949725487` · [旧版码·Mivo 不可用] · 收藏 2384 · 标签：人像 / 宁静 / 平静 / 抽象 / 数字艺术 / portrait / serene / calm / soft lighting / warm tones
+<a id="jf-sref-2907424065"></a>
+- **Chic Azure** (`jf-sref-2907424065`) · `--sref 2907424065` · [旧版码·Mivo 不可用] · 收藏 2378 · 标签：极简 / 宁静 / 几何 / 精致 / minimal / serene / azure / geometric / minimalist
+<a id="jf-sref-2632365266"></a>
+- **Neon Dreamscape Portrait** (`jf-sref-2632365266`) · `--sref 2632365266` · [旧版码·Mivo 不可用] · 收藏 2344 · 标签：人像 / 数字艺术 / 未来感 / 高对比 / 鲜艳 / 3D / portrait / digital art / futuristic / blue and pink hues / high contrast
+<a id="jf-sref-2297136427"></a>
+- **Delicate Patterns** (`jf-sref-2297136427`) · `--sref 2297136427` · [旧版码·Mivo 不可用] · 收藏 2342 · 标签：人像 / 细腻 / 空灵 / 平静 / 梦境 / 情绪化 / portrait / delicate / ethereal / calm / calm atmosphere
+<a id="jf-sref-3888887470"></a>
+- **Ethereal Mosaic Impressionism** (`jf-sref-3888887470`) · `--sref 3888887470` · [旧版码·Mivo 不可用] · 收藏 2304 · 标签：油画绘画 / 平静 / 沉思 / 梦境 / 梦幻 / 空灵 / painting / intricate / mosaic / artistic / calm
+<a id="jf-sref-1080106253"></a>
+- **Moody Neon Glow** (`jf-sref-1080106253`) · `--sref 1080106253` · [旧版码·Mivo 不可用] · 收藏 2297 · 标签：霓虹光影 / 低沉 / 梦境 / 神秘主义 / 人像 / 氛围感 / neon / moody / dark background / dreamlike / mystical
+<a id="jf-sref-1426171712"></a>
+- **Neon City Hero** (`jf-sref-1426171712`) · `--sref 1426171712` · [旧版码·Mivo 不可用] · 收藏 2265 · 标签：赛博科幻 / 霓虹 / 未来感 / 发光 / 赛博朋克 / 对比 / cyberpunk / neon / futuristic / glow / contrast
+<a id="jf-sref-680572301"></a>
+- **Whimsical Sunny Cat Portrait** (`jf-sref-680572301`) · `--sref 680572301` · [旧版码·Mivo 不可用] · 收藏 2236 · 标签：人像 / 超现实 / 多彩 / 俏皮 / 鲜明 / 对比 / portrait / surreal / colorful / playful / vivid
+<a id="jf-sref-3846026342"></a>
+- **Psycho Trip** (`jf-sref-3846026342`) · `--sref 3846026342` · [旧版码·Mivo 不可用] · 收藏 2212 · 标签：漫画 / 超现实 / 鲜艳 / 抽象 / 奇趣 / 俏皮 / comic / psychedelic / surreal / vibrant / abstract
+<a id="jf-sref-2979542835"></a>
+- **Mystical Comic Book Art** (`jf-sref-2979542835`) · `--sref 2979542835` · [旧版码·Mivo 不可用] · 收藏 2194 · 标签：漫画 / 黑白 / 高对比 / 插画感 / 单色 / 神秘主义 / comic / black and white / bold lines / high contrast / illustrative
+<a id="jf-sref-2657852514"></a>
+- **Romantic Watercolor Wedding** (`jf-sref-2657852514`) · `--sref 2657852514` · [旧版码·Mivo 不可用] · 收藏 2180 · 标签：水彩水墨 / 亲密 / 浪漫 / 梦幻 / 欢快 / 柔彩 / watercolor / intimate / romantic / dreamy / joyful
+<a id="jf-sref-1335589211"></a>
+- **Retro Pop Art** (`jf-sref-1335589211`) · `--sref 1335589211  --sref 680572301` · [旧版码·Mivo 不可用] · 收藏 2151 · 标签：漫画 / 抽象 / 几何 / 大胆 / 对比 / 多彩 / comic / abstract / modern / graphic / geometric
+<a id="jf-sref-4204816104"></a>
+- **Realistic Digital Portrait** (`jf-sref-4204816104`) · `--sref 4204816104` · [旧版码·Mivo 不可用] · 收藏 2130 · 标签：人像 / 数字艺术 / 优雅 / 表现力 / 宁静 / 平静 / portrait / detailed / digital art / elegant / expressive
+<a id="jf-sref-4146350552"></a>
+- **Serene Minimalist Portrait** (`jf-sref-4146350552`) · `--sref 4146350552` · [旧版码·Mivo 不可用] · 收藏 2104 · 标签：人像 / 细腻 / 空灵 / 宁静 / 梦境 / 平静 / portrait / delicate / ethereal / serene / dreamlike
+<a id="jf-sref-1803718622"></a>
+- **Surreal Urban Dreamscape** (`jf-sref-1803718622`) · `--sref 1803718622` · [旧版码·Mivo 不可用] · 收藏 2101 · 标签：插画 / 奇趣 / 插画感 / 超现实 / 梦境 / 表现力 / illustration / whimsical / illustrative / surreal / dreamlike
+<a id="jf-sref-727822953"></a>
+- **Emerald Serenity** (`jf-sref-727822953`) · `--sref 727822953` · [旧版码·Mivo 不可用] · 收藏 2099 · 标签：赛博科幻 / 未来感 / 空灵 / 氛围感 / 剪影 / 赛博朋克 / cyberpunk / futuristic / ethereal / atmospheric / silhouette
+<a id="jf-sref-1"></a>
+- **Retro Pastel Charm** (`jf-sref-1`) · `--sref 1` · [旧版码·Mivo 不可用] · 收藏 2098 · 标签：可爱童话 / 奇趣 / 俏皮 / 水下 / 空灵 / 宁静 / cute / whimsical / playful / underwater / ethereal
+<a id="jf-sref-2006630393"></a>
+- **Ethereal Minimalism** (`jf-sref-2006630393`) · `--sref 2006630393` · [旧版码·Mivo 不可用] · 收藏 2065 · 标签：极简 / 梦境 / 宁静 / 空灵 / 未来感 / 超现实 / minimal / dreamlike / serene / ethereal / futuristic
+<a id="jf-sref-3814135322"></a>
+- **Melancholic Pencil Portrait** (`jf-sref-3814135322`) · `--sref 3814135322` · [旧版码·Mivo 不可用] · 收藏 2042 · 标签：素描线稿 / 复古 / 单色 / 细腻 / 空灵 / 忧郁 / sketch / vintage / monochrome / delicate / ethereal
+<a id="jf-sref-1183625093"></a>
+- **Abstract Linear Portrait** (`jf-sref-1183625093`) · `--sref 1183625093` · [旧版码·Mivo 不可用] · 收藏 2032 · 标签：人像 / 质感 / 复古 / 抽象 / 单色 / 对比 / portrait / textured / vintage / abstract / graphic
+<a id="jf-sref-20240806"></a>
+- **Retro Sci-Fi Adventure** (`jf-sref-20240806`) · `--sref 20240806` · [旧版码·Mivo 不可用] · 收藏 2015 · 标签：复古 / 冒险 / 怀旧 / 80年代 / 粗粝 / 低沉 / retro / adventure / nostalgic / 80s / action
+<a id="jf-sref-114511625"></a>
+- **Ethereal Ember Landscapes** (`jf-sref-114511625`) · `--sref 114511625` · [旧版码·Mivo 不可用] · 收藏 2007 · 标签：超现实 / 梦境 / 安宁 / 空灵 / 神秘主义 / 对比 / surreal / dreamlike / tranquil / ethereal / mystical
+<a id="jf-sref-1571844914"></a>
+- **Coloring Book** (`jf-sref-1571844914`) · `--sref 1571844914` · [旧版码·Mivo 不可用] · 收藏 2002 · 标签：可爱童话 / 黑白 / 极简 / 可爱 / 俏皮 / 卡通化 / cute / coloring book / black and white / minimalist / playful
+<a id="jf-sref-739048661"></a>
+- **Dreamlike Serenity in Pastel Tones** (`jf-sref-739048661`) · `--sref 739048661` · [旧版码·Mivo 不可用] · 收藏 1980 · 标签：可爱童话 / 梦境 / 空灵 / 超现实 / 对比 / 奇幻 / cute / dreamlike / ethereal / surreal / contrast
+<a id="jf-sref-672013221"></a>
+- **Desert Tranquility** (`jf-sref-672013221`) · `--sref 672013221` · [旧版码·Mivo 不可用] · 收藏 1974 · 标签：自然风景 / 宁静 / 复古 / 平静 / 对比 / 极简 / nature / serene / warm tones / vintage / calm
+<a id="jf-sref-1880366379"></a>
+- **Neon Twilight Dreamscapes** (`jf-sref-1880366379`) · `--sref 1880366379 222778832 1531259205` · [旧版码·Mivo 不可用] · 收藏 1950 · 标签：霓虹光影 / 剪影 / 未来感 / 神秘 / 神秘主义 / 霓虹 / neon / silhouette / futuristic / mysterious / mystical
+<a id="jf-sref-418306101"></a>
+- **Celestial Manga Reverie** (`jf-sref-418306101`) · `--sref 418306101` · [旧版码·Mivo 不可用] · 收藏 1949 · 标签：动漫 / 日漫 / 空灵 / 氛围感 / anime / manga / detailed / ethereal / expressive eyes
+<a id="jf-sref-3531966236"></a>
+- **Dreamy Floral Anime Portrait** (`jf-sref-3531966236`) · `--sref 3531966236` · [旧版码·Mivo 不可用] · 收藏 1932 · 标签：人像 / 青春 / 动漫 / 梦幻 / 空灵 / 表现力 / portrait / youthful / anime / anime style / blue tones
+<a id="jf-sref-1586624611"></a>
+- **Dynamic Comic Vibrance** (`jf-sref-1586624611`) · `--sref 1586624611` · [旧版码·Mivo 不可用] · 收藏 1931 · 标签：漫画 / 奇趣 / 鲜艳 / 多彩 / 细腻 / 梦境 / comic / whimsical / vibrant / colorful / delicate
+<a id="jf-sref-222778832"></a>
+- **Neon Glow Silhouettes** (`jf-sref-222778832`) · `--sref 222778832` · [旧版码·Mivo 不可用] · 收藏 1918 · 标签：霓虹光影 / 霓虹 / 未来感 / 鲜艳 / 空灵 / 剪影 / neon / futuristic / vibrant / ethereal / silhouette
+<a id="jf-sref-608595319"></a>
+- **Whimsical Floral Portrait** (`jf-sref-608595319`) · `--sref 608595319` · [旧版码·Mivo 不可用] · 收藏 1917 · 标签：人像 / 空灵 / 女性化 / 细腻 / 奇趣 / 插画感 / portrait / ethereal / feminine / delicate / pastel colors
+<a id="jf-sref-2528157502"></a>
+- **Luminous Reptilian Elegance** (`jf-sref-2528157502`) · `--sref 2528157502` · [旧版码·Mivo 不可用] · 收藏 1909 · 标签：人像 / 对比 / 暗黑 / 戏剧性 / 强烈 / 平静 / portrait / contrast / black / close-up / dark
+<a id="jf-sref-4248876758"></a>
+- **Flames & Order** (`jf-sref-4248876758`) · `--sref 4248876758` · [旧版码·Mivo 不可用] · 收藏 1908 · 标签：人像 / 极简 / 超现实主义 / 对比 / 超现实 / 戏剧性 / portrait / minimalist / surrealism / contrast / bold colors
+<a id="jf-sref-3732761639"></a>
+- **Edgy Grunge** (`jf-sref-3732761639`) · `--sref 3732761639` · [旧版码·Mivo 不可用] · 收藏 1898 · 标签：暗黑哥特 / 垃圾摇滚 / 戏剧性 / 前卫 / 都市 / 电影感 / dark / grunge / rough / dramatic / edgy
+<a id="jf-sref-3861771670"></a>
+- **Cinematic Moody Nostalgia** (`jf-sref-3861771670`) · `--sref 3861771670` · [旧版码·Mivo 不可用] · 收藏 1887 · 标签：电影感 / 复古 / 怀旧 / 低沉 / 氛围感 / 亲密 / cinematic / vintage / warm tones / nostalgic / moody
+<a id="jf-sref-3905903484"></a>
+- **Dark Blue Red** (`jf-sref-3905903484`) · `--sref 3905903484` · [旧版码·Mivo 不可用] · 收藏 1878 · 标签：暗黑哥特 / 未来感 / 超现实 / 抽象 / 对比 / 鲜艳 / dark / futuristic / surreal / abstract / contrast
+<a id="jf-sref-19797"></a>
+- **Intricate Pen and Ink Surrealism** (`jf-sref-19797`) · `--sref 19797` · [旧版码·Mivo 不可用] · 收藏 1868 · 标签：素描线稿 / 极简 / 单色 / 线稿 / 黑白 / 优雅 / sketch / minimalist / monochrome / line art / black and white
+<a id="jf-sref-3403886932"></a>
+- **Expressive Sketch Portrait** (`jf-sref-3403886932`) · `--sref 3403886932` · [旧版码·Mivo 不可用] · 收藏 1859 · 标签：人像 / 表现力 / 素描 / 对比 / 奇趣 / 多彩 / portrait / artistic / expressive / sketch / contrast
+<a id="jf-sref-3651093099"></a>
+- **Contemporary Architectural Elegance** (`jf-sref-3651093099`) · `--sref 3651093099` · [旧版码·Mivo 不可用] · 收藏 1855 · 标签：建筑场景 / 对比 / 几何 / 未来感 / 极简 / 极简主义 / architecture / contrast / geometric / modern / futuristic
+<a id="jf-sref-2749571961"></a>
+- **Dystopian Shadows** (`jf-sref-2749571961`) · `--sref 2749571961` · [旧版码·Mivo 不可用] · 收藏 1853 · 标签：赛博科幻 / 神秘 / 暗黑 / 低沉 / 不祥 / 电影感 / cyberpunk / mysterious / dark / moody / ominous
+<a id="jf-sref-1177177668"></a>
+- **Ethereal Neon Cityscape** (`jf-sref-1177177668`) · `--ar 16:9 --sref 1177177668 --personalize  --stylize 1000` · [旧版码·Mivo 不可用] · 收藏 1849 · 标签：建筑场景 / 神秘 / 未来感 / 低沉 / 都市 / 暗黑 / architecture / mysterious / futuristic / moody / urban
+<a id="jf-sref-383978262"></a>
+- **Warm Glow Portrait** (`jf-sref-383978262`) · `--sref 383978262` · [旧版码·Mivo 不可用] · 收藏 1848 · 标签：人像 / 对比 / 数字艺术 / 高对比 / 电影感 / 戏剧性 / portrait / contrast / digital art / dramatic lighting / emotional
+<a id="jf-sref-3611125414"></a>
+- **Charming Claymation Animals** (`jf-sref-3611125414`) · `--sref 3611125414` · [旧版码·Mivo 不可用] · 收藏 1847 · 标签：3D渲染 / 俏皮 / 黏土动画 / 怀旧 / 梦境 / 复古 / 3d / playful / freckles / claymation / nostalgic
+<a id="jf-sref-2959860992"></a>
+- **White Bride** (`jf-sref-2959860992`) · `--sref 2959860992` · [旧版码·Mivo 不可用] · 收藏 1842 · 标签：极简 / 平静 / 超现实 / 梦境 / 优雅 / 奇趣 / minimal / calm / minimalist / surreal / dreamlike
+<a id="jf-sref-312345678"></a>
+- **Iridescent Waves** (`jf-sref-312345678`) · `--sref 312345678` · [旧版码·Mivo 不可用] · 收藏 1818 · 标签：超现实 / 空灵 / 抽象 / 梦境 / 未来感 / 宁静 / surreal / ethereal / abstract / dreamlike / futuristic
+<a id="jf-sref-1867856172"></a>
+- **Chromatic Dreamscape** (`jf-sref-1867856172`) · `--sref 1867856172` · [旧版码·Mivo 不可用] · 收藏 1818 · 标签：超现实 / 鲜艳 / 动感 / 表现力 / 俏皮 / 奇趣 / surreal / vibrant / dynamic / expressive / bold colors
+<a id="jf-sref-1890934837"></a>
+- **Dynamic Contrast in Classical Conflict** (`jf-sref-1890934837`) · `--sref 1890934837` · [旧版码·Mivo 不可用] · 收藏 1817 · 标签：超现实 / 动感 / 抽象 / 梦境 / 超现实主义 / 鲜艳 / surreal / dynamic / abstract / dreamlike / fluid
+<a id="jf-sref-3649034944"></a>
+- **Realistic Portrait with Subdued Tones** (`jf-sref-3649034944`) · `--sref 3649034944` · [旧版码·Mivo 不可用] · 收藏 1814 · 标签：人像 / 戏剧性 / 表现力 / 低沉 / 写实 / 氛围感 / portrait / detailed / intense gaze / dramatic / emotional
+<a id="jf-sref-1855712653"></a>
+- **Renaissance Forest Fantasy** (`jf-sref-1855712653`) · `--sref 1855712653` · [旧版码·Mivo 不可用] · 收藏 1776 · 标签：自然风景 / 神秘主义 / 空灵 / 梦境 / 神秘 / 超现实 / nature / mystical / ethereal / dreamlike / mysterious
+<a id="jf-sref-2460938662"></a>
+- **Vibrant Orchard Symphony** (`jf-sref-2460938662`) · `--sref 2460938662` · [旧版码·Mivo 不可用] · 收藏 1771 · 标签：自然风景 / 空灵 / 鲜艳 / 多彩 / 数字艺术 / 梦幻 / nature / realistic / ethereal / vibrant / vivid colors
+<a id="jf-sref-1113391764"></a>
+- **Dystopian Noir** (`jf-sref-1113391764`) · `--sref 1113391764` · [旧版码·Mivo 不可用] · 收藏 1770 · 标签：暗黑哥特 / 戏剧性 / 暗黑 / 低沉 / 电影感 / 优雅 / dark / dramatic / moody / cinematic / elegant
+<a id="jf-sref-797507388"></a>
+- **Radiant Elegance** (`jf-sref-797507388`) · `--sref 797507388` · [旧版码·Mivo 不可用] · 收藏 1768 · 标签：可爱童话 / 表现力 / 奇幻 / 奇趣 / 数字艺术 / 俏皮 / cute / expressive / fantasy / whimsical / animation
+<a id="jf-sref-2254199778"></a>
+- **Soft Anime Portrait** (`jf-sref-2254199778`) · `--sref 2254199778` · [旧版码·Mivo 不可用] · 收藏 1767 · 标签：动漫 / 数字艺术 / 空灵 / 奇趣 / 细腻 / 青春 / anime / digital art / soft colors / ethereal / whimsical

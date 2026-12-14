@@ -29,5 +29,7 @@
 
 ## 3. Cindy 内的两条视频路线
 
+> **注意**：**Mivo 的 MJ 视频当前不可用**（2026-12-14 实测只返回预览四宫格，对预览点 U1 报 `Invalid output locator`），因此不要经 Mivo 提交 MJ 视频任务。
+
 1. **路线 A — Midjourney Video V1**：适合高度依赖 MJ 原生画风延续、氛围循环（`--loop`）或首尾帧创意转场（`--end`）的 5–21 秒短片。仅当**用户当次明确要求代点生成**时，先跑 `node scripts/preflight.mjs --video --submit` 并核对网页视频批量设置（`--bs` 默认 4 段，可改 1 或 2），再由 `ego-browser` 在网页代点。
-2. **路线 B — MJ 首帧 + Mivo 视频模型（如 Seedance）**：用 MJ V9 出高质感首帧（或首尾帧），再用 Mivo 插件调用 Seedance 等视频模型生成复杂叙事镜头与更长动作控制（可结合 `farawayai-craft` 中的 Seedance 写法）。
+2. **路线 B — MJ 首帧 + Mivo 视频模型（如 Seedance）**：用 MJ 出高质感首帧（或首尾帧），再用 Mivo 插件调用 Seedance 等视频模型生成复杂叙事镜头与更长动作控制（可结合 `farawayai-craft` 中的 Seedance 写法）。

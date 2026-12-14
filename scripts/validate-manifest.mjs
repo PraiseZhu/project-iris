@@ -76,6 +76,9 @@ export function validateManifestObject(manifest, { rootDir = null, checkLicenseN
     if (!Number.isInteger(s.preview_quota) || s.preview_quota < 0) {
       errors.push(`${prefix}: preview_quota 必须是非负整数`);
     }
+    if (s.preview_quota_v82 !== undefined && (!Number.isInteger(s.preview_quota_v82) || s.preview_quota_v82 < 0)) {
+      errors.push(`${prefix}: preview_quota_v82 必须是非负整数`);
+    }
     if (typeof s.notes !== 'string' || s.notes.length === 0) {
       errors.push(`${prefix}: notes 必须为非空字符串`);
     }

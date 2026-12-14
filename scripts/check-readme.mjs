@@ -4,7 +4,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   MEDIA_MAX_FILE_BYTES, MEDIA_MAX_TOTAL_BYTES, ROOT_DIR,
-  listJsonlFiles, readJsonl, walkFiles,
+  isMediaManifestFile, listJsonlFiles, loadMediaManifest, readJsonl, walkFiles,
 } from './lib/common.mjs';
 import { readJpegDimensions } from './build-gallery.mjs';
 
@@ -78,8 +78,23 @@ export function checkReadmeAndMedia(rootDir = ROOT_DIR) {
   }
 
   // Verify gallery coverage: every card preview in data/cards must appear in at least one gallery page (#18)
+  const previewToCards = new Map();
+  const anchorToCards = new Map();
+  const registerCardRef = (c) => {
+    const imgs = Array.isArray(c.previews) && c.previews.length > 0 ? c.previews : (c.preview ? [c.preview] : []);
+    for (const relImg of imgs) {
+      if (!previewToCards.has(relImg)) previewToCards.set(relImg, []);
+      previewToCards.get(relImg).push(c);
+    }
+    if (c.id) {
+      const slug = String(c.id).toLowerCase().replace(/[^a-z0-9-]+/g, '-');
+      if (!anchorToCards.has(slug)) anchorToCards.set(slug, []);
+      anchorToCards.get(slug).push(c);
+    }
+  };
   for (const cardFile of listJsonlFiles(join(rootDir, 'data/cards'))) {
     for (const c of readJsonl(cardFile)) {
+      registerCardRef(c);
       const imgs = Array.isArray(c.previews) && c.previews.length > 0 ? c.previews : (c.preview ? [c.preview] : []);
       for (const relImg of imgs) {
         if (existsSync(join(rootDir, relImg)) && !referencedMedia.has(relImg)) {
@@ -88,12 +103,50 @@ export function checkReadmeAndMedia(rootDir = ROOT_DIR) {
       }
     }
   }
+  for (const mineFile of listJsonlFiles(join(rootDir, 'data/mine'))) {
+    for (const c of readJsonl(mineFile)) registerCardRef(c);
+  }
+
+  // Verify README style wall does NOT reference any sv4 (sref_version === '4') card
+  const wallHeading = readme.match(/^#{1,3}\s+.*风格墙.*$/m);
+  if (wallHeading) {
+    const start = wallHeading.index;
+    const afterHeading = start + wallHeading[0].length;
+    const rest = readme.slice(afterHeading);
+    const nextH2 = rest.search(/\r?\n##\s+/);
+    const styleWallText = nextH2 >= 0 ? readme.slice(start, afterHeading + nextH2) : readme.slice(start);
+    const reportedSv4 = new Set();
+
+    for (const ref of extractImageRefs(styleWallText)) {
+      if (/^https?:\/\//i.test(ref)) continue;
+      const cleanRef = ref.split('#')[0].split('?')[0];
+      const absTarget = resolve(dirname(readmePath), decodeURIComponent(cleanRef));
+      const relImg = relative(rootDir, absTarget).replace(/\\/g, '/');
+      for (const c of previewToCards.get(relImg) || []) {
+        if (c.sref_version === '4' && !reportedSv4.has(c.id)) {
+          reportedSv4.add(c.id);
+          errors.push(`README 风格墙禁止展示 sv4 旧版风格码卡：${c.id} (${relImg})`);
+        }
+      }
+    }
+    for (const m of styleWallText.matchAll(/(?:href=["'][^"'#]*#|\]\([^)#]*#)([a-z0-9-]+)["')]/gi)) {
+      const slug = m[1].toLowerCase();
+      for (const c of anchorToCards.get(slug) || []) {
+        if (c.sref_version === '4' && !reportedSv4.has(c.id)) {
+          reportedSv4.add(c.id);
+          errors.push(`README 风格墙禁止引用 sv4 旧版风格码卡：${c.id} (#${slug})`);
+        }
+      }
+    }
+  }
 
   // Verify media/ size limits and 512px width rule (#18)
-  const mediaManifestPath = join(rootDir, 'media/manifest.json');
-  const mediaManifest = existsSync(mediaManifestPath)
-    ? JSON.parse(readFileSync(mediaManifestPath, 'utf8')).files || {}
-    : {};
+  let mediaManifest = {};
+  try {
+    mediaManifest = loadMediaManifest(rootDir).files || {};
+  } catch (e) {
+    errors.push(e.message);
+  }
 
   const mediaDir = join(rootDir, 'media');
   let mediaCount = 0;
@@ -102,7 +155,7 @@ export function checkReadmeAndMedia(rootDir = ROOT_DIR) {
   let widthOver512 = 0;
   for (const file of walkFiles(mediaDir)) {
     const rel = relative(rootDir, file).replace(/\\/g, '/');
-    if (rel.endsWith('media/manifest.json') || rel.endsWith('.gitkeep')) continue;
+    if (isMediaManifestFile(rel) || rel.endsWith('.gitkeep')) continue;
     const size = statSync(file).size;
     mediaCount += 1;
     mediaTotalBytes += size;

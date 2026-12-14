@@ -1,6 +1,7 @@
 #!/usr/bin/env node
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { SPEC_OVERVIEW_PATH, extractMjRules } from './lib/common.mjs';
+import { ROOT_DIR, SPEC_OVERVIEW_PATH, extractMjRules, loadAllCards } from './lib/common.mjs';
 
 function tokenizeParams(paramSegment) {
   const tokens = [];
@@ -379,20 +380,451 @@ export function preflightPrompt(
   };
 }
 
+const DENY_SEGMENT_ALIASES = Object.freeze({
+  q: ['--q', '--quality'],
+  s: ['--s', '--stylize'],
+  p: ['--p', '--profile'],
+});
+
+export function buildCardsSrefIndex(cardsOrRootDir = ROOT_DIR) {
+  const cards = Array.isArray(cardsOrRootDir) ? cardsOrRootDir : loadAllCards(cardsOrRootDir);
+  const index = new Map();
+  for (const card of cards) {
+    if (!card || typeof card !== 'object' || !card.params) continue;
+    const tokens = tokenizeParams(String(card.params));
+    for (const tok of tokens) {
+      if (tok.flag !== '--sref') continue;
+      for (const rawVal of tok.values) {
+        const m = /^(\d+)(?:::.*)?$/.exec(String(rawVal || '').trim());
+        if (!m) continue;
+        const code = m[1];
+        if (!index.has(code)) index.set(code, []);
+        index.get(code).push({
+          card_id: card.id,
+          sref_version: card.sref_version ?? null,
+        });
+      }
+    }
+  }
+  return index;
+}
+
+function normalizeEnabledVersion(raw) {
+  return String(raw || '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function mapEnabledVersionToRuleKey(enabledVersion) {
+  const norm = normalizeEnabledVersion(enabledVersion);
+  let m = /^--(?:v|version)\s+(\S+)$/.exec(norm);
+  if (m) return { ruleKey: m[1], displayVersion: m[1] };
+  m = /^--niji\s+(\S+)$/.exec(norm);
+  if (m) return { ruleKey: `niji${m[1]}`, displayVersion: `niji ${m[1]}` };
+  return { ruleKey: null, displayVersion: norm };
+}
+
+function validateMivoAbility(ability, expectedCapability) {
+  if (!ability || typeof ability !== 'object' || Array.isArray(ability)) {
+    return '能力文件不是合法 JSON 对象';
+  }
+  if (ability.id !== expectedCapability) {
+    return `能力文件 id 不匹配：期望 ${expectedCapability}，实际 ${String(ability.id ?? '(空)')}`;
+  }
+  if (!Array.isArray(ability.models) || ability.models.length === 0) {
+    return '能力文件缺少 models[0]';
+  }
+  const enabledVersions = ability.models[0]?.enabledVersions;
+  if (!Array.isArray(enabledVersions) || enabledVersions.length === 0) {
+    return '能力文件缺少 models[0].enabledVersions';
+  }
+  if (!ability.request || typeof ability.request !== 'object') {
+    return '能力文件缺少 request 对象';
+  }
+  if (!ability.request.variants || typeof ability.request.variants !== 'object' || Array.isArray(ability.request.variants)) {
+    return '能力文件缺少 request.variants';
+  }
+  const ratioEnum = ability.request.parameters?.['/payload/imgRatio']?.enum;
+  if (!Array.isArray(ratioEnum) || ratioEnum.length === 0) {
+    return '能力文件缺少 request.parameters["/payload/imgRatio"].enum';
+  }
+  return null;
+}
+
+function extractMivoCardsEntries(cardsIndex, code) {
+  if (!cardsIndex) return [];
+  if (cardsIndex instanceof Map) {
+    const val = cardsIndex.get(code);
+    if (!val) return [];
+    return Array.isArray(val) ? val : [val];
+  }
+  if (typeof cardsIndex === 'object') {
+    const val = cardsIndex[code];
+    if (!val) return [];
+    return Array.isArray(val) ? val : [val];
+  }
+  return [];
+}
+
+export function preflightForMivo(
+  prompt,
+  {
+    ability,
+    rules = null,
+    cardsIndex = null,
+    rootDir = ROOT_DIR,
+    specPath = SPEC_OVERVIEW_PATH,
+  } = {},
+) {
+  const r = rules || extractMjRules(specPath);
+  const mivoCfg = r.channels?.mivo || {};
+  const expectedCapability = mivoCfg.capability || 'mivo.image.midjourney';
+  const ratioFlags = new Set((mivoCfg.ratio_flags || ['--ar', '--aspect']).map((f) => f.toLowerCase()));
+  const versionFlags = new Set((mivoCfg.version_flags || ['--v', '--version', '--niji']).map((f) => f.toLowerCase()));
+
+  const abilityErr = validateMivoAbility(ability, expectedCapability);
+  if (abilityErr) {
+    return {
+      ok: false,
+      exitCode: 2,
+      target: 'mivo',
+      version: null,
+      errors: [abilityErr],
+      warnings: [],
+      mivo_call: null,
+    };
+  }
+
+  const raw = String(prompt || '').trim();
+  const errors = [];
+  const warnings = [];
+  if (!raw) {
+    return {
+      ok: false,
+      exitCode: 1,
+      target: 'mivo',
+      version: null,
+      errors: ['提示词为空'],
+      warnings: [],
+      mivo_call: null,
+    };
+  }
+
+  const firstParamIdx = raw.search(/(?:^|\s)--[a-zA-Z]/);
+  const body = firstParamIdx >= 0 ? raw.slice(0, firstParamIdx).trim() : raw;
+  const paramSegment = firstParamIdx >= 0 ? raw.slice(firstParamIdx).trim() : '';
+  const tokens = paramSegment ? tokenizeParams(paramSegment) : [];
+
+  // 1. Resolve target version against ability.models[0].enabledVersions
+  const enabledVersions = ability.models[0].enabledVersions.map((v) => String(v).trim()).filter(Boolean);
+  const enabledNormMap = new Map(enabledVersions.map((v) => [normalizeEnabledVersion(v), v]));
+
+  const vTok = tokens.find((t) => t.flag === '--v' || t.flag === '--version');
+  const nijiTok = tokens.find((t) => t.flag === '--niji');
+  let selectedEnabledVersion = null;
+  let explicitVersion = false;
+
+  if (vTok && nijiTok) {
+    errors.push('--v/--version 与 --niji 不能同时指定，请二选一');
+  }
+
+  if (nijiTok) {
+    explicitVersion = true;
+    const val = (nijiTok.values[0] || '').trim();
+    const candidate = `--niji ${val}`.trim();
+    const matched = enabledNormMap.get(normalizeEnabledVersion(candidate));
+    if (!matched) {
+      errors.push(
+        `Mivo 当前未开放 ${candidate}；可改用 ${enabledVersions.join(' / ')}（风格可能不同），或在你明确要求时走网页代点`,
+      );
+      return {
+        ok: false,
+        exitCode: 1,
+        target: 'mivo',
+        version: val ? `niji${val}` : 'niji',
+        errors,
+        warnings,
+        mivo_call: null,
+      };
+    }
+    selectedEnabledVersion = matched;
+  } else if (vTok) {
+    explicitVersion = true;
+    const val = (vTok.values[0] || '').trim();
+    const candidate = `--v ${val}`.trim();
+    const matched = enabledNormMap.get(normalizeEnabledVersion(candidate));
+    if (!matched) {
+      errors.push(
+        `Mivo 当前未开放 ${candidate}；可改用 ${enabledVersions.join(' / ')}（风格可能不同），或在你明确要求时走网页代点`,
+      );
+      return {
+        ok: false,
+        exitCode: 1,
+        target: 'mivo',
+        version: val || null,
+        errors,
+        warnings,
+        mivo_call: null,
+      };
+    }
+    selectedEnabledVersion = matched;
+  } else {
+    selectedEnabledVersion = enabledVersions.find((v) => /^--v\s+/i.test(v)) || null;
+    if (!selectedEnabledVersion) {
+      return {
+        ok: false,
+        exitCode: 2,
+        target: 'mivo',
+        version: null,
+        errors: ['能力文件 models[0].enabledVersions 中未找到默认 --v 版本'],
+        warnings: [],
+        mivo_call: null,
+      };
+    }
+  }
+
+  // 2. Map selected enabled version to mj-rules.versions key
+  const { ruleKey } = mapEnabledVersionToRuleKey(selectedEnabledVersion);
+  if (!ruleKey || !r.versions?.[ruleKey]) {
+    errors.push(`资源库未收录该版本规则（${selectedEnabledVersion}）`);
+    return {
+      ok: false,
+      exitCode: 1,
+      target: 'mivo',
+      version: ruleKey || selectedEnabledVersion,
+      errors,
+      warnings,
+      mivo_call: null,
+    };
+  }
+
+  // Verify variant exists in ability.request.variants (Hard-stop: never guess defaults)
+  const variant = ability.request.variants[selectedEnabledVersion];
+  if (!variant || typeof variant !== 'object') {
+    return {
+      ok: false,
+      exitCode: 2,
+      target: 'mivo',
+      version: ruleKey,
+      errors: [`能力文件 request.variants 缺少 ${selectedEnabledVersion} 定义`],
+      warnings: [],
+      mivo_call: null,
+    };
+  }
+
+  // 3. Reuse existing preflightPrompt with resolved version and submit=true
+  const promptForBase = explicitVersion ? raw : `${raw} ${selectedEnabledVersion}`;
+  const baseRes = preflightPrompt(promptForBase, { submit: true, rules: r });
+  for (const e of baseRes.errors) {
+    if (!errors.includes(e)) errors.push(e);
+  }
+  for (const w of baseRes.warnings) {
+    if (!warnings.includes(w)) warnings.push(w);
+  }
+
+  // 4. Check ability.request.variants[<version>].deny
+  const deniedFlagToPath = new Map();
+  for (const denyPath of variant.deny || []) {
+    const seg = String(denyPath || '').split('/').filter(Boolean).pop();
+    if (!seg) continue;
+    const segLower = seg.toLowerCase();
+    const cliFlags = DENY_SEGMENT_ALIASES[segLower] || [`--${segLower}`];
+    for (const f of cliFlags) {
+      deniedFlagToPath.set(f, denyPath);
+    }
+  }
+  const reportedDenied = new Set();
+  for (const t of tokens) {
+    if (t.flag && deniedFlagToPath.has(t.flag) && !reportedDenied.has(t.flag)) {
+      reportedDenied.add(t.flag);
+      errors.push(`Mivo ${selectedEnabledVersion} 禁止参数 ${t.flag}（${deniedFlagToPath.get(t.flag)}）`);
+    }
+  }
+
+  // 5. Validate aspect ratio against /payload/imgRatio enum and strip from prompt
+  const allowedRatios = ability.request.parameters['/payload/imgRatio'].enum.map(String);
+  const defaultRatio = String(ability.request.parameters['/payload/imgRatio'].default || '1:1');
+  let ratio = defaultRatio;
+  for (const t of tokens) {
+    if (!t.flag || !ratioFlags.has(t.flag)) continue;
+    const val = (t.values[0] || '').trim();
+    if (!val || !allowedRatios.includes(val)) {
+      errors.push(`Mivo 不支持比例「${val || '(空)'}」，可用比例：[${allowedRatios.join(', ')}]`);
+    } else {
+      ratio = val;
+    }
+  }
+
+  // 6. Validate --sref values (URL rejection, cardsIndex sv4 rejection, unknown/random warnings)
+  const rejectedSrefVersions = new Set((r.sref_version_rejects?.[ruleKey] || []).map(String));
+  const idx = cardsIndex !== null ? cardsIndex : buildCardsSrefIndex(rootDir);
+  for (const t of tokens) {
+    if (t.flag !== '--sref') continue;
+    for (const rawVal of t.values) {
+      const val = String(rawVal || '').trim();
+      if (!val) continue;
+      if (/^https?:\/\//i.test(val) || val.includes('://')) {
+        errors.push(`Mivo 暂不支持图片风格参考（实测 H 被忽略）：${val}`);
+        continue;
+      }
+      if (val.toLowerCase() === 'random') {
+        warnings.push('使用 --sref random：每次结果不同');
+        continue;
+      }
+      const codeMatch = /^(\d+)(?:::.*)?$/.exec(val);
+      if (!codeMatch) continue;
+      const code = codeMatch[1];
+      const entries = extractMivoCardsEntries(idx, code);
+      if (entries.length === 0) {
+        warnings.push(`风格码 ${code} 不在资源库中，效果未验证`);
+        continue;
+      }
+      const rejectedEntry = entries.find((e) => {
+        const sv = typeof e === 'string' ? e : e?.sref_version;
+        return sv != null && rejectedSrefVersions.has(String(sv));
+      });
+      if (rejectedEntry) {
+        const sv = typeof rejectedEntry === 'string' ? rejectedEntry : rejectedEntry.sref_version;
+        const cid = typeof rejectedEntry === 'string' ? `sref-${code}` : (rejectedEntry.card_id || `sref-${code}`);
+        errors.push(`风格码 ${code}（卡片 ${cid}）为旧版 sv${sv}，Mivo MJ ${ruleKey} 不可复现或直接拒绝，已拦截`);
+      }
+    }
+  }
+
+  // 7. Validate --sv N against rejectedSrefVersions
+  for (const t of tokens) {
+    if (t.flag !== '--sv') continue;
+    for (const rawVal of t.values) {
+      const val = String(rawVal || '').trim();
+      if (rejectedSrefVersions.has(val)) {
+        errors.push(`Mivo MJ ${ruleKey} 拒绝 --sv ${val}（sv${val} 不兼容 MJ ${ruleKey}）`);
+      }
+    }
+  }
+
+  // 8. Build cleaned prompt (strip version and ratio flags) and extra string
+  const keptParamParts = [];
+  for (const t of tokens) {
+    if (t.flag && (versionFlags.has(t.flag) || ratioFlags.has(t.flag))) continue;
+    if (t.flag) keptParamParts.push([t.rawFlag, ...t.values].join(' '));
+    else keptParamParts.push(t.rawFlag);
+  }
+  const cleanedPrompt = [body, ...keptParamParts].filter(Boolean).join(' ').trim();
+  const extra = `MJ ${ruleKey}；比例 ${ratio}；payload.smarted=false（关闭提示词润色）；提示词里的参数原样保留`;
+
+  return {
+    ok: errors.length === 0,
+    exitCode: errors.length === 0 ? 0 : 1,
+    target: 'mivo',
+    version: ruleKey,
+    errors,
+    warnings,
+    mivo_call: errors.length === 0
+      ? {
+        tool: 'aigc_run',
+        args: {
+          capability: expectedCapability,
+          mediaType: 'image',
+          prompt: cleanedPrompt,
+          extra,
+        },
+      }
+      : null,
+  };
+}
+
 function main() {
   const args = process.argv.slice(2);
   let video = false;
   let submit = false;
   let json = false;
+  let target = null;
+  let abilityPath = null;
   const parts = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--video-mode') video = true;
     else if (args[i] === '--submit' || args[i] === '--agent-submit') submit = true;
     else if (args[i] === '--json') json = true;
+    else if (args[i] === '--target' && args[i + 1]) target = args[++i];
+    else if (args[i] === '--ability' && args[i + 1]) abilityPath = args[++i];
     else if (args[i] === '--video' && parts.length === 0) video = true;
     else parts.push(args[i]);
   }
   const prompt = parts.join(' ').trim();
+
+  if (target !== null) {
+    if (target !== 'mivo') {
+      const errOut = {
+        ok: false,
+        target,
+        version: null,
+        errors: [`不支持的 --target 值：${target}（当前仅支持 mivo）`],
+        warnings: [],
+        mivo_call: null,
+      };
+      if (json) console.log(JSON.stringify(errOut, null, 2));
+      else console.error(`[preflight] 未通过：${errOut.errors[0]}`);
+      process.exit(1);
+    }
+
+    if (!abilityPath || !existsSync(abilityPath)) {
+      const msg = !abilityPath
+        ? '使用 --target mivo 时必须提供 --ability <能力 JSON 路径>'
+        : `找不到 Mivo 能力文件：${abilityPath}`;
+      const errOut = {
+        ok: false,
+        target: 'mivo',
+        version: null,
+        errors: [msg],
+        warnings: [],
+        mivo_call: null,
+      };
+      if (json) console.log(JSON.stringify(errOut, null, 2));
+      else console.error(`[preflight] 能力文件错误：${msg}`);
+      process.exit(2);
+    }
+
+    let ability;
+    try {
+      ability = JSON.parse(readFileSync(abilityPath, 'utf8'));
+    } catch (e) {
+      const msg = `Mivo 能力文件 JSON 解析失败（${abilityPath}）：${e.message}`;
+      const errOut = {
+        ok: false,
+        target: 'mivo',
+        version: null,
+        errors: [msg],
+        warnings: [],
+        mivo_call: null,
+      };
+      if (json) console.log(JSON.stringify(errOut, null, 2));
+      else console.error(`[preflight] 能力文件错误：${msg}`);
+      process.exit(2);
+    }
+
+    const res = preflightForMivo(prompt, { ability });
+    const exitCode = res.exitCode ?? (res.ok ? 0 : 1);
+    const printable = {
+      ok: res.ok,
+      target: res.target,
+      version: res.version,
+      errors: res.errors,
+      warnings: res.warnings,
+      mivo_call: res.mivo_call,
+    };
+    if (json) {
+      console.log(JSON.stringify(printable, null, 2));
+    } else if (res.ok) {
+      console.log(`[preflight] 通过（通道=mivo，版本=MJ ${res.version}）`);
+      for (const w of res.warnings) console.log(`  ⚠ 提示：${w}`);
+      console.log(`  → prompt: ${res.mivo_call.args.prompt}`);
+      console.log(`  → extra:  ${res.mivo_call.args.extra}`);
+    } else {
+      console.error(`[preflight] 未通过（通道=mivo，版本=${res.version || 'unknown'}）：`);
+      for (const e of res.errors) console.error(`  ✗ ${e}`);
+      for (const w of res.warnings) console.error(`  ⚠ ${w}`);
+    }
+    process.exit(exitCode);
+  }
+
   const result = preflightPrompt(prompt, { video, submit });
   if (json) {
     console.log(JSON.stringify(result, null, 2));

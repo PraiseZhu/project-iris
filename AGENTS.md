@@ -20,6 +20,7 @@
 ```bash
 # 按中英关键词、类型、版本、是否有样图筛选
 node scripts/query.mjs "赛博朋克 人像" --type sref --limit 10
+node scripts/query.mjs "赛博朋克 人像" --type sref --target mivo-8.2 --limit 10
 node scripts/query.mjs "转场" --type keyframe
 node scripts/query.mjs "写实 光影" --version v9 --has-preview --json
 ```
@@ -27,6 +28,8 @@ node scripts/query.mjs "写实 光影" --version v9 --has-preview --json
 支持参数：
 - `--type <prompt|sref|profile|combo|video_prompt|keyframe|lexicon>`
 - `--version <v9|v8|v7|niji8|video-v1|unknown>`
+- `--target <通道>-<版本>`（如 `mivo-8.2`，默认过滤不兼容风格码并标注 `compat` 状态）
+- `--include-blocked`（配合 `--target` 使用，显示被过滤的不可用条目）
 - `--tag <标签>`
 - `--has-preview`
 - `--limit <数量>`（默认 10）
@@ -41,19 +44,36 @@ node scripts/query.mjs "写实 光影" --version v9 --has-preview --json
 node scripts/preflight.mjs "a lone samurai in neon rain --sref 123 --ar 16:9 --v 9"
 node scripts/preflight.mjs --video "slow dolly in through misty alley --motion low --bs 2"
 
-# 代点提交前必须加 --submit（强制拦截 --repeat/--r 与 {a,b} 排列组合，确保 1 次提交 = 1 个任务）
+# Mivo 通道出图前必须带 --target mivo 与实时能力文件（拦截不兼容 sv4 风格码、未开放版本、deny 参数与非法比例，产出 aigc_run 参数）
+node scripts/preflight.mjs --target mivo --ability _tmp/mivo-ability.json --json "a lighthouse at dusk --sref 123 --ar 2:3"
+
+# 网页代点提交前必须加 --submit（强制拦截 --repeat/--r 与 {a,b} 排列组合，确保 1 次提交 = 1 个任务）
 node scripts/preflight.mjs --submit "a lone samurai in neon rain --sref 123 --ar 16:9 --v 9"
 node scripts/preflight.mjs --video --submit "slow dolly in through misty alley --motion low --bs 1"
 ```
 
-- `preflight.mjs` 只读取 `docs/spec/00-overview.md` 中的 `mj-rules` 块，不硬编码规则。
-- 校验未通过（退出码非 0）时，按输出建议修正后再交给用户或代点。
+- `preflight.mjs` 只读取 `docs/spec/00-overview.md` 中的 `mj-rules` 块（以及 `--target mivo` 传入的能力 JSON），不硬编码规则。
+- 校验未通过（退出码 1 为提示词/参数/风格码错误；退出码 2 为 Mivo 能力文件缺失、解析失败或能力 ID 不匹配）时，停下修正或核实后再交给用户或提交。
 
 ## 4. 怎么写实测记录（Inbox）
 
-当用户当次明确要求代点生成并完成实测后，把结果登记到本机 `inbox/`（该目录在 `.gitignore` 中，由 M4 PRO 维护伙伴每日 06:00 经 SSH 自动收走并整理入 `data/mine/`）：
+当用户当次要求出图并完成实测后，把结果登记到本机 `inbox/`（该目录在 `.gitignore` 中，由 M4 PRO 维护伙伴每日 06:00 经 SSH 自动收走并整理入 `data/mine/`）：
 
 ```bash
+# Mivo 通道出图入箱（--channel mivo 时 --engine 与 --mivo-task 必填）
+node scripts/intake.mjs \
+  --channel mivo \
+  --engine 8.2 \
+  --mivo-task "<task_uuid>" \
+  --mivo-asset "<ast_id>" \
+  --card "jf-sref-<8.2码>" \
+  --prompt "a lighthouse at dusk --sref <8.2码> --ar 2:3" \
+  --image "/path/to/selected-output.jpg" \
+  --rating 5 \
+  --note "光影干净，与样图一致，无他方签名" \
+  --tags "写实,风景"
+
+# 网页代点出图入箱（默认 --channel mj-web）
 node scripts/intake.mjs \
   --prompt "cinematic cyberpunk portrait --sref 123 --ar 2:3 --v 9" \
   --params "--sref 123 --ar 2:3 --v 9" \
@@ -63,7 +83,7 @@ node scripts/intake.mjs \
   --tags "赛博朋克,人像"
 ```
 
-可选：`--mj-job-url "https://www.midjourney.com/jobs/<uuid>"`（仅作文本链接，绝不抓取）、`--model v9`、`--type prompt`。
+可选参数：`--channel mivo|mj-web`（默认 `mj-web`）、`--engine <版本>`、`--mivo-task <uuid>`、`--mivo-asset <ast_...>`、`--card <卡片ID>`（须为资源库内已存在卡片 ID）、`--mj-job-url "https://www.midjourney.com/jobs/<uuid>"`（仅作文本链接，绝不抓取）、`--model v9`、`--type prompt`。
 
 > **实测件入仓隔离规则**：`data/mine/` 与 `media/mine/` **不在每日自动推送白名单内**。维护伙伴将 `inbox/` 实测件整理到 `data/mine/` 与 `media/mine/` 后，须在独立分支/工作区提交审核或按授权单独推送，严禁滞留在每日自动同步克隆的 `main` 工作区中（以免阻塞次日机械日更）。
 
@@ -72,10 +92,10 @@ node scripts/intake.mjs \
 1. **禁止自动化访问 MJ 站点**：任何脚本、定时任务、维护伙伴都禁止请求 `midjourney.com`、`www.midjourney.com`、`cdn.midjourney.com`、`*.midjourney.com`、`*.mj.run` 及 Discord MJ 频道；不得抓取或下载 MJ 样图。
    - 唯一例外：`docs.midjourney.com` 公开 Help Center API（`/hc/api/v2/en-us/articles.json`），每天最多拉 1 次纯文字快照。
    - `mj_job_url` 只作文本链接供人点开，任何脚本不得请求。
-2. **仅用户当次明确要求代点生成时才代点**：Mivo 插件没有 MJ 能力。只有**用户当次明确要求代点生成**时，才用 `ego-browser` 操作用户已登录的 `midjourney.com`。
-   - **单次提交 = 单个任务**：官方常规生图（关闭 Draft）每提交 1 次固定出 **1 组 4 张图**；开启 Draft 时 V7 出 4 张、V8.1/V8.2 出 **24 张**、**V9 Draft 出图张数待核实**；Video V1 默认出 **4 段视频**（可用 `--bs 1|2` 减少）。用户要几组就提交几次，不批量、不循环、不重试刷图。
-   - 代点前必须先通过 `node scripts/preflight.mjs --submit`（视频加 `--video --submit`），拦截 `--repeat`/`--r` 与 `{a,b}` 排列组合，并在网页提交前**核对当前模型版本、Draft 开关状态与视频批量（`--bs`）设置**。
-   - 定时任务与维护伙伴永远不代点。
+2. **两个出图通道（仅用户当次要求出图时提交）**：
+   - **Mivo 通道（默认）**：用户当次要求出 MJ 图时，默认通过企业版 Mivo 插件（`mivo.image.midjourney`）提交；提交前须实时读取 `aigc_ability` 并通过 `node scripts/preflight.mjs --target mivo --ability <path> --json`。
+   - **网页代点通道（`ego-browser`）**：仅在**用户当次明确要求网页代点**（例如需要使用 Mivo 未开放的 V9、Video V1 或 Style Creator）时，才操作用户已登录的 `midjourney.com`。提交前必须通过 `node scripts/preflight.mjs --submit`（视频加 `--video --submit`），并在网页提交前**核对当前模型版本、Draft 开关状态与视频批量（`--bs`）设置**（常规关闭 Draft 每次 1 组 4 张图；开启 Draft 时 V7 出 4 张、V8.1/V8.2 出 24 张、V9 Draft 张数待核实；Video V1 默认 4 段，可用 `--bs 1|2` 减少）。
+   - **双通道统一红线**：两个通道都严格遵守**一次请求只提交 1 单**（不批量、不循环，拦截 `--repeat`/`--r` 与 `{a,b}` 排列组合）、**不重试刷图**；**定时任务与维护伙伴永远不出图**（既不调用 Mivo，也不操作网页）。
 3. **视频双路线**：
    - 路线 A：Midjourney Video V1（图生视频，`--motion`/`--raw`/`--loop`/`--end`/`--bs`/`--video`）。
    - 路线 B：Midjourney 出高质感首帧 + Mivo 插件（Seedance 等视频模型）生成视频。
