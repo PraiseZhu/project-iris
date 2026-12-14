@@ -724,48 +724,68 @@ function extractMarkdownImagePaths(mdFile, rootDir) {
 }
 
 /**
- * 核对 data/cards/*.jsonl 的 preview/previews 字段、docs/gallery/*.md 画廊页与 README.md 索引
- * 是否与 media/manifest.json 完全一致（#10：堵住「媒体清单已替换、卡片/画廊未写入」的中断窗口）。
+ * 双向核对 data/cards/*.jsonl 的 preview/previews 字段、docs/gallery/*.md 画廊页、README.md 索引
+ * 与 media/manifest.json、data/preview-queue.json、media/ 实际文件是否完全一致（#10）：
+ * - 正向：堵住「媒体清单已替换、卡片/画廊未写入」的中断窗口；
+ * - 反向：检出 media/manifest.json、data/preview-queue.json 与 media/ 磁盘中的孤儿媒体（无对应卡片或未被任何卡片引用）。
  */
 export function verifyCardsAndGallerySync(rootDir = ROOT_DIR, mediaManifest = null) {
   const errors = [];
   const mediaManifestPath = join(rootDir, 'media/manifest.json');
+  const queuePath = join(rootDir, 'data/preview-queue.json');
   const mm = mediaManifest || (
     existsSync(mediaManifestPath) ? JSON.parse(readFileSync(mediaManifestPath, 'utf8')) : { files: {} }
   );
   const cardToEntries = buildCardMediaMap(rootDir, mm);
   const expectedGalleryImages = new Map(); // relImg -> card_id
 
+  // 1. Build complete card ID & referenced media sets first (never truncate before reverse orphan check!)
+  const allCardIds = new Set();
+  const referencedByCards = new Set();
+
+  for (const mineFile of listJsonlFiles(join(rootDir, 'data/mine'))) {
+    for (const r of readJsonl(mineFile)) {
+      if (r?.id) allCardIds.add(r.id);
+      if (typeof r?.preview === 'string' && r.preview) referencedByCards.add(r.preview);
+      if (Array.isArray(r?.previews)) {
+        for (const p of r.previews) if (typeof p === 'string' && p) referencedByCards.add(p);
+      }
+    }
+  }
+
   const cardFiles = listJsonlFiles(join(rootDir, 'data/cards'));
   for (const cardFile of cardFiles) {
     for (const r of readJsonl(cardFile)) {
+      if (r?.id) allCardIds.add(r.id);
+      if (typeof r?.preview === 'string' && r.preview) referencedByCards.add(r.preview);
+      if (Array.isArray(r?.previews)) {
+        for (const p of r.previews) if (typeof p === 'string' && p) referencedByCards.add(p);
+      }
       const expectedList = (cardToEntries.get(r.id) || []).map((x) => x.rel);
       const expectedPrimary = expectedList[0] || null;
       const expectedMulti = expectedList.length > 1 ? expectedList : undefined;
-      if ((r.preview || null) !== expectedPrimary) {
+      if (errors.length < 20 && (r.preview || null) !== expectedPrimary) {
         errors.push(`卡片 ${r.id} 的 preview 与 media/manifest.json 不一致（卡片=${r.preview || 'null'}，清单=${expectedPrimary || 'null'}）`);
       }
-      if (JSON.stringify(r.previews || null) !== JSON.stringify(expectedMulti || null)) {
+      if (errors.length < 20 && JSON.stringify(r.previews || null) !== JSON.stringify(expectedMulti || null)) {
         errors.push(`卡片 ${r.id} 的 previews 与 media/manifest.json 不一致`);
       }
       for (const relImg of expectedList) {
         expectedGalleryImages.set(relImg, r.id);
       }
-      if (errors.length >= 20) break;
     }
-    if (errors.length >= 20) break;
   }
 
+  // 2. Forward check: README index & docs/gallery coverage
   if (expectedGalleryImages.size > 0) {
     const readmePath = join(rootDir, 'README.md');
     if (!existsSync(readmePath)) {
       errors.push('缺少首页索引 README.md，画廊构建未完成');
     } else {
       const readmeText = readFileSync(readmePath, 'utf8');
-      // Verify every docs/gallery/*.md link in README.md exists
       for (const lm of readmeText.matchAll(/\]\((docs\/gallery\/[^)#\s]+\.md)(?:#[^)]*)?\)/g)) {
         const target = join(rootDir, lm[1]);
-        if (!existsSync(target)) {
+        if (!existsSync(target) && errors.length < 20) {
           errors.push(`README.md 引用的画廊页不存在：${lm[1]}`);
         }
       }
@@ -786,6 +806,45 @@ export function verifyCardsAndGallerySync(rootDir = ROOT_DIR, mediaManifest = nu
           errors.push(`画廊 docs/gallery/*.md 缺少卡片 ${cardId} 的样图 ${relImg}`);
           if (errors.length >= 20) break;
         }
+      }
+    }
+  }
+
+  // 3. Reverse orphan check (#10): media/manifest.json entries MUST map to an existing card & be referenced
+  const manifestFiles = mm.files || {};
+  for (const [rel, meta] of Object.entries(manifestFiles)) {
+    if (errors.length >= 20) break;
+    const cid = meta?.card_id;
+    if (!cid || !allCardIds.has(cid)) {
+      errors.push(`media/manifest.json 存在孤儿媒体条目（无对应卡片）：${rel} (card_id=${cid || 'missing'})`);
+    } else if (!referencedByCards.has(rel)) {
+      errors.push(`media/manifest.json 存在未被任何卡片引用的孤儿媒体：${rel} (card_id=${cid})`);
+    }
+  }
+
+  // 4. Reverse orphan check (#10): data/preview-queue.json items MUST map to an existing card
+  if (existsSync(queuePath) && errors.length < 20) {
+    const queueItems = JSON.parse(readFileSync(queuePath, 'utf8')).items || [];
+    for (const item of queueItems) {
+      if (errors.length >= 20) break;
+      const cid = item?.card_id;
+      if (!cid || !allCardIds.has(cid)) {
+        errors.push(`data/preview-queue.json 存在孤儿队列项（无对应卡片）：${cid || 'missing'} (${item?.bucket}/${item?.filename})`);
+      }
+    }
+  }
+
+  // 5. Reverse orphan check (#10): files on disk under media/ MUST be registered & referenced by a card
+  const mediaDir = join(rootDir, 'media');
+  if (existsSync(mediaDir) && errors.length < 20) {
+    for (const absFile of walkFiles(mediaDir)) {
+      if (errors.length >= 20) break;
+      const rel = relative(rootDir, absFile).replace(/\\/g, '/');
+      if (rel === 'media/manifest.json' || rel.endsWith('.gitkeep')) continue;
+      if (!manifestFiles[rel]) {
+        errors.push(`media/ 存在未登记于 manifest 的孤儿媒体文件：${rel}`);
+      } else if (!referencedByCards.has(rel)) {
+        errors.push(`media/ 存在未被任何卡片引用的孤儿媒体文件：${rel}`);
       }
     }
   }

@@ -1399,3 +1399,155 @@ test('#23 round-3 P2: allows valid + in URL query strings (?q=light+blue) while 
   };
   assert.ok(validateLexiconRecord(badMultiLex).some((e) => e.includes('不匹配')));
 });
+
+test('#10 round-4 P2: reverse orphan check catches orphan entries in manifest, preview-queue, and media/ disk', async () => {
+  const tmp = makeTempDir();
+  try {
+    mkdirSync(join(tmp, 'upstream'), { recursive: true });
+    mkdirSync(join(tmp, 'data/cards'), { recursive: true });
+    mkdirSync(join(tmp, 'media/styles'), { recursive: true });
+    writeFileSync(join(tmp, 'upstream/manifest.json'), JSON.stringify({
+      sources: [{ id: 'demo', repo: 'o/r', kind: 'prompt', sync: 'daily', image_hosts: ['raw.githubusercontent.com'] }],
+    }));
+    writeFileSync(join(tmp, 'upstream/state.json'), JSON.stringify({
+      sources: { demo: { sha: 'a'.repeat(40), cards: 1, lexicon: 0 } },
+    }));
+    writeJsonl(join(tmp, 'data/cards/demo.jsonl'), [
+      {
+        id: 'c1', title: 'Card 1', type: 'prompt', text: 'portrait one', params: '--v 9',
+        model_version: 'v9', prompt_provenance: 'verbatim',
+        tags_zh: ['V9原生'], tags_en: ['v9'], use_cases: ['人像'],
+        source: { repo: 'o/r', path: 'a.json', sha: 'a'.repeat(40), url: 'https://github.com/o/r/blob/main/a.json', license: 'MIT' },
+        preview: null, preview_note: 'V9 样图', verified_at: '2026-12-14',
+      },
+    ]);
+    writeFileSync(join(tmp, 'data/preview-queue.json'), JSON.stringify({
+      items: [
+        { source_id: 'demo', source_sha: 'a'.repeat(40), card_id: 'c1', bucket: 'styles', filename: 'c1.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/r/main/c1.jpg', priority: 10 },
+      ],
+    }));
+
+    const tinyJpg = Buffer.from([0xff, 0xd8, 0xff, 0xc0, 0x00, 0x0b, 0x08, 0x02, 0x00, 0x02, 0x00, 0x01, 0x01, 0x11, 0x00, 0xff, 0xd9]);
+    await buildGallery({
+      rootDir: tmp,
+      downloader: async (_u, dest) => { writeFileSync(dest, tinyJpg); return dest; },
+      compressor: async (_s, out) => { writeFileSync(out, tinyJpg); return { bytes: tinyJpg.length, width: 512, height: 512, origWidth: 512 }; },
+    });
+    assert.equal(findPendingGalleryItems(tmp).needsRebuild, false);
+    assert.equal(verifyCardsAndGallerySync(tmp).ok, true);
+    assert.equal(verifyGalleryConsistency(tmp).ok, true);
+
+    // Case A: orphan card_id in media/manifest.json + data/preview-queue.json + disk (valid sha & source_sha)
+    const orphanAbs = join(tmp, 'media/styles/orphan.jpg');
+    writeFileSync(orphanAbs, tinyJpg);
+    const mm = JSON.parse(readFileSync(join(tmp, 'media/manifest.json'), 'utf8'));
+    mm.files['media/styles/orphan.jpg'] = {
+      source_id: 'demo', source_sha: 'a'.repeat(40), card_id: 'orphan', image_index: 0,
+      source_url: 'https://raw.githubusercontent.com/o/r/main/orphan.jpg',
+      bytes: tinyJpg.length, width: 512, height: 512, orig_width: 512,
+      resize_mode: 'width-512', sha256: sha256File(orphanAbs), updated_at: new Date().toISOString(),
+    };
+    writeFileSync(join(tmp, 'media/manifest.json'), JSON.stringify(mm, null, 2), 'utf8');
+    const q = JSON.parse(readFileSync(join(tmp, 'data/preview-queue.json'), 'utf8'));
+    q.items.push({
+      source_id: 'demo', source_sha: 'a'.repeat(40), card_id: 'orphan', bucket: 'styles',
+      filename: 'orphan.jpg', image_index: 0, source_url: 'https://raw.githubusercontent.com/o/r/main/orphan.jpg', priority: 5,
+    });
+    writeFileSync(join(tmp, 'data/preview-queue.json'), JSON.stringify(q, null, 2), 'utf8');
+
+    const pendingOrphan = findPendingGalleryItems(tmp);
+    assert.equal(pendingOrphan.needsRebuild, true);
+    assert.ok(pendingOrphan.syncErrors.some((e) => e.includes('orphan')));
+    const syncOrphan = verifyCardsAndGallerySync(tmp);
+    assert.equal(syncOrphan.ok, false);
+    assert.ok(syncOrphan.errors.some((e) => e.includes('media/manifest.json') && e.includes('orphan')));
+    assert.ok(syncOrphan.errors.some((e) => e.includes('preview-queue.json') && e.includes('orphan')));
+    const consOrphan = verifyGalleryConsistency(tmp);
+    assert.equal(consOrphan.ok, false);
+
+    // Case B: unregistered stray file on disk under media/styles/stray.jpg
+    delete mm.files['media/styles/orphan.jpg'];
+    writeFileSync(join(tmp, 'media/manifest.json'), JSON.stringify(mm, null, 2), 'utf8');
+    rmSync(orphanAbs, { force: true });
+    q.items = q.items.filter((it) => it.card_id !== 'orphan');
+    writeFileSync(join(tmp, 'data/preview-queue.json'), JSON.stringify(q, null, 2), 'utf8');
+    writeFileSync(join(tmp, 'media/styles/stray.jpg'), tinyJpg);
+
+    assert.equal(findPendingGalleryItems(tmp).needsRebuild, true);
+    const syncStray = verifyCardsAndGallerySync(tmp);
+    assert.equal(syncStray.ok, false);
+    assert.ok(syncStray.errors.some((e) => e.includes('stray.jpg') && e.includes('孤儿')));
+    assert.equal(verifyGalleryConsistency(tmp).ok, false);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+});
+
+test('#14 round-4 P2: valid URLs with ::digits in path or query pass while trailing extension ::weight and non-URL :: fail', () => {
+  const rules = extractMjRules();
+  for (const okPrompt of [
+    'https://example.org/ref.jpg?range=01::03 cat --v 9',
+    'https://example.org/pic::123 cat --v 9',
+    'https://example.org/pic::front.jpg cat --v 9',
+    'https://example.org/pic::123 cat --sref 123::2 --v 9',
+    'https://[::1]:8080/pic::123?range=01::03#sec::2 cat --v 9',
+  ]) {
+    assert.equal(preflightPrompt(okPrompt, { rules }).ok, true, `should allow: ${okPrompt}`);
+    assert.equal(preflightPrompt(okPrompt, { rules, submit: true }).ok, true, `should allow in submit mode: ${okPrompt}`);
+  }
+  for (const badPrompt of [
+    'https://example.org/pic.jpg::2 cat --v 9',
+    'https://example.org/pic::front.jpg::2 cat --v 9',
+    'https://example.org/pic.png::-0.5 cat --v 9',
+    'https://example.org/pic.jpg:: cat --v 9',
+    'https://example.org/pic::123 ::2 cat --v 9',
+    'https://example.org/ref.jpg?range=01::03 ::2 cat --v 9',
+    'cat ::2 dog --v 9',
+    'cat::2dog --v 9',
+    'cat:: 2 dog --v 9',
+    'still life:: fruit::-0.5 --v 9',
+    '风景::2 森林::1 --v 9',
+  ]) {
+    assert.equal(preflightPrompt(badPrompt, { rules }).ok, false, `should reject: ${badPrompt}`);
+    assert.equal(preflightPrompt(badPrompt, { rules, submit: true }).ok, false, `should reject in submit mode: ${badPrompt}`);
+  }
+});
+
+test('#22 round-4 P2: catches promisify(execFile) and child_process alias bypasses without false positives on non-network tools', () => {
+  // 1. Exact Astra sample: promisify(execFile) without explicit imports
+  const sample1 = scanScriptContentForMjViolations(
+    'scripts/foo.mjs',
+    'const execFileAsync = promisify(execFile);\nawait execFileAsync("curl", ["-sS", item.source_url]);\n',
+  );
+  assert.ok(sample1.some((e) => e.includes('统一下载入口')), `missed promisify(execFile): ${sample1.join('; ')}`);
+
+  // 2. Renamed ESM imports for both child_process and util.promisify
+  const sample2 = scanScriptContentForMjViolations(
+    'scripts/foo.mjs',
+    "import { execFile as ef } from 'node:child_process';\nimport { promisify as pify } from 'node:util';\nconst run = pify(ef);\nawait run('curl', ['-sS', url]);\n",
+  );
+  assert.ok(sample2.some((e) => e.includes('统一下载入口') || e.includes('child_process')), `missed aliased import: ${sample2.join('; ')}`);
+
+  // 3. Namespace import + util.promisify + indirect command variable
+  const sample3 = scanScriptContentForMjViolations(
+    'scripts/foo.mjs',
+    "import * as cp from 'node:child_process';\nimport util from 'node:util';\nconst bin = 'curl';\nconst run = util.promisify(cp.execFile);\nawait run(bin, ['-sS', url]);\n",
+  );
+  assert.ok(sample3.length > 0, 'missed namespace + indirect curl variable');
+
+  // 4. Unified owner still catches redirect flag passed through promisified execFile alias
+  const sample4 = scanScriptContentForMjViolations(
+    'scripts/lib/common.mjs',
+    "const execFileAsync = promisify(execFile);\nawait execFileAsync('curl', ['-Ls', url]);\n",
+  );
+  assert.ok(sample4.some((e) => e.includes('自动跳转') || e.includes('-Ls')), `missed -Ls on promisified curl: ${sample4.join('; ')}`);
+
+  // 5. Legitimate non-network child_process usage (e.g. sips/ffmpeg in build-gallery.mjs) produces zero violations
+  assert.deepEqual(
+    scanScriptContentForMjViolations(
+      'scripts/build-gallery.mjs',
+      "import { execFile } from 'node:child_process';\nimport { promisify } from 'node:util';\nconst execFileAsync = promisify(execFile);\nawait execFileAsync('sips', ['-Z', '512', out]);\n",
+    ),
+    [],
+  );
+});

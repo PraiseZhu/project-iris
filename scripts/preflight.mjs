@@ -157,8 +157,9 @@ function checkValueAgainstSpec(flag, values, spec, { isHd = false, verSpec = nul
 }
 
 /**
- * 剥离正文中的合法 HTTP(S) 网址，但保留附着在网址末尾的 MJ 权重语法（如 url::2、url::-0.5、url::），
- * 同时完整识别路径/查询/IPv6 中含 `::` 的合法网址（如 https://example.org/pic::front.jpg）避免误拦（#14）。
+ * 剥离正文中的合法 HTTP(S) 网址：
+ * - 先完整解析 URL，路径/查询/片段/IPv6 中含 `::` 或 `::数字`（如 `/pic::123`、`?range=01::03`、`/pic::front.jpg`）均放行；
+ * - 仅在 URL 无查询/片段且明确以文件扩展名附着权重（如 `.jpg::2`、`.png::-0.5`）或裸 `::` 结尾时保留尾部权重后缀供后续规则拦截（#14）。
  */
 export function stripUrlsPreserveTrailingWeight(text) {
   return String(text || '').replace(/https?:\/\/\S+/gi, (token) => {
@@ -167,28 +168,31 @@ export function stripUrlsPreserveTrailingWeight(text) {
     const punct = trailingPunct ? trailingPunct[0] : '';
     if (punct) core = core.slice(0, -punct.length);
 
-    const weightMatch = core.match(/(::(?:[+-]?(?:\d+(?:\.\d+)?|\.\d+))?)$/);
-    if (weightMatch) {
-      const candidateUrl = core.slice(0, -weightMatch[1].length);
-      try {
-        const parsed = new URL(candidateUrl);
-        if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname) {
-          return `${weightMatch[1]}${punct}`;
-        }
-      } catch {
-        // Fall through to full URL check
+    // Parse full URL first so valid URLs with ::digits in path/query/hash are never misread as weights (#14)
+    let parsed;
+    try {
+      parsed = new URL(core);
+    } catch {
+      return token;
+    }
+    if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || !parsed.hostname) {
+      return token;
+    }
+
+    // Only strip explicit trailing MJ weight attached to an image/file URL without query/hash:
+    // 1. Bare trailing :: (e.g. https://example.org/pic.jpg:: or https://example.org/pic.jpg:: 2)
+    // 2. File extension + ::<number> (e.g. https://example.org/pic.jpg::2, https://example.org/pic::front.jpg::2, .png::-0.5)
+    if (!parsed.search && !parsed.hash) {
+      if (parsed.pathname.endsWith('::')) {
+        return `::${punct}`;
+      }
+      const extWeightMatch = parsed.pathname.match(/\.[a-z0-9]{2,5}(::[+-]?(?:\d+(?:\.\d+)?|\.\d+))$/i);
+      if (extWeightMatch) {
+        return `${extWeightMatch[1]}${punct}`;
       }
     }
 
-    try {
-      const parsed = new URL(core);
-      if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname) {
-        return punct;
-      }
-    } catch {
-      // Not a valid URL; leave intact so :: is still checked
-    }
-    return token;
+    return punct;
   });
 }
 
