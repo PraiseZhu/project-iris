@@ -1,4 +1,4 @@
-# Project Iris — Midjourney 私有资源库
+# Project Iris — Midjourney 资源库
 
 > **许可声明：仅自用，按各源许可（本仓包含 10 个未声明开源许可的上游仓，必须保持私有）。**
 > **合规声明：本库与维护伙伴绝不自动化访问 `midjourney.com` / `cdn.midjourney.com` / Discord MJ；仅允许每日最多 1 次从 `docs.midjourney.com` 拉取纯文字官方规范快照。**
