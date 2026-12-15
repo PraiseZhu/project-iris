@@ -8,6 +8,7 @@ import {
   CARD_TYPES, ROOT_DIR, detectModelVersion, extractParamsFromPrompt, loadAllCards, todayShanghai,
 } from './lib/common.mjs';
 import { TIPS_GUIDE_PATH, VALID_TIP_VERDICTS, extractMjTips } from './tips.mjs';
+import { loadKitSafe } from './kits.mjs';
 
 const VALID_CHANNELS = new Set(['mivo', 'mj-web']);
 const VALID_TIP_VERDICT_SET = new Set(VALID_TIP_VERDICTS);
@@ -45,8 +46,9 @@ export function createInboxEntry(
     card = null,
     tip = null,
     verdict = null,
+    kit = null,
   },
-  { rootDir = ROOT_DIR, tipsPath = null } = {},
+  { rootDir = ROOT_DIR, tipsPath = null, kitsDir = null } = {},
 ) {
   if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
     throw new Error('缺少 --prompt');
@@ -107,6 +109,19 @@ export function createInboxEntry(
     }
   }
 
+  let resolvedKit = null;
+  if (kit !== null && kit !== undefined) {
+    const kitStr = String(kit).trim();
+    if (!kitStr) {
+      throw new Error('--kit 不能为空');
+    }
+    const kitRes = loadKitSafe(kitStr, { rootDir, kitsDir, allowPath: false });
+    if (!kitRes.ok) {
+      throw new Error(kitRes.errors[0]);
+    }
+    resolvedKit = kitRes.kit.id;
+  }
+
   const resolvedType = CARD_TYPES.includes(type) ? type : 'prompt';
   const date = todayShanghai();
   const host = sanitizeSlug(device || hostname().split('.')[0]);
@@ -160,6 +175,7 @@ export function createInboxEntry(
       card_id: resolvedCard,
       tip: resolvedTip,
       verdict: resolvedVerdict,
+      kit: resolvedKit,
     };
 
     writeFileSync(join(stagingDir, 'entry.json'), `${JSON.stringify(entry, null, 2)}\n`, 'utf8');
@@ -202,6 +218,13 @@ function parseCli(argv) {
         throw new Error(`--verdict 缺少判定值（仅支持 ${VALID_TIP_VERDICTS.join(' | ')}）`);
       }
       opts.verdict = argv[++i];
+    } else if (a === '--kit') {
+      if (i + 1 >= argv.length || !argv[i + 1].trim() || argv[i + 1].startsWith('--')) {
+        throw new Error('--kit 缺少风格套装编号');
+      }
+      opts.kit = argv[++i];
+    } else if (a === '--kits-dir' || a.startsWith('--kits-dir=')) {
+      throw new Error('intake 命令行不支持 --kits-dir，--kit 仅接受 data/kits/ 下的套装编号');
     }
   }
   return opts;

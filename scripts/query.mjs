@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import {
   ROOT_DIR, SPEC_OVERVIEW_PATH, extractMjRules, loadAllCards, loadAllLexicon,
 } from './lib/common.mjs';
+import { queryKitRecipe } from './kits.mjs';
 
 const SYNONYM_GROUPS = [
   ['赛博朋克', '赛博', '赛博科幻', 'cyberpunk', 'neon', 'sci-fi', 'scifi', 'futuristic'],
@@ -208,6 +209,8 @@ export function queryResources(
   };
 }
 
+export { queryKitRecipe };
+
 function parseCli(argv) {
   const opts = {
     query: [],
@@ -219,6 +222,9 @@ function parseCli(argv) {
     json: false,
     target: null,
     includeBlocked: false,
+    kit: null,
+    use: null,
+    kitsDir: null,
   };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -226,8 +232,19 @@ function parseCli(argv) {
     else if (a === '--version' && argv[i + 1]) opts.version = argv[++i];
     else if (a === '--tag' && argv[i + 1]) opts.tag = argv[++i];
     else if (a === '--limit' && argv[i + 1]) opts.limit = Number(argv[++i]) || 10;
-    else if (a === '--target' && argv[i + 1]) opts.target = argv[++i];
-    else if (a === '--include-blocked') opts.includeBlocked = true;
+    else if (a === '--target') {
+      if (i + 1 >= argv.length || !argv[i + 1].trim() || argv[i + 1].startsWith('--')) throw new Error('--target 缺少通道版本参数');
+      opts.target = argv[++i];
+    } else if (a === '--kit') {
+      if (i + 1 >= argv.length || !argv[i + 1].trim() || argv[i + 1].startsWith('--')) throw new Error('--kit 缺少套装编号');
+      opts.kit = argv[++i];
+    } else if (a === '--use') {
+      if (i + 1 >= argv.length || !argv[i + 1].trim() || argv[i + 1].startsWith('--')) throw new Error('--use 缺少用途名称');
+      opts.use = argv[++i];
+    } else if (a === '--kits-dir') {
+      if (i + 1 >= argv.length || !argv[i + 1].trim() || argv[i + 1].startsWith('--')) throw new Error('--kits-dir 缺少目录路径');
+      opts.kitsDir = argv[++i];
+    } else if (a === '--include-blocked') opts.includeBlocked = true;
     else if (a === '--has-preview') opts.hasPreview = true;
     else if (a === '--json') opts.json = true;
     else opts.query.push(a);
@@ -236,8 +253,50 @@ function parseCli(argv) {
 }
 
 function main() {
+  const rawArgs = process.argv.slice(2);
+  const wantJson = rawArgs.includes('--json');
   try {
-    const opts = parseCli(process.argv.slice(2));
+    const opts = parseCli(rawArgs);
+    if (opts.use && !opts.kit) {
+      throw new Error('使用 --use 时必须同时指定 --kit <套装编号>');
+    }
+    if (opts.kit) {
+      const res = queryKitRecipe(opts.kit, {
+        use: opts.use,
+        target: opts.target,
+        kitsDir: opts.kitsDir,
+      });
+      if (!res.ok) {
+        if (opts.json) {
+          console.log(JSON.stringify(res, null, 2));
+        } else {
+          console.error('[query] 风格套装查询失败：');
+          for (const err of res.errors) console.error(`  ✗ ${err}`);
+        }
+        process.exit(1);
+      }
+      if (opts.json) {
+        console.log(JSON.stringify(res, null, 2));
+        return;
+      }
+      console.log(`风格套装：${res.name}（${res.kit}，项目：${res.project}，状态：${res.status}）`);
+      console.log(`  通道：${res.target}`);
+      if (res.use) {
+        console.log(`  用途：${res.use}（${res.ar_flag}）`);
+      } else {
+        const usesSummary = Object.entries(res.uses || {}).map(([k, v]) => `${k} ${v.ar}`).join(' / ');
+        console.log(`  用途：${usesSummary}`);
+      }
+      console.log(`  风格码：${res.sref_flag}`);
+      console.log(`  参数：${res.params || '（无额外参数）'}`);
+      if (res.ar_flag) console.log(`  画幅：${res.ar_flag}`);
+      console.log(`  模板：${res.template}`);
+      console.log(`  配方骨架：${res.skeleton}`);
+      if (res.good_words.length > 0) console.log(`  好用词：${res.good_words.join('、')}`);
+      if (res.avoid_words.length > 0) console.log(`  避用词：${res.avoid_words.join('、')}`);
+      return;
+    }
+
     const q = opts.query.join(' ');
     const out = queryResources(q, opts);
     if (opts.json) {
@@ -261,7 +320,11 @@ function main() {
       if (r.mj_job_url) console.log(`   作品页：${r.mj_job_url}`);
     }
   } catch (e) {
-    console.error(`[query] 失败：${e.message}`);
+    if (wantJson) {
+      console.log(JSON.stringify({ ok: false, errors: [e.message] }, null, 2));
+    } else {
+      console.error(`[query] 失败：${e.message}`);
+    }
     process.exit(1);
   }
 }

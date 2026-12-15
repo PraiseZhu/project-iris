@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "demo-editorial",
+  "name": "示例编辑部套装",
+  "project": "示例项目",
+  "description": "柔和胶片颗粒与暖灰编辑风，适用于首屏横幅与社媒配图",
+  "status": "已实测",
+  "updated_at": "2026-12-15",
+  "channels": {
+    "mivo-8.2": {
+      "sref": [
+        { "code": "3912808766", "weight": 2, "card_id": "jf-sref-3912808766" },
+        { "code": "3914796842", "weight": 3.5, "card_id": "jf-sref-3914796842" }
+      ],
+      "params": "--sw 250 --s 200"
+    }
+  },
+  "uses": {
+    "首屏": { "ar": "16:9", "note": "页面顶部首屏横幅" },
+    "社媒": { "ar": "3:4", "note": "竖版社媒配图" }
+  },
+  "template": "{主体}，{场景与光线}，干净构图，留白充足",
+  "good_words": ["editorial lighting", "matte texture", "clean composition"],
+  "avoid_words": ["neon", "3d render", "赛博朋克"],
+  "examples": {
+    "good": [
+      { "ref": "mine-2026-12-15-fixture-a1b2c3d4", "note": "色调稳定，画面干净" }
+    ],
+    "bad": [
+      { "ref": "9cf452c3-4d61-4bab-872e-45dfa9ebda72", "note": "背景过暗，细节糊" }
+    ]
+  }
+}
