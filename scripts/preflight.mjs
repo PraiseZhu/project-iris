@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ROOT_DIR, SPEC_OVERVIEW_PATH, extractMjRules, loadAllCards } from './lib/common.mjs';
 import { TIPS_GUIDE_PATH, evaluateTips } from './tips.mjs';
+import { evaluateKitPreflight } from './kits.mjs';
 
 function tokenizeParams(paramSegment) {
   const tokens = [];
@@ -218,7 +219,18 @@ function checkSubmitModeConstraints(raw, tokens, r, { errors, warnings, suggesti
 
 export function preflightPrompt(
   prompt,
-  { video = false, submit = false, rules = null, specPath = SPEC_OVERVIEW_PATH, tips = undefined, tipsPath = TIPS_GUIDE_PATH } = {},
+  {
+    video = false,
+    submit = false,
+    rules = null,
+    specPath = SPEC_OVERVIEW_PATH,
+    tips = undefined,
+    tipsPath = TIPS_GUIDE_PATH,
+    kit = null,
+    use = null,
+    rootDir = ROOT_DIR,
+    kitsDir = null,
+  } = {},
 ) {
   const r = rules || extractMjRules(specPath);
   const raw = String(prompt || '').trim();
@@ -293,6 +305,11 @@ export function preflightPrompt(
       }
     }
     const videoVersion = r.video?.model_version || 'video-v1';
+    if (kit !== null && kit !== undefined) {
+      errors.push('视频模式不支持 --kit 风格套装校验');
+    } else if (use !== null && use !== undefined) {
+      errors.push('使用 --use 时必须同时指定 --kit <套装编号>');
+    }
     const hints = evaluateTips({
       body,
       tokens,
@@ -311,6 +328,10 @@ export function preflightPrompt(
       suggestions: [...new Set(suggestions)],
       hints,
     };
+  }
+
+  if (use !== null && use !== undefined && (kit === null || kit === undefined)) {
+    errors.push('使用 --use 时必须同时指定 --kit <套装编号>');
   }
 
   // Image mode: resolve version strictly from mj-rules; NEVER silently fall back on unknown explicit version (#14)
@@ -390,6 +411,24 @@ export function preflightPrompt(
     tipsData: tips,
     tipsPath,
   });
+
+  if (kit !== null && kit !== undefined) {
+    const kitRes = evaluateKitPreflight({
+      kitRef: typeof kit === 'string' ? kit : null,
+      kit: typeof kit === 'object' ? kit : null,
+      use,
+      channel: 'mj-web',
+      versionKey: ver.key,
+      strictChannel: false,
+      body,
+      tokens,
+      rootDir,
+      kitsDir,
+    });
+    for (const e of kitRes.errors) errors.push(e);
+    for (const w of kitRes.warnings) warnings.push(w);
+    for (const h of kitRes.hints) hints.push(h);
+  }
 
   return {
     ok: errors.length === 0,
@@ -558,6 +597,9 @@ export function preflightForMivo(
     video = false,
     tips = undefined,
     tipsPath = TIPS_GUIDE_PATH,
+    kit = null,
+    use = null,
+    kitsDir = null,
   } = {},
 ) {
   if (video) {
@@ -862,6 +904,26 @@ export function preflightForMivo(
     tipsPath,
   });
 
+  if (use !== null && use !== undefined && (kit === null || kit === undefined)) {
+    errors.push('使用 --use 时必须同时指定 --kit <套装编号>');
+  } else if (kit !== null && kit !== undefined) {
+    const kitRes = evaluateKitPreflight({
+      kitRef: typeof kit === 'string' ? kit : null,
+      kit: typeof kit === 'object' ? kit : null,
+      use,
+      channel: 'mivo',
+      versionKey: ruleKey,
+      strictChannel: true,
+      body,
+      tokens,
+      rootDir,
+      kitsDir,
+    });
+    for (const e of kitRes.errors) errors.push(e);
+    for (const w of kitRes.warnings) warnings.push(w);
+    for (const h of kitRes.hints) hints.push(h);
+  }
+
   return {
     ok: errors.length === 0,
     exitCode: errors.length === 0 ? 0 : 1,
@@ -888,20 +950,71 @@ function main() {
   const args = process.argv.slice(2);
   let video = false;
   let submit = false;
-  let json = false;
+  const json = args.includes('--json');
   let target = null;
   let abilityPath = null;
+  let kit = null;
+  let use = null;
+  let kitsDir = null;
+  const cliErrors = [];
   const parts = [];
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--video-mode') video = true;
     else if (args[i] === '--submit' || args[i] === '--agent-submit') submit = true;
-    else if (args[i] === '--json') json = true;
+    else if (args[i] === '--json') continue;
     else if (args[i] === '--target' && args[i + 1]) target = args[++i];
     else if (args[i] === '--ability' && args[i + 1]) abilityPath = args[++i];
-    else if (args[i] === '--video' && parts.length === 0) video = true;
+    else if (args[i] === '--kit') {
+      if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
+        cliErrors.push('--kit 缺少风格套装编号');
+      } else {
+        kit = args[++i];
+      }
+    } else if (args[i] === '--use') {
+      if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
+        cliErrors.push('--use 缺少用途名称');
+      } else {
+        use = args[++i];
+      }
+    } else if (args[i] === '--kits-dir') {
+      if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
+        cliErrors.push('--kits-dir 缺少目录路径');
+      } else {
+        kitsDir = args[++i];
+      }
+    } else if (args[i] === '--video' && parts.length === 0) video = true;
     else parts.push(args[i]);
   }
   const prompt = parts.join(' ').trim();
+
+  if (cliErrors.length > 0) {
+    const errOut = target !== null
+      ? {
+        ok: false,
+        target,
+        version: null,
+        errors: cliErrors,
+        warnings: [],
+        hints: [],
+        mivo_call: null,
+      }
+      : {
+        ok: false,
+        mode: video ? 'video' : 'image',
+        submit,
+        version: null,
+        errors: cliErrors,
+        warnings: [],
+        suggestions: [],
+        hints: [],
+      };
+    if (json) console.log(JSON.stringify(errOut, null, 2));
+    else {
+      console.error('[preflight] 参数错误：');
+      for (const e of cliErrors) console.error(`  ✗ ${e}`);
+    }
+    process.exit(1);
+  }
 
   if (target !== null) {
     if (target !== 'mivo') {
@@ -971,7 +1084,7 @@ function main() {
       process.exit(2);
     }
 
-    const res = preflightForMivo(prompt, { ability });
+    const res = preflightForMivo(prompt, { ability, kit, use, kitsDir });
     const exitCode = res.exitCode ?? (res.ok ? 0 : 1);
     const printable = {
       ok: res.ok,
@@ -999,7 +1112,7 @@ function main() {
     process.exit(exitCode);
   }
 
-  const result = preflightPrompt(prompt, { video, submit });
+  const result = preflightPrompt(prompt, { video, submit, kit, use, kitsDir });
   if (json) {
     console.log(JSON.stringify(result, null, 2));
   } else if (result.ok) {

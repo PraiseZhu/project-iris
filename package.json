@@ -13,9 +13,10 @@
     "validate:manifest": "node scripts/validate-manifest.mjs",
     "validate:cards": "node scripts/validate-cards.mjs",
     "validate:tips": "node scripts/tips.mjs validate",
+    "validate:kits": "node scripts/kits.mjs validate",
     "check:no-mj": "node scripts/check-no-mj.mjs",
     "check:readme": "node scripts/check-readme.mjs",
-    "test": "node scripts/validate-manifest.mjs && node scripts/validate-cards.mjs && node scripts/tips.mjs validate && node scripts/check-no-mj.mjs && node scripts/check-readme.mjs && node --test tests/*.test.mjs"
+    "test": "node scripts/validate-manifest.mjs && node scripts/validate-cards.mjs && node scripts/tips.mjs validate && node scripts/kits.mjs validate && node scripts/check-no-mj.mjs && node scripts/check-readme.mjs && node --test tests/*.test.mjs"
   },
   "engines": {
     "node": ">=20.0.0"

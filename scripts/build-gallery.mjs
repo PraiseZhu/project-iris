@@ -498,6 +498,7 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
     '- **总入口**：[AGENTS.md](AGENTS.md)（查资源、校验 Prompt、写 inbox、MJ 条款红线）',
     '- **官方规范卡（7 张，含常用创作流程索引）**：[00-overview.md](docs/spec/00-overview.md)（含 `mj-rules` 机器可读规则块） · [01-image-params.md](docs/spec/01-image-params.md) · [02-style-reference.md](docs/spec/02-style-reference.md) · [03-video.md](docs/spec/03-video.md) · [04-niji.md](docs/spec/04-niji.md) · [05-editor.md](docs/spec/05-editor.md) · [06-removed-and-pitfalls.md](docs/spec/06-removed-and-pitfalls.md)',
     '- **选用建议（经验参考）**：[tips.md](docs/guide/tips.md)（含 `mj-tips` 机读块；预检只提示不拦截，实测统计 `node scripts/tips.mjs report`）',
+    '- **风格套装指南（项目锁定配方）**：[kits.md](docs/guide/kits.md)（按通道锁定风格码与用途画幅；校验 `node scripts/kits.mjs validate`）',
     '- **收录真源、清单与第三方许可声明**：[docs/research/upstream-decision-2026-12-13.md](docs/research/upstream-decision-2026-12-13.md) · [upstream/manifest.json](upstream/manifest.json) · [docs/licenses/THIRD_PARTY_NOTICES.md](docs/licenses/THIRD_PARTY_NOTICES.md)',
     '- **官方文档文字快照**：[docs/official/snapshot.json](docs/official/snapshot.json)（仅拉取 `docs.midjourney.com` 文字，用于每日哈希对比）',
     '- **本地自检**：`npm test`（跑清单/资源卡/MJ 禁访/README 与媒体上限/单元测试）',
