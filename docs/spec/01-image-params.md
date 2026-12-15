@@ -48,7 +48,7 @@
 - **最佳实践**：
   - 拉丁字母（英文短词或短句）最稳；V9 也更能胜任较长段落。
   - 若字形变形或多余装饰，可加 `--raw`、降低 `--s`（如 `--s 50`），或开启 `--thinking`。
-  - 局部错字可用网页 Editor（Select 局部重绘）修正；Discord 端的 Vary Region 仅作人类用户参考（agent 严禁访问 Discord）。
+  - 局部错字可用网页图片页的 **Select** 局部重绘修正（旧独立 Editor 入口已被 Edit Model 工具集取代）；Discord 端的 Vary Region 仅作人类用户参考（agent 严禁访问 Discord）。
 
 ## 语法铁律
 

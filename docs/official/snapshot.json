@@ -1,8 +1,8 @@
 {
   "source": "https://docs.midjourney.com/hc/api/v2/en-us/articles.json",
-  "fetched_at": "2026-12-15T04:02:24.411Z",
+  "fetched_at": "2026-12-15T22:00:18.280Z",
   "article_count": 107,
-  "overall_sha256": "b448d9e1de52319bf9eedfe41a0b30f6452d6939d15f1cb31e0a0c3fc56e186e",
+  "overall_sha256": "10ce6a7aa19b8b62aeafde5c28399b0bb438864900aa30daebeab39c3054ec32",
   "articles": [
     {
       "id": 25384024738573,
@@ -439,10 +439,10 @@
     {
       "id": 32497889043981,
       "title": "Describe",
-      "updated_at": "2026-08-28T20:52:36Z",
+      "updated_at": "2026-12-15T21:41:45Z",
       "html_url": "https://docs.midjourney.com/hc/en-us/articles/32497889043981-Describe",
       "file": "articles/32497889043981-describe.md",
-      "sha256": "1e9de3a3636260eb36ab1fb44a0325c847981771d311af122d8631a022e07214"
+      "sha256": "3ae6723a8afa90e17dc182f5badb56c7948962891e13ce081943c91776a87aaf"
     },
     {
       "id": 32502277092109,
@@ -655,10 +655,10 @@
     {
       "id": 33329329805581,
       "title": "Modifying Your Creations",
-      "updated_at": "2026-12-08T22:44:19Z",
+      "updated_at": "2026-12-15T20:04:16Z",
       "html_url": "https://docs.midjourney.com/hc/en-us/articles/33329329805581-Modifying-Your-Creations",
       "file": "articles/33329329805581-modifying-your-creations.md",
-      "sha256": "08c2a4be1e63887a3f6f314eeb29a32d6184f5e3f068bc176c659f68c6efe174"
+      "sha256": "db0a9c595d536dd2b3161c8c14fe513cad34a572718f76f046b8c39d15845b00"
     },
     {
       "id": 33329374594957,
@@ -783,26 +783,26 @@
     {
       "id": 41117938447629,
       "title": "Profiles",
-      "updated_at": "2026-03-24T22:03:13Z",
+      "updated_at": "2026-12-15T19:49:58Z",
       "html_url": "https://docs.midjourney.com/hc/en-us/articles/41117938447629-Profiles",
       "file": "articles/41117938447629-profiles.md",
-      "sha256": "461c8a0635c78625b2c848c3bd966824bc628be98475adcdff9b922fe7c5e9b3"
+      "sha256": "5268a038a17255fdc5d8efe20f24e7b5dd54e6ca18d72d82d910a6f0d004e9cc"
     },
     {
       "id": 41268334793613,
       "title": "Transitioning to Web",
-      "updated_at": "2026-06-11T17:08:14Z",
+      "updated_at": "2026-12-15T19:16:22Z",
       "html_url": "https://docs.midjourney.com/hc/en-us/articles/41268334793613-Transitioning-to-Web",
       "file": "articles/41268334793613-transitioning-to-web.md",
-      "sha256": "a34bb1acbc06aac439a6a74e577d1bc03bbbbddfe41d1a6514940b8d4cfe031d"
+      "sha256": "0143dda8eec81dcbcb9bfceb50cb25ada5f0683f69ba8cee8024d7befed9ef5b"
     },
     {
       "id": 41308374558221,
       "title": "Style Creator",
-      "updated_at": "2026-07-27T16:08:32Z",
+      "updated_at": "2026-12-15T16:54:12Z",
       "html_url": "https://docs.midjourney.com/hc/en-us/articles/41308374558221-Style-Creator",
       "file": "articles/41308374558221-style-creator.md",
-      "sha256": "1617ff146d953cac595dce20162adc01b31e68987b342885256c6a52d6e56031"
+      "sha256": "7244254f7d8f42129de681f5ba410192794a31747d739973b6438966aff595fc"
     },
     {
       "id": 42428820154765,
@@ -839,10 +839,10 @@
     {
       "id": 48495453462797,
       "title": "Edit Model",
-      "updated_at": "2026-09-24T20:02:59Z",
+      "updated_at": "2026-12-15T20:18:11Z",
       "html_url": "https://docs.midjourney.com/hc/en-us/articles/48495453462797-Edit-Model",
       "file": "articles/48495453462797-edit-model.md",
-      "sha256": "98a304a84c889151e78b23916029faf3b8408c7641f20684ef6a9bc5d83d3ed2"
+      "sha256": "97d2ad5d414eb25d87062beabe942ca2c2008c2267ea56b3ada8eb2bff91ef86"
     },
     {
       "id": 51096804557965,

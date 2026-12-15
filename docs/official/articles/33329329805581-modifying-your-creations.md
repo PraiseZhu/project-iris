@@ -1,9 +1,9 @@
 # Modifying Your Creations
 
 - id: 33329329805581
-- updated_at: 2026-12-08T22:44:19Z
+- updated_at: 2026-12-15T20:04:16Z
 - html_url: https://docs.midjourney.com/hc/en-us/articles/33329329805581-Modifying-Your-Creations
-- sha256: 08c2a4be1e63887a3f6f314eeb29a32d6184f5e3f068bc176c659f68c6efe174
+- sha256: db0a9c595d536dd2b3161c8c14fe513cad34a572718f76f046b8c39d15845b00
 
 ### You've generated your first Midjourney image—now what? Learn about our tools for modifying your images!
 
@@ -11,7 +11,7 @@ Once you've made an image with Midjourney, your creative journey doesn't have to
 To get started, click on an image from your Create or Organize pages to open it and reveal more options.
 The Midjourney website has a new look! We've updated this article, but other articles may still show the older layout during the transition.
 
-Note: This interface has replaced the Editor interface in the new update.
+Note: This interface replaces the Editor. For uploaded images, only the Edit Model prompt box and Animate are available at first. Once you make an edit, your new images will unlock all the tools listed below.
 
 #### Track Your History
 
