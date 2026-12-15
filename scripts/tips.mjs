@@ -252,40 +252,86 @@ export function countBodyWords(body) {
   return latinWords + Math.ceil(cjkCount / 2);
 }
 
-function matchTriggerNode(node, ctx) {
-  if (!isPlainObject(node)) return false;
+function matchTriggerNode(node, ctx, depth = 0) {
+  if (!isPlainObject(node) || depth > 4) return false;
+  const keys = Object.keys(node);
+  if (keys.length === 0) return false;
+  for (const k of keys) {
+    if (!ALLOWED_TRIGGER_KEYS.has(k)) return false;
+  }
 
-  if (Array.isArray(node.any_of)) {
-    const anyMatched = node.any_of.some((sub) => matchTriggerNode(sub, ctx));
+  if ('any_of' in node) {
+    if (!Array.isArray(node.any_of) || node.any_of.length === 0) return false;
+    const anyMatched = node.any_of.some((sub) => matchTriggerNode(sub, ctx, depth + 1));
     if (!anyMatched) return false;
   }
-  if (Array.isArray(node.has_any_flag)) {
+  if ('has_any_flag' in node) {
+    if (!Array.isArray(node.has_any_flag) || node.has_any_flag.length === 0) return false;
+    if (node.has_any_flag.some((f) => typeof f !== 'string' || !f.startsWith('--'))) return false;
     const ok = node.has_any_flag.some((f) => ctx.flagSet.has(f.toLowerCase()));
     if (!ok) return false;
   }
-  if (Array.isArray(node.has_all_flags)) {
+  if ('has_all_flags' in node) {
+    if (!Array.isArray(node.has_all_flags) || node.has_all_flags.length === 0) return false;
+    if (node.has_all_flags.some((f) => typeof f !== 'string' || !f.startsWith('--'))) return false;
     const ok = node.has_all_flags.every((f) => ctx.flagSet.has(f.toLowerCase()));
     if (!ok) return false;
   }
-  if (Array.isArray(node.without_flags)) {
+  if ('without_flags' in node) {
+    if (!Array.isArray(node.without_flags) || node.without_flags.length === 0) return false;
+    if (node.without_flags.some((f) => typeof f !== 'string' || !f.startsWith('--'))) return false;
     const hasForbidden = node.without_flags.some((f) => ctx.flagSet.has(f.toLowerCase()));
     if (hasForbidden) return false;
   }
-  if (typeof node.body_has_quotes === 'boolean') {
+  if ('body_has_quotes' in node) {
+    if (typeof node.body_has_quotes !== 'boolean') return false;
     if (ctx.bodyHasQuotes !== node.body_has_quotes) return false;
   }
-  if (typeof node.body_regex === 'string') {
-    if (!new RegExp(node.body_regex, 'i').test(ctx.body)) return false;
+  if ('body_regex' in node) {
+    if (typeof node.body_regex !== 'string' || !node.body_regex.trim()) return false;
+    let re;
+    try {
+      re = new RegExp(node.body_regex, 'i');
+    } catch {
+      return false;
+    }
+    if (!re.test(ctx.body)) return false;
   }
-  if (typeof node.not_body_regex === 'string') {
-    if (new RegExp(node.not_body_regex, 'i').test(ctx.body)) return false;
+  if ('not_body_regex' in node) {
+    if (typeof node.not_body_regex !== 'string' || !node.not_body_regex.trim()) return false;
+    let re;
+    try {
+      re = new RegExp(node.not_body_regex, 'i');
+    } catch {
+      return false;
+    }
+    if (re.test(ctx.body)) return false;
   }
-  if (typeof node.min_body_words === 'number') {
+  if ('min_body_words' in node) {
+    if (typeof node.min_body_words !== 'number' || !Number.isFinite(node.min_body_words) || node.min_body_words < 0) {
+      return false;
+    }
     if (ctx.bodyWords < node.min_body_words) return false;
   }
-  if (typeof node.max_body_words === 'number') {
+  if ('max_body_words' in node) {
+    if (typeof node.max_body_words !== 'number' || !Number.isFinite(node.max_body_words) || node.max_body_words < 0) {
+      return false;
+    }
     if (ctx.bodyWords > node.max_body_words) return false;
   }
+  return true;
+}
+
+function isUsableRuntimeTip(tip) {
+  if (!isPlainObject(tip)) return false;
+  if (typeof tip.id !== 'string' || !tip.id.length || /\s/.test(tip.id)) return false;
+  if (typeof tip.text !== 'string' || !tip.text.trim()) return false;
+  if (typeof tip.status !== 'string' || !VALID_STATUS_SET.has(tip.status)) return false;
+  if (tip.status === '已推翻') return false;
+  if (!Array.isArray(tip.applies_to) || tip.applies_to.length === 0) return false;
+  const triggerErrors = [];
+  validateTriggerNode(tip.trigger, tip.id, triggerErrors);
+  if (triggerErrors.length > 0) return false;
   return true;
 }
 
@@ -301,10 +347,19 @@ export function evaluateTips({
   let data = tipsData;
   if (data === null) return [];
   if (data === undefined) {
-    if (!existsSync(tipsPath)) return [];
-    data = extractMjTips(tipsPath);
+    try {
+      if (typeof tipsPath !== 'string' || !tipsPath || !existsSync(tipsPath)) return [];
+      data = extractMjTips(tipsPath);
+    } catch {
+      return [];
+    }
   }
-  const tipsList = Array.isArray(data) ? data : (Array.isArray(data?.tips) ? data.tips : []);
+  let tipsList;
+  try {
+    tipsList = Array.isArray(data) ? data : (Array.isArray(data?.tips) ? data.tips : []);
+  } catch {
+    return [];
+  }
   if (tipsList.length === 0) return [];
 
   const targetKey = `${channel}-${versionKey}`;
@@ -323,15 +378,18 @@ export function evaluateTips({
 
   const hints = [];
   for (const tip of tipsList) {
-    if (!isPlainObject(tip)) continue;
-    if (tip.status === '已推翻') continue;
-    if (!Array.isArray(tip.applies_to) || !tip.applies_to.includes(targetKey)) continue;
-    if (matchTriggerNode(tip.trigger, ctx)) {
-      hints.push({
-        id: tip.id,
-        text: tip.text,
-        status: tip.status,
-      });
+    try {
+      if (!isUsableRuntimeTip(tip)) continue;
+      if (!tip.applies_to.includes(targetKey)) continue;
+      if (matchTriggerNode(tip.trigger, ctx)) {
+        hints.push({
+          id: tip.id,
+          text: tip.text,
+          status: tip.status,
+        });
+      }
+    } catch {
+      // Skip malformed tip entry so tips never break or alter preflight outcome
     }
   }
   return hints;

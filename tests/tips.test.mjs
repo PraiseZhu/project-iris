@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import {
-  cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync,
+  cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -462,4 +462,263 @@ test('review regressions: URL stripping, strict whitespace validation, report fa
   const missingRootVal = runNode(TIPS_SCRIPT, ['report', '--root']);
   assert.equal(missingRootVal.status, 1);
   assert.match(missingRootVal.stderr, /--root/);
+});
+
+test('fault tolerance: broken tips file or malformed tips never crash or alter preflight outcome while validate stays strict', () => {
+  const rules = extractMjRules();
+  const ability = JSON.parse(readFileSync(MIVO_ABILITY_FIXTURE, 'utf8'));
+  const webPrompt = 'a cat --v 9';
+  const videoPrompt = 'slow dolly in --motion low --bs 2';
+  const mivoPrompt = '"OPEN" neon sign at night';
+
+  const baseWeb = preflightPrompt(webPrompt, { rules, tips: null });
+  const baseVideo = preflightPrompt(videoPrompt, { video: true, rules, tips: null });
+  const baseMivo = preflightForMivo(mivoPrompt, { ability, cardsIndex: new Map(), tips: null });
+
+  const faultCases = [
+    {
+      name: 'missing-mj-tips-block',
+      content: '# 选用建议\n\n没有 mj-tips 代码块。\n',
+    },
+    {
+      name: 'broken-json-syntax',
+      content: '# 选用建议\n\n```json mj-tips\n{\n  "schema_version": 1,\n  "tips": [{ "id": "T1",, }]\n}\n```\n',
+    },
+    {
+      name: 'bad-body-regex',
+      content: makeTipsMarkdown({
+        schema_version: 1,
+        tips: [
+          {
+            id: 'T1',
+            text: '非法正向正则',
+            applies_to: ['mj-web-9', 'mj-web-video-v1', 'mivo-8.2'],
+            source: { url: 'https://example.com/guide', date: '2026-12-15' },
+            status: '待实测',
+            trigger: { body_regex: '[' },
+          },
+        ],
+      }),
+    },
+    {
+      name: 'bad-not-body-regex',
+      content: makeTipsMarkdown({
+        schema_version: 1,
+        tips: [
+          {
+            id: 'T1',
+            text: '非法反向正则',
+            applies_to: ['mj-web-9', 'mj-web-video-v1', 'mivo-8.2'],
+            source: { url: 'https://example.com/guide', date: '2026-12-15' },
+            status: '待实测',
+            trigger: { not_body_regex: '(unclosed' },
+          },
+        ],
+      }),
+    },
+    {
+      name: 'non-string-flags',
+      content: makeTipsMarkdown({
+        schema_version: 1,
+        tips: [
+          {
+            id: 'T1',
+            text: 'has_any_flag 非字符串',
+            applies_to: ['mj-web-9', 'mj-web-video-v1', 'mivo-8.2'],
+            source: { url: 'https://example.com/guide', date: '2026-12-15' },
+            status: '待实测',
+            trigger: { has_any_flag: [123] },
+          },
+          {
+            id: 'T2',
+            text: 'has_all_flags 非字符串',
+            applies_to: ['mj-web-9', 'mj-web-video-v1', 'mivo-8.2'],
+            source: { url: 'https://example.com/guide', date: '2026-12-15' },
+            status: '待实测',
+            trigger: { has_all_flags: [null] },
+          },
+          {
+            id: 'T3',
+            text: 'without_flags 非字符串',
+            applies_to: ['mj-web-9', 'mj-web-video-v1', 'mivo-8.2'],
+            source: { url: 'https://example.com/guide', date: '2026-12-15' },
+            status: '待实测',
+            trigger: { without_flags: [{}] },
+          },
+        ],
+      }),
+    },
+    {
+      name: 'empty-trigger-object',
+      content: makeTipsMarkdown({
+        schema_version: 1,
+        tips: [
+          {
+            id: 'T1',
+            text: '空 trigger 不得命中',
+            applies_to: ['mj-web-9', 'mj-web-video-v1', 'mivo-8.2'],
+            source: { url: 'https://example.com/guide', date: '2026-12-15' },
+            status: '待实测',
+            trigger: {},
+          },
+        ],
+      }),
+    },
+    {
+      name: 'wrong-trigger-field-types',
+      content: makeTipsMarkdown({
+        schema_version: 1,
+        tips: [
+          {
+            id: 'T1',
+            text: 'trigger 字段类型错不得回退命中',
+            applies_to: ['mj-web-9', 'mj-web-video-v1', 'mivo-8.2'],
+            source: { url: 'https://example.com/guide', date: '2026-12-15' },
+            status: '待实测',
+            trigger: { has_any_flag: '--sref', body_has_quotes: 'yes' },
+          },
+          {
+            id: 'T2',
+            text: 'any_of 含非法分支整条跳过',
+            applies_to: ['mj-web-9', 'mj-web-video-v1', 'mivo-8.2'],
+            source: { url: 'https://example.com/guide', date: '2026-12-15' },
+            status: '待实测',
+            trigger: { any_of: [{ body_has_quotes: true }, { body_regex: '[' }] },
+          },
+        ],
+      }),
+    },
+    {
+      name: 'missing-id-text-status',
+      content: makeTipsMarkdown({
+        schema_version: 1,
+        tips: [
+          {
+            applies_to: ['mj-web-9', 'mj-web-video-v1', 'mivo-8.2'],
+            trigger: { body_regex: '.' },
+          },
+          {
+            id: 'T1',
+            applies_to: ['mj-web-9', 'mj-web-video-v1', 'mivo-8.2'],
+            status: '待实测',
+            trigger: { body_regex: '.' },
+          },
+          {
+            id: 'T2',
+            text: '缺 status',
+            applies_to: ['mj-web-9', 'mj-web-video-v1', 'mivo-8.2'],
+            trigger: { body_regex: '.' },
+          },
+        ],
+      }),
+    },
+  ];
+
+  const tmp = realpathSync(makeTempDir('iris-tips-fault-'));
+  try {
+    // Build minimal isolated workspace so CLI tests exercise the real default TIPS_GUIDE_PATH resolution
+    cpSync(join(ROOT_DIR, 'package.json'), join(tmp, 'package.json'));
+    cpSync(join(ROOT_DIR, 'scripts'), join(tmp, 'scripts'), { recursive: true });
+    mkdirSync(join(tmp, 'docs/spec'), { recursive: true });
+    cpSync(join(ROOT_DIR, 'docs/spec/00-overview.md'), join(tmp, 'docs/spec/00-overview.md'));
+    mkdirSync(join(tmp, 'docs/guide'), { recursive: true });
+    mkdirSync(join(tmp, 'tests/fixtures'), { recursive: true });
+    cpSync(MIVO_ABILITY_FIXTURE, join(tmp, 'tests/fixtures/mivo-mj-ability-2026-12-14.json'));
+
+    const tmpPreflight = join(tmp, 'scripts/preflight.mjs');
+    const tmpTipsPath = join(tmp, 'docs/guide/tips.md');
+
+    const runCli = (args) => spawnSync(process.execPath, [tmpPreflight, ...args], {
+      encoding: 'utf8',
+      cwd: tmp,
+    });
+
+    // Baseline CLI runs with no docs/guide/tips.md (equivalent to tips: null)
+    const baseCliWeb = runCli(['--json', webPrompt]);
+    assert.equal(baseCliWeb.status, 0);
+    const baseCliWebJson = JSON.parse(baseCliWeb.stdout);
+
+    const baseCliMivo = runCli([
+      '--target', 'mivo',
+      '--ability', 'tests/fixtures/mivo-mj-ability-2026-12-14.json',
+      '--json',
+      mivoPrompt,
+    ]);
+    assert.equal(baseCliMivo.status, 0);
+    const baseCliMivoJson = JSON.parse(baseCliMivo.stdout);
+
+    for (const fc of faultCases) {
+      writeFileSync(tmpTipsPath, fc.content, 'utf8');
+
+      // 1. Programmatic APIs match tips: null identically
+      const webRes = preflightPrompt(webPrompt, { rules, tipsPath: tmpTipsPath });
+      assert.deepEqual(webRes, baseWeb, `${fc.name}: preflightPrompt(web) diverged from tips:null`);
+
+      const videoRes = preflightPrompt(videoPrompt, { video: true, rules, tipsPath: tmpTipsPath });
+      assert.deepEqual(videoRes, baseVideo, `${fc.name}: preflightPrompt(video) diverged from tips:null`);
+
+      const mivoRes = preflightForMivo(mivoPrompt, { ability, cardsIndex: new Map(), tipsPath: tmpTipsPath });
+      assert.deepEqual(mivoRes, baseMivo, `${fc.name}: preflightForMivo diverged from tips:null`);
+
+      // 2. CLI web & mivo exit codes and parsed JSON match baseline identically
+      const cliWeb = runCli(['--json', webPrompt]);
+      assert.equal(cliWeb.status, baseCliWeb.status, `${fc.name}: CLI web exit code changed, stderr=${cliWeb.stderr}`);
+      assert.deepEqual(JSON.parse(cliWeb.stdout), baseCliWebJson, `${fc.name}: CLI web JSON diverged`);
+
+      const cliWebText = runCli([webPrompt]);
+      assert.equal(cliWebText.status, 0, `${fc.name}: CLI web text exit code changed`);
+      assert.doesNotMatch(cliWebText.stdout, /建议|undefined/, `${fc.name}: CLI web text leaked hint`);
+
+      const cliMivo = runCli([
+        '--target', 'mivo',
+        '--ability', 'tests/fixtures/mivo-mj-ability-2026-12-14.json',
+        '--json',
+        mivoPrompt,
+      ]);
+      assert.equal(cliMivo.status, baseCliMivo.status, `${fc.name}: CLI mivo exit code changed, stderr=${cliMivo.stderr}`);
+      assert.deepEqual(JSON.parse(cliMivo.stdout), baseCliMivoJson, `${fc.name}: CLI mivo JSON diverged`);
+
+      // 3. tips.mjs validate MUST still reject every broken file with exit code 1
+      const valRun = runNode(TIPS_SCRIPT, ['validate', tmpTipsPath]);
+      assert.equal(valRun.status, 1, `${fc.name}: tips.mjs validate must stay strict (exit 1)`);
+    }
+
+    // 4. Unreadable tips path (directory instead of file) degrades cleanly without crashing
+    rmSync(tmpTipsPath, { force: true });
+    mkdirSync(tmpTipsPath);
+    const dirWebRes = preflightPrompt(webPrompt, { rules, tipsPath: tmpTipsPath });
+    assert.deepEqual(dirWebRes, baseWeb);
+    const dirCliWeb = runCli(['--json', webPrompt]);
+    assert.equal(dirCliWeb.status, 0);
+    assert.deepEqual(JSON.parse(dirCliWeb.stdout), baseCliWebJson);
+    rmSync(tmpTipsPath, { recursive: true, force: true });
+
+    // 5. Partial corruption: malformed tip is skipped while valid sibling tip still emits normally
+    writeFileSync(
+      tmpTipsPath,
+      makeTipsMarkdown({
+        schema_version: 1,
+        tips: [
+          {
+            applies_to: ['mj-web-9'],
+            trigger: { body_regex: '[' },
+          },
+          {
+            id: 'T1',
+            text: '有效提示照常输出',
+            applies_to: ['mj-web-9'],
+            source: { url: 'https://example.com/guide', date: '2026-12-15' },
+            status: '待实测',
+            trigger: { body_has_quotes: true },
+          },
+        ],
+      }),
+      'utf8',
+    );
+    const partialRes = preflightPrompt('"OPEN" neon sign at night --v 9', { rules, tipsPath: tmpTipsPath });
+    assert.equal(partialRes.ok, true);
+    assert.deepEqual(partialRes.hints, [{ id: 'T1', text: '有效提示照常输出', status: '待实测' }]);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });
