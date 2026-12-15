@@ -134,6 +134,11 @@ test('#2 redirect safety: blocks redirects to MJ/evil/http/cross-source hosts an
 
   assert.equal(isBlockedMjHost('https://cdn.midjourney.com/123/0_0.png'), true);
   assert.equal(isAllowedOfficialDocsUrl('https://docs.midjourney.com/hc/api/v2/en-us/articles.json?page=2&per_page=100'), true);
+  // 2026-12-15 上游迁移后的分页路径，仅此一条新路径放行
+  assert.equal(isAllowedOfficialDocsUrl('https://docs.midjourney.com/api/v2/help_center/en-us/articles.json?page=2&per_page=100'), true);
+  assert.equal(isAllowedOfficialDocsUrl('https://docs.midjourney.com/api/v2/help_center/zh-cn/articles.json'), false);
+  assert.equal(isAllowedOfficialDocsUrl('https://docs.midjourney.com/api/v2/help_center/en-us/articles.json/../secret'), false);
+  assert.equal(isAllowedOfficialDocsUrl('https://docs.midjourney.com/api/v2/help_center/en-us/articles.json?page=2&token=x'), false);
   assert.equal(isAllowedOfficialDocsUrl('https://docs.midjourney.com/hc/en-us/articles/123'), false);
   assert.equal(isAllowedOfficialDocsUrl('https://evil.example.com/hc/api/v2/en-us/articles.json'), false);
 

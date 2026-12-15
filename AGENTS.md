@@ -90,7 +90,7 @@ node scripts/intake.mjs \
 ## 5. 禁止事项（硬红线）
 
 1. **禁止自动化访问 MJ 站点**：任何脚本、定时任务、维护伙伴都禁止请求 `midjourney.com`、`www.midjourney.com`、`cdn.midjourney.com`、`*.midjourney.com`、`*.mj.run` 及 Discord MJ 频道；不得抓取或下载 MJ 样图。
-   - 唯一例外：`docs.midjourney.com` 公开 Help Center API（`/hc/api/v2/en-us/articles.json`），每天最多拉 1 次纯文字快照。
+   - 唯一例外：`docs.midjourney.com` 公开 Help Center API（`/hc/api/v2/en-us/articles.json`；2026-12-15 起上游分页 `next_page` 迁到 `/api/v2/help_center/en-us/articles.json`，这两条路径同样放行，仍限同一域名与 `per_page`/`page`/`sort_by`/`sort_order` 四个查询键），每天最多拉 1 次纯文字快照。
    - `mj_job_url` 只作文本链接供人点开，任何脚本不得请求。
 2. **两个出图通道（仅用户当次要求出图时提交）**：
    - **Mivo 通道（默认）**：用户当次要求出 MJ 图时，默认通过企业版 Mivo 插件（`mivo.image.midjourney`）提交；提交前须实时读取 `aigc_ability` 并通过 `node scripts/preflight.mjs --target mivo --ability <path> --json`。
