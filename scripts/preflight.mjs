@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ROOT_DIR, SPEC_OVERVIEW_PATH, extractMjRules, loadAllCards } from './lib/common.mjs';
+import { TIPS_GUIDE_PATH, evaluateTips } from './tips.mjs';
 
 function tokenizeParams(paramSegment) {
   const tokens = [];
@@ -217,7 +218,7 @@ function checkSubmitModeConstraints(raw, tokens, r, { errors, warnings, suggesti
 
 export function preflightPrompt(
   prompt,
-  { video = false, submit = false, rules = null, specPath = SPEC_OVERVIEW_PATH } = {},
+  { video = false, submit = false, rules = null, specPath = SPEC_OVERVIEW_PATH, tips = undefined, tipsPath = TIPS_GUIDE_PATH } = {},
 ) {
   const r = rules || extractMjRules(specPath);
   const raw = String(prompt || '').trim();
@@ -234,6 +235,7 @@ export function preflightPrompt(
       errors: ['提示词为空'],
       warnings,
       suggestions,
+      hints: [],
     };
   }
 
@@ -290,14 +292,24 @@ export function preflightPrompt(
         else warnings.push(c.reason);
       }
     }
+    const videoVersion = r.video?.model_version || 'video-v1';
+    const hints = evaluateTips({
+      body,
+      tokens,
+      channel: 'mj-web',
+      versionKey: videoVersion,
+      tipsData: tips,
+      tipsPath,
+    });
     return {
       ok: errors.length === 0,
       mode: 'video',
       submit,
-      version: r.video?.model_version || 'video-v1',
+      version: videoVersion,
       errors,
       warnings,
       suggestions: [...new Set(suggestions)],
+      hints,
     };
   }
 
@@ -315,6 +327,7 @@ export function preflightPrompt(
       errors,
       warnings,
       suggestions: [...new Set(suggestions)],
+      hints: [],
     };
   }
 
@@ -369,6 +382,15 @@ export function preflightPrompt(
     }
   }
 
+  const hints = evaluateTips({
+    body,
+    tokens,
+    channel: 'mj-web',
+    versionKey: ver.key,
+    tipsData: tips,
+    tipsPath,
+  });
+
   return {
     ok: errors.length === 0,
     mode: 'image',
@@ -377,6 +399,7 @@ export function preflightPrompt(
     errors,
     warnings,
     suggestions: [...new Set(suggestions)],
+    hints,
   };
 }
 
@@ -533,6 +556,8 @@ export function preflightForMivo(
     rootDir = ROOT_DIR,
     specPath = SPEC_OVERVIEW_PATH,
     video = false,
+    tips = undefined,
+    tipsPath = TIPS_GUIDE_PATH,
   } = {},
 ) {
   if (video) {
@@ -543,6 +568,7 @@ export function preflightForMivo(
       version: null,
       errors: ['Mivo 的 MJ 视频当前不可用，禁止经 Mivo 提交视频任务'],
       warnings: [],
+      hints: [],
       mivo_call: null,
     };
   }
@@ -562,6 +588,7 @@ export function preflightForMivo(
       version: null,
       errors: [abilityErr],
       warnings: [],
+      hints: [],
       mivo_call: null,
     };
   }
@@ -577,6 +604,7 @@ export function preflightForMivo(
       version: null,
       errors: ['提示词为空'],
       warnings: [],
+      hints: [],
       mivo_call: null,
     };
   }
@@ -596,6 +624,7 @@ export function preflightForMivo(
       version: null,
       errors: ['Mivo 的 MJ 视频当前不可用，禁止经 Mivo 提交视频任务'],
       warnings: [],
+      hints: [],
       mivo_call: null,
     };
   }
@@ -615,6 +644,7 @@ export function preflightForMivo(
       version: null,
       errors,
       warnings,
+      hints: [],
       mivo_call: null,
     };
   }
@@ -644,6 +674,7 @@ export function preflightForMivo(
         version: val ? `niji${val}` : 'niji',
         errors,
         warnings,
+        hints: [],
         mivo_call: null,
       };
     }
@@ -664,6 +695,7 @@ export function preflightForMivo(
         version: val || null,
         errors,
         warnings,
+        hints: [],
         mivo_call: null,
       };
     }
@@ -678,6 +710,7 @@ export function preflightForMivo(
         version: null,
         errors: ['能力文件 models[0].enabledVersions 中未找到默认 --v 版本'],
         warnings: [],
+        hints: [],
         mivo_call: null,
       };
     }
@@ -694,6 +727,7 @@ export function preflightForMivo(
       version: ruleKey || selectedEnabledVersion,
       errors,
       warnings,
+      hints: [],
       mivo_call: null,
     };
   }
@@ -708,13 +742,14 @@ export function preflightForMivo(
       version: ruleKey,
       errors: [`能力文件 request.variants 缺少 ${selectedEnabledVersion} 定义`],
       warnings: [],
+      hints: [],
       mivo_call: null,
     };
   }
 
   // 3. Reuse existing preflightPrompt with resolved version and submit=true
   const promptForBase = explicitVersion ? raw : `${raw} ${selectedEnabledVersion}`;
-  const baseRes = preflightPrompt(promptForBase, { submit: true, rules: r });
+  const baseRes = preflightPrompt(promptForBase, { submit: true, rules: r, tips: null });
   for (const e of baseRes.errors) {
     if (!errors.includes(e)) errors.push(e);
   }
@@ -818,6 +853,14 @@ export function preflightForMivo(
   }
   const cleanedPrompt = [body, ...keptParamParts].filter(Boolean).join(' ').trim();
   const extra = `MJ ${ruleKey}；比例 ${ratio}；payload.smarted=false（关闭提示词润色）；提示词里的参数原样保留`;
+  const hints = evaluateTips({
+    body,
+    tokens,
+    channel: 'mivo',
+    versionKey: ruleKey,
+    tipsData: tips,
+    tipsPath,
+  });
 
   return {
     ok: errors.length === 0,
@@ -826,6 +869,7 @@ export function preflightForMivo(
     version: ruleKey,
     errors,
     warnings,
+    hints,
     mivo_call: errors.length === 0
       ? {
         tool: 'aigc_run',
@@ -867,6 +911,7 @@ function main() {
         version: null,
         errors: [`不支持的 --target 值：${target}（当前仅支持 mivo）`],
         warnings: [],
+        hints: [],
         mivo_call: null,
       };
       if (json) console.log(JSON.stringify(errOut, null, 2));
@@ -881,6 +926,7 @@ function main() {
         version: null,
         errors: ['Mivo 的 MJ 视频当前不可用，禁止经 Mivo 提交视频任务'],
         warnings: [],
+        hints: [],
         mivo_call: null,
       };
       if (json) console.log(JSON.stringify(errOut, null, 2));
@@ -898,6 +944,7 @@ function main() {
         version: null,
         errors: [msg],
         warnings: [],
+        hints: [],
         mivo_call: null,
       };
       if (json) console.log(JSON.stringify(errOut, null, 2));
@@ -916,6 +963,7 @@ function main() {
         version: null,
         errors: [msg],
         warnings: [],
+        hints: [],
         mivo_call: null,
       };
       if (json) console.log(JSON.stringify(errOut, null, 2));
@@ -931,6 +979,7 @@ function main() {
       version: res.version,
       errors: res.errors,
       warnings: res.warnings,
+      hints: res.hints || [],
       mivo_call: res.mivo_call,
     };
     if (json) {
@@ -938,12 +987,14 @@ function main() {
     } else if (res.ok) {
       console.log(`[preflight] 通过（通道=mivo，版本=MJ ${res.version}）`);
       for (const w of res.warnings) console.log(`  ⚠ 提示：${w}`);
+      for (const h of res.hints || []) console.log(`  💡 建议 [${h.id}]（${h.status}）：${h.text}`);
       console.log(`  → prompt: ${res.mivo_call.args.prompt}`);
       console.log(`  → extra:  ${res.mivo_call.args.extra}`);
     } else {
       console.error(`[preflight] 未通过（通道=mivo，版本=${res.version || 'unknown'}）：`);
       for (const e of res.errors) console.error(`  ✗ ${e}`);
       for (const w of res.warnings) console.error(`  ⚠ ${w}`);
+      for (const h of res.hints || []) console.error(`  💡 建议 [${h.id}]（${h.status}）：${h.text}`);
     }
     process.exit(exitCode);
   }
@@ -954,11 +1005,13 @@ function main() {
   } else if (result.ok) {
     console.log(`[preflight] 通过（模式=${result.mode}${result.submit ? '/代点' : ''}，版本=${result.version}）`);
     for (const w of result.warnings) console.log(`  ⚠ 提示：${w}`);
+    for (const h of result.hints || []) console.log(`  💡 建议 [${h.id}]（${h.status}）：${h.text}`);
   } else {
     console.error(`[preflight] 未通过（模式=${result.mode}${result.submit ? '/代点' : ''}，版本=${result.version}）：`);
     for (const e of result.errors) console.error(`  ✗ ${e}`);
     for (const w of result.warnings) console.error(`  ⚠ ${w}`);
     for (const s of result.suggestions) console.error(`  → 建议：${s}`);
+    for (const h of result.hints || []) console.error(`  💡 建议 [${h.id}]（${h.status}）：${h.text}`);
   }
   process.exit(result.ok ? 0 : 1);
 }
