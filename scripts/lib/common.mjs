@@ -20,6 +20,11 @@ export const MEDIA_MANIFEST_PATH = join(ROOT_DIR, 'media/manifest.json');
 
 export const ALLOWED_OFFICIAL_DOC_HOST = 'docs.midjourney.com';
 export const ALLOWED_OFFICIAL_DOC_PATH = '/hc/api/v2/en-us/articles.json';
+// 2026-12-15 上游把分页地址迁到 Help Center 新路径（next_page 直接给新地址），两条都要放行。
+export const ALLOWED_OFFICIAL_DOC_PATHS = Object.freeze([
+  ALLOWED_OFFICIAL_DOC_PATH,
+  '/api/v2/help_center/en-us/articles.json',
+]);
 const ALLOWED_OFFICIAL_DOC_QUERY_KEYS = new Set(['per_page', 'page', 'sort_by', 'sort_order']);
 export const BLOCKED_MJ_HOST_SUFFIXES = Object.freeze([
   'midjourney.com',
@@ -546,7 +551,7 @@ export function isAllowedOfficialDocsUrl(url) {
   if (parsed.username || parsed.password) return false;
   if (parsed.port && parsed.port !== '443') return false;
   if (parsed.hostname.toLowerCase() !== ALLOWED_OFFICIAL_DOC_HOST) return false;
-  if (parsed.pathname !== ALLOWED_OFFICIAL_DOC_PATH) return false;
+  if (!ALLOWED_OFFICIAL_DOC_PATHS.includes(parsed.pathname)) return false;
   for (const key of parsed.searchParams.keys()) {
     if (!ALLOWED_OFFICIAL_DOC_QUERY_KEYS.has(key)) return false;
   }
@@ -594,7 +599,9 @@ export function validateRequestUrl(
 ) {
   if (allowDocs) {
     if (!isAllowedOfficialDocsUrl(url)) {
-      throw new Error(`官方文档请求仅允许 ${ALLOWED_OFFICIAL_DOC_HOST}${ALLOWED_OFFICIAL_DOC_PATH}（HTTPS），已拒绝：${url}`);
+      throw new Error(
+        `官方文档请求仅允许 ${ALLOWED_OFFICIAL_DOC_PATHS.map((p) => `${ALLOWED_OFFICIAL_DOC_HOST}${p}`).join(' 或 ')}（HTTPS），已拒绝：${url}`,
+      );
     }
     return;
   }
