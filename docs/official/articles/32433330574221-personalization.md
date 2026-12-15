@@ -1,9 +1,9 @@
 # Personalization
 
 - id: 32433330574221
-- updated_at: 2026-12-09T16:01:25Z
+- updated_at: 2026-12-14T16:05:25Z
 - html_url: https://docs.midjourney.com/hc/en-us/articles/32433330574221-Personalization
-- sha256: 69105593cad43d10bfb2dca04cd541d805105a9f5f95aa6c9c2ab21f4f371193
+- sha256: 87ad5a02808a1faf8387a33ba85bb0e7528a8c68446a3a2f3594431fa6b52932
 
 ### Create custom image styles with Personalization profiles using --p
 
@@ -28,11 +28,11 @@ Here’s how to create a profile:
 - As you choose, watch the progress bar move at the top of the page. Once you’ve selected enough images, your profile will unlock.
 
 To get the most out of your Personalization profiles, we recommend spending more time selecting images. The more images you pick, the better Midjourney gets at tailoring the images to your style.
-You can create multiple profiles for V8.X; however, there is currently no Global V8 Profile. Your Global V7 Profile works in V8.1 and V8.2. V8.X profiles are currently not compatible with V7.
 ## Using Personalization
 
 - Click the Personalization menu under the Imagine bar to select profiles to add to your prompt. If you have a profile ID or code, you can also add --p pID or --p code to the end of your prompt.
-By default, Midjourney's own base style is selected when no other profiles are used. To use one of your profiles, add a check to the box across from the profile.
+By default, Midjourney's own base style is used when no other profiles are selected. To use one of your profiles, add a check to the box across from the profile.
+Use the  Preview all button to see a preview of how each profile may look when applied to your current or last prompt.
 
 #### Using Multiple Profiles
 
@@ -50,7 +50,7 @@ You can create multiple Personalization profiles, each with a different style or
 #### Global Profile
 
 V6, V7, and Niji 6–8 each have a Global Personalization Profile, which is your default profile for that version. Add --p to any prompt to use it. 
-Note: V8.X doesn't have a Global Profile. Instead, --p uses whichever V8.X profile is marked as your default on the Personalization menu under the Imagine bar.
+Note: V8.X and V9 don't have Global Profiles. Instead, --p uses whichever profile was most recently created for (or compatible with) the version you are using.
  Liking images from other members on the Explore page will influence your Global Profiles. Check which version the liked image was made with to see which Global Profile it will affect.
 #### Additional Profiles
 

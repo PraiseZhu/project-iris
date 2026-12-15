@@ -6,10 +6,12 @@
 
 - **对 V9 成图进行编辑时，底层使用更新后的 V8.2 Edit Model**（产出的编辑结果为 V8.2 图像，V9 发布时同步增强了跨场景人脸与角色细节保持能力）。
 - Edit Model 已正式取代旧版的 **Omni Reference（`--oref`）**、**Character Reference（`--cref`）** 与独立 **Retexture** 工具。
-- 新版网页已用详情页右侧 **Creation actions** 取代旧 Editor 独立入口，并在右侧维护完整编辑历史链。
+- **新版网页把独立 Editor 入口换成了 Edit Model 工具集**：大部分功能在 Edit Model 输入框下方的 Creation actions（`Select` 局部编辑、`Reframe` 平移/缩放/改画幅、`Change style` 重绘）；旧的 **Layers（图层）已下线**，**Retexture 由 Change style 取代**，**会话式模式（Conversational mode）在新界面不再提供**（`32764383466893-editor.md`、`35577175650957-resolution.md`）。
+- 新版网页在详情页右侧维护完整编辑历史链。
 - **官方兼容性限制**：
   - Edit Model（`--edit`）**不兼容 `--tile`**（`preflight.mjs` 会拦截 `--edit` 与 `--tile` 混用）。
   - Edit Model 产出的编辑图**暂不兼容 Remix**。
+  - 对 Draft 图的编辑固定输出 SD，不受当前 Resolution 设置影响。
 
 ## 2. 常用编辑操作（网页 Creation actions / Editor）
 

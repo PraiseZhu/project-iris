@@ -1,13 +1,13 @@
 # Midjourney 官方用法总览（V9 基准）
 
-- 核对基准：Midjourney 官方文档文字快照 `docs/official/snapshot.json`（2026-12-14 拉取）
+- 核对基准：Midjourney 官方文档文字快照 `docs/official/snapshot.json`（2026-12-15 拉取，2 页 / 107 篇）
 - 当前默认模型：**V9**（2026-12-09 起成为默认版本）
 - 二次元模型：**Niji 8**（`--niji 8`，2026-11-24 发布）
 - 视频模型：**Video V1**（图生视频，默认 5 秒，最多延展 4 次至 21 秒）
 - 编辑模型：**V8.2 Edit Model**（对 V9 图片执行编辑时自动使用 V8.2 Edit Model）
 - 单次任务产出张数（官方文档基准）：
   - **常规出图（关闭 Draft）**：每次提交固定生成 **1 组 4 张图**（`33329261836941-getting-started-guide.md`）。
-  - **草图模式（`--draft` 或网页开启 Draft 开关）**：V7 产出 4 张（半价 GPU）；V8.1 / V8.2 一次产出 **24 张** 512×512 小图（`35577175650957-draft-conversational-modes.md`）；**V9 Draft 出图张数待核实**（官方文档未明写，切勿写死张数，代点前务必检查网页 Draft 开关状态）。
+  - **草图模式（`--draft` 或网页开启 Draft 开关）**：每次产出 **24 张** 小图、约 0.5 分钟 GPU（V8.1 / V8.2 / V9 一致；V7 为 4 张、半价）。**V8.X / V9 的 Discord 端不提供 Draft**，只能在网页端用（`35577175650957-resolution.md`）。
   - **视频（Video V1）**：默认每次提交产出 **4 段视频**，可用 `--bs 1` 或 `--bs 2` 设为每次 1 段或 2 段（`37460773864589-video.md`）。
 
 ## 规范卡导航
@@ -41,7 +41,7 @@
 ```json mj-rules
 {
   "schema_version": 3,
-  "verified_at": "2026-12-14",
+  "verified_at": "2026-12-15",
   "default_version": "9",
   "unknown_version_policy": "error",
   "sref_version_rejects": {
@@ -62,7 +62,7 @@
       "default": 4,
       "draft_v7": 4,
       "draft_v8": 24,
-      "draft_v9": "unverified"
+      "draft_v9": 24
     },
     "videos_per_job": {
       "default": 4,

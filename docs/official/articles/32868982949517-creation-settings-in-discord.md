@@ -1,9 +1,9 @@
 # Creation Settings in Discord
 
 - id: 32868982949517
-- updated_at: 2026-03-24T22:13:34Z
+- updated_at: 2026-12-14T22:34:52Z
 - html_url: https://docs.midjourney.com/hc/en-us/articles/32868982949517-Creation-Settings-in-Discord
-- sha256: c34251040d329d05c4cfc42cec63761d98d81450a64447fe468ab0e455937472
+- sha256: 02c5f5e02e909c074ce1c82819c41c374e4d45ea3dc1c74007ec8ce5c2fa1e19
 
 ### Adjust your default Midjourney settings in Discord with the /settings command
 
@@ -20,7 +20,7 @@ Accessing the Midjourney settings panel in Discord lets you change your default 
 
 Now, look out for your settings panel; it’ll pop up right in your message feed. This is your easy-access spot to view and change your default settings—simple and straightforward!
 Only you can see your settings panel and options. Even if you enter the command in a public channel, only you can view it and make changes.
-Your website and Discord settings are synced. This means that if you change your settings in one place, they'll automatically change in the other. Double-check your settings to make sure they're set the way you want them before you generate images!
+Your midjourney.com and Discord Speed and Stealth settings are synced. This means that if you change your settings on the website, they'll automatically update in Discord. Double-check your settings to make sure they're set the way you want them before you generate images!
 ## Settings Options
 
 #### Midjourney Default Version
@@ -34,10 +34,10 @@ Click RAW Mode to automatically add --raw to all your prompts. Check out our Raw
 The settings panel has four stylize parameter presets that you can use. Stylize med is the default. Stylize Low = 50, Stylize Med = 100, Stylize High = 250, Stylize Very High = 750
 #### Personalization
 
-Clicking this button will turn on personalization, and --p will be added automatically to all your prompts. If you have multiple personalization profiles, go to your Personalize page on our website to set your default profile.
-#### Public Mode
+Clicking this button will turn on personalization, and --p will be added automatically to all your prompts.
+#### Stealth Mode
 
-By default the Public mode button will be highlighted green. If you have a subscription plan with access to Stealth Mode, you can click this button and it will turn gray—meaning you are in Stealth Mode.
+By default the Stealth Mode button will be gray (turned off). If you have a subscription plan with access to Stealth Mode, you can click this button and it will turn green—meaning you are in Stealth Mode.
 #### Remix Mode
 
 Toggle this button to turn remix mode on or off.
