@@ -94,7 +94,7 @@ node scripts/intake.mjs \
    - `mj_job_url` 只作文本链接供人点开，任何脚本不得请求。
 2. **两个出图通道（仅用户当次要求出图时提交）**：
    - **Mivo 通道（默认）**：用户当次要求出 MJ 图时，默认通过企业版 Mivo 插件（`mivo.image.midjourney`）提交；提交前须实时读取 `aigc_ability` 并通过 `node scripts/preflight.mjs --target mivo --ability <path> --json`。
-   - **网页代点通道（`ego-browser`）**：仅在**用户当次明确要求网页代点**（例如需要使用 Mivo 未开放的 V9、Video V1 或 Style Creator）时，才操作用户已登录的 `midjourney.com`。提交前必须通过 `node scripts/preflight.mjs --submit`（视频加 `--video --submit`），并在网页提交前**核对当前模型版本、Draft 开关状态与视频批量（`--bs`）设置**（常规关闭 Draft 每次 1 组 4 张图；开启 Draft 时 V7 出 4 张、V8.1/V8.2 出 24 张、V9 Draft 张数待核实；Video V1 默认 4 段，可用 `--bs 1|2` 减少）。
+   - **网页代点通道（`ego-browser`）**：仅在**用户当次明确要求网页代点**（例如需要使用 Mivo 未开放的 V9、Video V1 或 Style Creator）时，才操作用户已登录的 `midjourney.com`。提交前必须通过 `node scripts/preflight.mjs --submit`（视频加 `--video --submit`），并在网页提交前**核对当前模型版本、Draft 开关状态与视频批量（`--bs`）设置**（常规关闭 Draft 每次 1 组 4 张图；开启 Draft 时 V7 出 4 张，V8.X 与 V9 出 **24 张**（依据 2026-12-15 官方快照 `35577175650957-resolution.md`）；Video V1 默认 4 段，可用 `--bs 1|2` 减少）。
    - **双通道统一红线**：两个通道都严格遵守**一次请求只提交 1 单**（不批量、不循环，拦截 `--repeat`/`--r` 与 `{a,b}` 排列组合）、**不重试刷图**；**定时任务与维护伙伴永远不出图**（既不调用 Mivo，也不操作网页）。
 3. **视频双路线**：
    - 路线 A：Midjourney Video V1（图生视频，`--motion`/`--raw`/`--loop`/`--end`/`--bs`/`--video`）。

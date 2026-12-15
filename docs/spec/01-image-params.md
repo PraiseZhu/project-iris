@@ -1,16 +1,18 @@
 # 01 — V9 图片参数规范
 
-- 依据：`docs/official/articles/32199405667853-version.md`、`32859204029709-parameter-list.md`、`33329374594957-image-size-resolution.md`、`32016412137741-gpu-speed-fast-relax-turbo.md`、`31894244298125-aspect-ratio.md`、`32502277092109-text-generation.md`、`33329261836941-getting-started-guide.md`、`35577175650957-draft-conversational-modes.md`
+- 依据：`docs/official/articles/32199405667853-version.md`、`32859204029709-parameter-list.md`、`33329374594957-image-size-resolution.md`、`32016412137741-gpu-speed-fast-relax-turbo.md`、`31894244298125-aspect-ratio.md`、`32502277092109-text-generation.md`、`33329261836941-getting-started-guide.md`、`35577175650957-resolution.md`
 - 默认模型：**V9**（2026-12-09 起成为默认，未加 `--v` 时自动走 V9）。
 
 ## 单次任务产出张数（官方文档基准）
 
-- **标准生图（关闭 Draft）**：每次提交固定生成 **1 组 4 张图**（网页 Create 页直接显示 4 张候选图）。
-- **Draft 模式（`--draft` 或网页持续开启 Draft 开关）**：V7 每次 4 张（半价 GPU）；V8.1 / V8.2 每次一次性产出 **24 张** 512×512 小图（0.4 分钟 GPU）；**V9 Draft 出图张数待核实**（官方文档未明写，不写死张数）。
+- **标准生图（SD，默认）**：每次提交固定生成 **1 组 4 张图**、约 1 分钟 GPU（网页 Create 页直接显示 4 张候选图）。
+- **HD（`--hd`，V8.1 起支持）**：每次 4 张，尺寸为 SD 的 2 倍，约 2 分钟 GPU；对已有 SD 批次可用「Run batch as HD」同种子重跑（是重跑而非放大）。
+- **Draft 模式（`--draft` 或网页持续开启 Draft 开关）**：每次 **24 张** 小图、约 0.5 分钟 GPU；V8.X / V9 的 **Discord 端不提供**，混用时以网页为准。Draft 图的延伸：Vary / Change style 按当前分辨率生成（Draft 开着则回 SD），Upscale 重新按 HD 生成，Edit Model 对 Draft 图的编辑结果固定为 SD。
 - **代点防批量约束**：agent 代用户提交前必须核对网页当前模型版本与 Draft 开关状态，并使用 `preflight.mjs --submit` 校验，严禁携带 `--r`/`--repeat` 或 `{a,b}` 排列组合语法；用户需要几组就提交几次。
 
 ## V9 核心变化
 
+0. **分辨率三档（Draft / SD / HD）**：与版本解耦——Draft 兼容 V7 及之后，HD 兼容 V8.1 及之后；网页 Image 菜单选「Draft / Standard / HD」，命令行用 `--draft` / `--sd` / `--hd`，两者互斥（`--hd` 与 `--sd` 同时出现会被拦截）。
 1. **更长、更准的提示词理解**：支持最长约 V8.2 四倍的提示词，文字渲染更稳（包括较长段落），小物体与精细材质更清晰。
 2. **Thinking 模式（`--thinking`）**：V9 支持在**首次生图**时直接加 `--thinking`（或在 Imagine 栏下方 Image 菜单开启 Thinking），投入更多推理来提升构图、解剖、文字与指令遵循度。
 3. **4K Upscaler**：取代旧版 Subtle / Creative 放大器，对 SD（1024px）放大 4×、对 HD（2048px）放大 2×，均输出 4096px（约 2.5 分钟 GPU 时长）。
@@ -27,9 +29,9 @@
 | `--w` / `--weird` | 怪诞/实验感 | `0–3000`，默认 `0`；与 `--seed` 不完全兼容 |
 | `--exp` | 实验性美学增强 | `0–100`（V9 保留支持） |
 | `--no` | 排除元素 | `--no text, watermark, blur`；每项独立理解，避免含糊词组 |
-| `--hd` / `--sd` | 生成分辨率 | `--sd` 1024px（约 1 min GPU），`--hd` 2048px（约 2 min GPU） |
-| `--thinking` | 推理增强 | 首次生成即生效，耗更多 GPU 时长 |
-| `--draft` | 草图模式 | 半价 GPU 时长快速试构图（注意 V8.1/V8.2 下一次出 24 张） |
+| `--hd` / `--sd` | 生成分辨率 | `--sd` 默认、约 1 min GPU；`--hd` 尺寸 2 倍、约 2 min GPU；`--hd` 与 `--sd` 互斥，HD 仅 V8.1+ |
+| `--thinking` | 推理增强 | 首次生成即生效，耗更多 GPU 时长；Draft 提示词点「Thinking」重跑固定出 4 张 SD（不受 Resolution 影响），V8.2 Thinking 重跑按 SD 1.5 min / HD 2 min 计费 |
+| `--draft` | 草图模式 | 每次 24 张小图、约 0.5 min GPU（V7 为 4 张）；V8.X/V9 仅网页端可用 |
 | `--tile` | 无缝平铺 | `--tile`（双向）、`--tile x`（水平，V9）、`--tile y`（垂直，V9）；不兼容 `--edit` |
 | `--seed` | 随机种子 | `0–4294967295`；V9 下约 99% 一致，适合 A/B 对照 |
 | `--iw` | 图生图参考权重 | `0–3`，默认 `1`（配合 Inspiration Images 使用） |

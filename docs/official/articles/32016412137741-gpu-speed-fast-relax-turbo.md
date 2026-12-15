@@ -1,9 +1,9 @@
 # GPU Speed (Fast, Relax, Turbo)
 
 - id: 32016412137741
-- updated_at: 2026-12-10T23:14:27Z
+- updated_at: 2026-12-14T16:47:22Z
 - html_url: https://docs.midjourney.com/hc/en-us/articles/32016412137741-GPU-Speed-Fast-Relax-Turbo
-- sha256: db7c4f1f0633c1dfb92e3d2082110e115d5a412c0b6008b5a6a6ad4f108eddf9
+- sha256: f5fb732f695ff5769fe8cb0764bf8808692b694dd40b8085a02764b40eeded69
 
 ### To change how fast your images and videos are made, adjust your GPU speed.
 
@@ -22,12 +22,12 @@ Processing one image prompt usually takes about one minute of GPU time, and one 
 | Approximate GPU Cost
 |
 
-| V9 SD Prompt
-| 1 minute
+| V9 Prompt
+| SD: 1 minuteHD: 2 minutes
 |
 
-| V9 HD Prompt
-| 2 minutes
+| V9 Thinking Prompt
+| SD: 2.5 minutesHD: 3.5 minutes
 |
 
 | V9 Variation
@@ -42,32 +42,24 @@ Processing one image prompt usually takes about one minute of GPU time, and one 
 | 0 (no cost)
 |
 
-| V9 4K Upscale
+| 4K Upscale
 | 2.5 minutes
 |
 
-| V8.2 Edit Model SD Prompt
-| 1 minute
-|
-
-| V8.2 Edit Model HD Prompt
-| 2.3 minutes
+| V8.2 Edit Model Prompt
+| SD: 1 minuteHD: 2.3 minutes
 |
 
 | V8.2 Thinking Rerun
-| 1.5 minutes SD, 2 minutes HD
+| SD: 1.5 minutesHD: 2 minutes
 |
 
 | V7 Omni Reference Prompt
 | 2 minutes
 |
 
-| Batch of 4 SD Videos
-| 8 minutes
-|
-
-| Batch of 4 HD Videos
-| 26 minutes
+| Batch of 4 Videos
+| SD: 8 minutesHD: 26 minutes
 |
 
 If you need more Fast time before your plan renews, you can purchase additional Fast time on your Manage Subscription page or you may be able to complete tasks on our website to earn free Fast time.

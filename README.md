@@ -75,7 +75,7 @@ _暂无已收编实测记录。出图后运行 `node scripts/intake.mjs ...` 写
 
 ## 6. 最近更新
 
-- **2026-12-14**：同步 19 个上游仓（11741 张资源卡、V9 原生原文 81 张、11069 条词条），生成 2841 张本地压缩缩略图（145.47 MB），按宽度 512px 规范压缩并完成画廊全覆盖索引。
+- **2026-12-15**：同步 19 个上游仓（11741 张资源卡、V9 原生原文 81 张、11069 条词条），生成 2841 张本地压缩缩略图（145.47 MB），按宽度 512px 规范压缩并完成画廊全覆盖索引。
 - 上游 `nereo-v9-prompts`（`nereo-io/awesome-midjourney-v9-prompts` @ `00faa34`）：cards=38, lexicon=0
 - 上游 `jessemetcalfe-realism`（`jessemetcalfe/midjourney-realism` @ `dff7226`）：cards=31, lexicon=0
 - 上游 `mia-style-atlas`（`mia981028/style-atlas` @ `489ea3d`）：cards=16, lexicon=0

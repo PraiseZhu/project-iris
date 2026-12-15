@@ -1,13 +1,13 @@
 # Multi-Prompts & Weights
 
 - id: 32658968492557
-- updated_at: 2026-07-27T16:10:17Z
+- updated_at: 2026-12-14T19:41:11Z
 - html_url: https://docs.midjourney.com/hc/en-us/articles/32658968492557-Multi-Prompts-Weights
-- sha256: 4973ed3e15348397a5fc45b1e67f058495af1a6fba43a219eb84b793fe3bc623
+- sha256: 014b419a762d6452e37d7adae496a2477fc02a843ee66637ce8f7586635b3b16
 
 ### Highlight important elements in your creations by using multi-prompts and weights!
 
-For more information about V8.2, see our Version article. 
+For more information about V9, see our Version article. 
 ## What are Multi-Prompts?
 
 Think of multi-prompts like giving separate instructions to make a single creative recipe. When you use a multi-prompt, you're telling Midjourney to take each idea you've given and think of them separately before combining them into one image. This gives you the power to create something unique and surprising by blending different concepts together.
