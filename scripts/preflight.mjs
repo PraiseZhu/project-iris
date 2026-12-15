@@ -211,7 +211,7 @@ function checkSubmitModeConstraints(raw, tokens, r, { errors, warnings, suggesti
     suggestions.push('展开花括号排列组合，拆为单条确定提示词逐次提交');
   }
   if (tokens.some((t) => t.flag === '--draft')) {
-    warnings.push('代点提示：--draft 下 V7 出 4 张、V8.1/V8.2 一次出 24 张、V9 Draft 张数待核实，代点前务必核对网页 Draft 开关与模型设置并确认符合用户要求张数');
+    warnings.push('代点提示：--draft 下 V7 出 4 张、V8.X 与 V9 一次出 24 张（依据 2026-12-15 官方快照），代点前务必核对网页 Draft 开关与模型设置并确认符合用户要求张数');
   }
 }
 

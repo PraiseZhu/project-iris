@@ -90,6 +90,12 @@ test('#1 & #14 preflight: submit mode blocks multi-job syntax; strict version, U
   const subSingleOk = preflightPrompt('a lone cat in neon rain --sref 123 --ar 16:9 --v 9', { submit: true, rules });
   assert.equal(subSingleOk.ok, true);
 
+  // Draft hint follows the 2026-12-15 official snapshot: V8.X and V9 Draft both yield 24 images
+  const subDraft = preflightPrompt('a cat --v 9 --draft', { submit: true, rules });
+  const draftHint = subDraft.warnings.find((w) => w.includes('--draft'));
+  assert.ok(draftHint && draftHint.includes('V8.X 与 V9 一次出 24 张'), `draft hint: ${draftHint}`);
+  assert.ok(!draftHint.includes('待核实'));
+
   // Normal non-submit mode still allows valid --r 4
   const normalRepeat = preflightPrompt('cat --v 9 --r 4', { submit: false, rules });
   assert.equal(normalRepeat.ok, true);
