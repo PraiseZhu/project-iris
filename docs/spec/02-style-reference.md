@@ -27,7 +27,7 @@
 
 - **Personalization Profile**：通过网页 Personalize 页面点选偏好解锁，调用方式 `--p`（默认配置）或 `--p <profile_code>`，支持多 profile 叠加。
   - 注意：**V8.X 与 V9 都没有全局 Profile**；`--p` 用的是「当前版本兼容、最近创建」的那份。
-  - 网页 Personalize 页的 **Preview all** 按钮可以预览每份 profile 套在当前/上一句 prompt 上的效果，选型前先看这一屏。
+  - **Imagine 栏下方**的 **Personalization 菜单**里有 **Preview all** 按钮，可预览每份 profile 套在当前/上一句 prompt 上的效果，选型前先看这一屏。
 - **Moodboard（情绪板）**：由一组精选参考图组成的宽域审美集合，比 `--sref` 更偏向整体氛围，同样通过 `--p <moodboard_code>` 调用。
 - **强度控制**：Profile 与 Moodboard 的影响强度由 `--s` / `--stylize`（`0–1000`，默认 `100`）控制。
 - **兼容性红线**：**Moodboard 不兼容 `--sv` 与 `--sw`**，混用时需移除 `--sv`/`--sw`。

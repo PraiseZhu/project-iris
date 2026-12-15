@@ -30,7 +30,7 @@
 | `--exp` | 实验性美学增强 | `0–100`（V9 保留支持） |
 | `--no` | 排除元素 | `--no text, watermark, blur`；每项独立理解，避免含糊词组 |
 | `--hd` / `--sd` | 生成分辨率 | `--sd` 默认、约 1 min GPU；`--hd` 尺寸 2 倍、约 2 min GPU；`--hd` 与 `--sd` 互斥，HD 仅 V8.1+ |
-| `--thinking` | 推理增强 | 首次生成即生效，耗更多 GPU 时长；Thinking 重跑固定出 4 张 SD |
+| `--thinking` | 推理增强 | 首次生成即生效，耗更多 GPU 时长；Draft 提示词点「Thinking」重跑固定出 4 张 SD（不受 Resolution 影响），V8.2 Thinking 重跑按 SD 1.5 min / HD 2 min 计费 |
 | `--draft` | 草图模式 | 每次 24 张小图、约 0.5 min GPU（V7 为 4 张）；V8.X/V9 仅网页端可用 |
 | `--tile` | 无缝平铺 | `--tile`（双向）、`--tile x`（水平，V9）、`--tile y`（垂直，V9）；不兼容 `--edit` |
 | `--seed` | 随机种子 | `0–4294967295`；V9 下约 99% 一致，适合 A/B 对照 |
