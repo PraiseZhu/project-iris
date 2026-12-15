@@ -14,6 +14,7 @@
    - 二次元（Niji 8）：`docs/spec/04-niji.md`
    - 编辑与迭代（V8.2 Edit Model / Describe / Variations / Remix）：`docs/spec/05-editor.md`
    - V9 已移除参数与常见坑：`docs/spec/06-removed-and-pitfalls.md`
+3. 选用建议（经验参考，与官方规范分开放）：`docs/guide/tips.md`（含 `mj-tips` 机读块；预检只提示、不拦截，可用 `node scripts/tips.mjs report` 查看实测统计）。
 
 ## 2. 怎么查资源
 
@@ -53,6 +54,7 @@ node scripts/preflight.mjs --video --submit "slow dolly in through misty alley -
 ```
 
 - `preflight.mjs` 只读取 `docs/spec/00-overview.md` 中的 `mj-rules` 块（以及 `--target mivo` 传入的能力 JSON），不硬编码规则。
+- 预检同时读取 `docs/guide/tips.md` 中的 `mj-tips` 块：仅当建议的适用通道版本与本次预检一致、状态非「已推翻」且命中触发条件时，在文本输出附带「建议」行并在 `--json` 中输出 `hints`（每项含 `id`、`text`、`status`）。提示只作提醒，绝不改变退出码。
 - 校验未通过（退出码 1 为提示词/参数/风格码错误；退出码 2 为 Mivo 能力文件缺失、解析失败或能力 ID 不匹配）时，停下修正或核实后再交给用户或提交。
 
 ## 4. 怎么写实测记录（Inbox）
@@ -83,7 +85,7 @@ node scripts/intake.mjs \
   --tags "赛博朋克,人像"
 ```
 
-可选参数：`--channel mivo|mj-web`（默认 `mj-web`）、`--engine <版本>`、`--mivo-task <uuid>`、`--mivo-asset <ast_...>`、`--card <卡片ID>`（须为资源库内已存在卡片 ID）、`--mj-job-url "https://www.midjourney.com/jobs/<uuid>"`（仅作文本链接，绝不抓取）、`--model v9`、`--type prompt`。
+可选参数：`--channel mivo|mj-web`（默认 `mj-web`）、`--engine <版本>`、`--mivo-task <uuid>`、`--mivo-asset <ast_...>`、`--card <卡片ID>`（须为资源库内已存在卡片 ID）、`--tip <编号>` 与 `--verdict 有效|无效`（记录选用建议实测结论，两个必须同时提供且编号须存在于 `docs/guide/tips.md` 的 `mj-tips` 中；可用 `node scripts/tips.mjs report` 汇总统计）、`--mj-job-url "https://www.midjourney.com/jobs/<uuid>"`（仅作文本链接，绝不抓取）、`--model v9`、`--type prompt`。
 
 > **实测件入仓隔离规则**：`data/mine/` 与 `media/mine/` **不在每日自动推送白名单内**。维护伙伴将 `inbox/` 实测件整理到 `data/mine/` 与 `media/mine/` 后，须在独立分支/工作区提交审核或按授权单独推送，严禁滞留在每日自动同步克隆的 `main` 工作区中（以免阻塞次日机械日更）。
 

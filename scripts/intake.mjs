@@ -7,8 +7,10 @@ import { fileURLToPath } from 'node:url';
 import {
   CARD_TYPES, ROOT_DIR, detectModelVersion, extractParamsFromPrompt, loadAllCards, todayShanghai,
 } from './lib/common.mjs';
+import { TIPS_GUIDE_PATH, VALID_TIP_VERDICTS, extractMjTips } from './tips.mjs';
 
 const VALID_CHANNELS = new Set(['mivo', 'mj-web']);
+const VALID_TIP_VERDICT_SET = new Set(VALID_TIP_VERDICTS);
 const MIVO_ENGINE_RE = /^(?:\d+(?:\.\d+)?|niji\d+)$/;
 
 function inferModelFromEngine(engine, prompt) {
@@ -41,8 +43,10 @@ export function createInboxEntry(
     mivoTask = null,
     mivoAsset = null,
     card = null,
+    tip = null,
+    verdict = null,
   },
-  { rootDir = ROOT_DIR } = {},
+  { rootDir = ROOT_DIR, tipsPath = null } = {},
 ) {
   if (!prompt || typeof prompt !== 'string' || !prompt.trim()) {
     throw new Error('缺少 --prompt');
@@ -63,6 +67,31 @@ export function createInboxEntry(
   const resolvedCard = card !== null && card !== undefined && String(card).trim()
     ? String(card).trim()
     : null;
+
+  const tipProvided = tip !== null && tip !== undefined;
+  const verdictProvided = verdict !== null && verdict !== undefined;
+  let resolvedTip = null;
+  let resolvedVerdict = null;
+  if (tipProvided !== verdictProvided) {
+    throw new Error('--tip 与 --verdict 必须同时提供');
+  }
+  if (tipProvided && verdictProvided) {
+    resolvedTip = String(tip).trim();
+    resolvedVerdict = String(verdict).trim();
+    if (!resolvedTip) {
+      throw new Error('--tip 不能为空');
+    }
+    if (!VALID_TIP_VERDICT_SET.has(resolvedVerdict)) {
+      throw new Error(`非法 --verdict：${resolvedVerdict || '(空)'}（仅支持 ${VALID_TIP_VERDICTS.join(' | ')}）`);
+    }
+    const effectiveTipsPath = tipsPath
+      || (existsSync(join(rootDir, 'docs/guide/tips.md')) ? join(rootDir, 'docs/guide/tips.md') : TIPS_GUIDE_PATH);
+    const tipsData = extractMjTips(effectiveTipsPath);
+    const tipExists = (tipsData.tips || []).some((t) => t.id === resolvedTip);
+    if (!tipExists) {
+      throw new Error(`找不到选用建议编号：${resolvedTip}`);
+    }
+  }
 
   if (resolvedChannel === 'mivo') {
     if (!resolvedEngine) throw new Error('--channel mivo 时必须提供 --engine <版本>');
@@ -129,6 +158,8 @@ export function createInboxEntry(
       mivo_task_id: resolvedMivoTask,
       mivo_asset_id: resolvedMivoAsset,
       card_id: resolvedCard,
+      tip: resolvedTip,
+      verdict: resolvedVerdict,
     };
 
     writeFileSync(join(stagingDir, 'entry.json'), `${JSON.stringify(entry, null, 2)}\n`, 'utf8');
@@ -161,6 +192,17 @@ function parseCli(argv) {
     else if (a === '--mivo-task' && argv[i + 1]) opts.mivoTask = argv[++i];
     else if (a === '--mivo-asset' && argv[i + 1]) opts.mivoAsset = argv[++i];
     else if (a === '--card' && argv[i + 1]) opts.card = argv[++i];
+    else if (a === '--tip') {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) {
+        throw new Error('--tip 缺少建议编号');
+      }
+      opts.tip = argv[++i];
+    } else if (a === '--verdict') {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) {
+        throw new Error(`--verdict 缺少判定值（仅支持 ${VALID_TIP_VERDICTS.join(' | ')}）`);
+      }
+      opts.verdict = argv[++i];
+    }
   }
   return opts;
 }

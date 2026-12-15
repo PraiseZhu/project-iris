@@ -1,0 +1,4 @@
+{"id":"mine-fixture-t1-01","verified_at":"2026-12-15","channel":"mj-web","model_version":"v9","type":"prompt","text":"a lone samurai in neon rain","params":"--sref 12345 --v 9","tip":"T1","verdict":"有效"}
+{"id":"mine-fixture-t1-02","verified_at":"2026-12-15","channel":"mj-web","model_version":"v9","type":"prompt","text":"minimalist lighthouse at dusk","params":"--sref 67890 --v 9","tip":"T1","verdict":"有效"}
+{"id":"mine-fixture-t2-01","verified_at":"2026-12-15","channel":"mj-web","model_version":"v9","type":"prompt","text":"studio product photo of matte ceramic mug with soft rim light","params":"--v 9","tip":"T2","verdict":"有效"}
+{"id":"mine-fixture-t2-02","verified_at":"2026-12-15","channel":"mj-web","model_version":"v9","type":"prompt","text":"verbose fantasy castle prompt with many descriptive clauses","params":"--v 9","tip":"T2","verdict":"无效"}
