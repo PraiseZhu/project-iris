@@ -41,6 +41,10 @@ function readDemoKit() {
   return JSON.parse(readFileSync(DEMO_KIT_PATH, 'utf8'));
 }
 
+function countJsonFiles(dir) {
+  return readdirSync(dir).filter((name) => name.endsWith('.json')).length;
+}
+
 test('SC1: query.mjs --kit outputs mivo-8.2 sref codes+weights, --ar 16:9, template in text and json', () => {
   // Valid fixture directory passes kits.mjs validate
   const valRun = runNode(KITS_SCRIPT, ['validate', '--dir', KITS_FIXTURE_DIR]);
@@ -487,14 +491,34 @@ test('fault tolerance & isolation: broken kit files never affect non-kit paths a
     assert.equal(missingValJson.ok, false);
     assert.match(missingValJson.errors.join('\n'), /--kit/);
 
-    // 5. Repo data/kits/ (empty placeholder) passes validate cleanly
+    // 5. Repo data/kits/ (0, 1 or more valid kits) passes validate cleanly
     const repoVal = validateKitsDir(KITS_DIR, { rootDir: ROOT_DIR });
-    assert.equal(repoVal.ok, true);
-    assert.equal(repoVal.kitsCount, 0);
+    assert.equal(repoVal.ok, true, `repo data/kits/ invalid: ${repoVal.errors.join('\n')}`);
+    assert.equal(repoVal.kitsCount, countJsonFiles(KITS_DIR));
 
     // 6. loadKitSafe and queryKitRecipe never throw
     assert.equal(loadKitSafe('broken-json', { kitsDir }).ok, false);
     assert.equal(queryKitRecipe('broken-json', { kitsDir }).ok, false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('kits dir with one valid kit: validate ok and kitsCount equals .json file count', () => {
+  const dir = makeTempDir('iris-kits-one-');
+  try {
+    const kitsDir = join(dir, 'data/kits');
+    mkdirSync(kitsDir, { recursive: true });
+    writeFileSync(join(kitsDir, '.gitkeep'), '');
+    cpSync(DEMO_KIT_PATH, join(kitsDir, 'demo-editorial.json'));
+
+    const val = validateKitsDir(kitsDir, { rootDir: ROOT_DIR });
+    assert.equal(val.ok, true, `one-kit dir invalid: ${val.errors.join('\n')}`);
+    assert.equal(val.kitsCount, countJsonFiles(kitsDir));
+    assert.equal(val.kitsCount, 1);
+
+    const cli = runNode(KITS_SCRIPT, ['validate', '--dir', kitsDir]);
+    assert.equal(cli.status, 0, `kits.mjs validate failed: ${cli.stderr}`);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
