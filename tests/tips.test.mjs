@@ -385,3 +385,81 @@ test('guardrail: docs/guide/ is excluded from daily mechanical auto-push allowli
   assert.deepEqual(evaluateTips({ body: 'a cat', tokens: [], channel: 'mj-web', versionKey: null }), []);
   assert.deepEqual(evaluateTips({ body: 'a cat', tokens: [], channel: 'mj-web', versionKey: '9', tipsData: null }), []);
 });
+
+test('review regressions: URL stripping, strict whitespace validation, report fault tolerance & 已推翻 convergence, T3 symmetry, CLI missing args', () => {
+  const rules = extractMjRules();
+  const tipsData = extractMjTips(TIPS_GUIDE_PATH);
+
+  // P2-1: URL segments must not false-trigger T3 or false-suppress T2
+  const urlPoster = preflightPrompt('https://example.com/poster/ref.jpg a cat --v 9', { rules, tips: tipsData });
+  assert.equal(urlPoster.ok, true);
+  assert.deepEqual(urlPoster.hints, []);
+
+  const urlPhotoLongArt = preflightPrompt(
+    'https://example.com/photo/ref.jpg ancient floating island suspended high above glowing amber clouds with golden waterfalls winding stone staircases mossy carved arches drifting silk lanterns swirling autumn petals mystical twilight sky and distant crescent moon reflected softly --v 9',
+    { rules, tips: tipsData },
+  );
+  assert.equal(urlPhotoLongArt.ok, true);
+  assert.ok(urlPhotoLongArt.hints.some((h) => h.id === 'T2'), `expected T2 despite URL containing photo, got ${JSON.stringify(urlPhotoLongArt.hints)}`);
+
+  // P3-2: T3 branch 3 symmetry — --thinking + --sref with exact count or poster should NOT trigger T3
+  const thinkingCount = preflightPrompt('exactly 5 apples on a desk --sref 12345 --thinking --c 10 --v 9', { rules, tips: tipsData });
+  assert.equal(thinkingCount.ok, true);
+  assert.deepEqual(thinkingCount.hints, []);
+
+  const thinkingZhCount = preflightPrompt('3只猫坐在屋顶上 --sref 12345 --thinking --c 10 --v 9', { rules, tips: tipsData });
+  assert.equal(thinkingZhCount.ok, true);
+  assert.deepEqual(thinkingZhCount.hints, []);
+
+  // P2-2: validateTipsData rejects leading/trailing/inner whitespace in id and applies_to
+  const base = extractMjTips(TIPS_GUIDE_PATH);
+  const spacedId = structuredClone(base);
+  spacedId.tips[0].id = ' T1 ';
+  const idRes = validateTipsData(spacedId, { rules });
+  assert.equal(idRes.ok, false);
+  assert.ok(idRes.errors.some((e) => e.includes('第 1 条') && e.includes('id')));
+
+  const spacedApplies = structuredClone(base);
+  spacedApplies.tips[0].applies_to = [' mj-web-9 ', 'mj-web- 9'];
+  const appRes = validateTipsData(spacedApplies, { rules });
+  assert.equal(appRes.ok, false);
+  assert.equal(appRes.errors.filter((e) => e.includes('T1') && e.includes('applies_to')).length, 2);
+
+  // P3-1: report tolerates malformed JSONL lines in data/mine/ and converges 已推翻 tips
+  const tmp = makeTempDir('iris-tips-regress-');
+  try {
+    mkdirSync(join(tmp, 'data/mine'), { recursive: true });
+    writeFileSync(
+      join(tmp, 'data/mine/corrupt.jsonl'),
+      '{not-valid-json\n'
+        + `${JSON.stringify({ id: 'mine-r1', tip: 'T1', verdict: '有效' })}\n`
+        + `${JSON.stringify({ id: 'mine-r2', tip: 'T1', verdict: '有效' })}\n`
+        + `${JSON.stringify({ id: 'mine-r3', tip: 'T2', verdict: '无效' })}\n`,
+      'utf8',
+    );
+    const customTips = structuredClone(base);
+    customTips.tips[1].status = '已推翻';
+    const customTipsPath = join(tmp, 'tips.md');
+    writeFileSync(customTipsPath, makeTipsMarkdown(customTips), 'utf8');
+
+    const rep = buildTipsReport({ rootDir: tmp, tipsPath: customTipsPath });
+    const rt1 = rep.items.find((i) => i.id === 'T1');
+    const rt2 = rep.items.find((i) => i.id === 'T2');
+    assert.equal(rt1.effective, 2);
+    assert.equal(rt1.action, '建议改已实测');
+    assert.equal(rt2.ineffective, 1);
+    assert.equal(rt2.action, '维持已推翻');
+    assert.ok(!rep.recommendations.some((r) => r.id === 'T2'));
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+
+  // P3-3: CLI rejects missing values for --tips and --root
+  const missingTipsVal = runNode(TIPS_SCRIPT, ['validate', '--tips']);
+  assert.equal(missingTipsVal.status, 1);
+  assert.match(missingTipsVal.stderr, /--tips/);
+
+  const missingRootVal = runNode(TIPS_SCRIPT, ['report', '--root']);
+  assert.equal(missingRootVal.status, 1);
+  assert.match(missingRootVal.stderr, /--root/);
+});

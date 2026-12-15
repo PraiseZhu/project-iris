@@ -3,7 +3,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ROOT_DIR, SPEC_OVERVIEW_PATH, extractMjRules, listJsonlFiles, readJsonl,
+  ROOT_DIR, SPEC_OVERVIEW_PATH, extractMjRules, listJsonlFiles,
 } from './lib/common.mjs';
 
 export const TIPS_GUIDE_PATH = join(ROOT_DIR, 'docs/guide/tips.md');
@@ -44,13 +44,14 @@ export function extractMjTips(tipsPath = TIPS_GUIDE_PATH) {
 }
 
 export function parseTipTarget(target) {
-  const s = String(target || '').trim();
-  if (s.startsWith('mj-web-')) {
-    const version = s.slice('mj-web-'.length).trim();
+  if (typeof target !== 'string') return null;
+  if (!target || /\s/.test(target)) return null;
+  if (target.startsWith('mj-web-')) {
+    const version = target.slice('mj-web-'.length);
     return version ? { channel: 'mj-web', version } : null;
   }
-  if (s.startsWith('mivo-')) {
-    const version = s.slice('mivo-'.length).trim();
+  if (target.startsWith('mivo-')) {
+    const version = target.slice('mivo-'.length);
     return version ? { channel: 'mivo', version } : null;
   }
   return null;
@@ -151,18 +152,20 @@ export function validateTipsData(data, { rules = null, specPath = SPEC_OVERVIEW_
   const seenIds = new Set();
 
   data.tips.forEach((tip, index) => {
-    const rawId = isPlainObject(tip) && typeof tip.id === 'string' && tip.id.trim() ? tip.id.trim() : null;
-    const label = rawId ? `第 ${index + 1} 条（${rawId}）` : `第 ${index + 1} 条`;
+    const hasStringId = isPlainObject(tip) && typeof tip.id === 'string';
+    const rawId = hasStringId ? tip.id : null;
+    const displayId = hasStringId && tip.id.trim() ? tip.id.trim() : null;
+    const label = displayId ? `第 ${index + 1} 条（${displayId}）` : `第 ${index + 1} 条`;
 
     if (!isPlainObject(tip)) {
       errors.push(`${label}: 建议项须为对象`);
       return;
     }
 
-    if (!rawId) {
+    if (!rawId || !rawId.trim()) {
       errors.push(`${label}: 缺少必填字段 id`);
-    } else if (!TIP_ID_RE.test(rawId)) {
-      errors.push(`${label}: id 格式非法（须形如 T1、T2）`);
+    } else if (rawId !== rawId.trim() || !TIP_ID_RE.test(rawId)) {
+      errors.push(`${label}: id 格式非法（不得含空白且须形如 T1、T2，收到 ${JSON.stringify(rawId)}）`);
     } else if (seenIds.has(rawId)) {
       errors.push(`${label}: 存在重复 id「${rawId}」`);
     } else {
@@ -310,12 +313,12 @@ export function evaluateTips({
       .map((t) => (typeof t === 'string' ? t.toLowerCase() : t?.flag?.toLowerCase()))
       .filter(Boolean),
   );
-  const rawBody = String(body || '');
+  const cleanedBody = String(body || '').replace(/https?:\/\/\S+/gi, ' ').trim();
   const ctx = {
-    body: rawBody,
+    body: cleanedBody,
     flagSet,
-    bodyHasQuotes: QUOTED_TEXT_RE.test(rawBody),
-    bodyWords: countBodyWords(rawBody),
+    bodyHasQuotes: QUOTED_TEXT_RE.test(cleanedBody),
+    bodyWords: countBodyWords(cleanedBody),
   };
 
   const hints = [];
@@ -334,6 +337,26 @@ export function evaluateTips({
   return hints;
 }
 
+function readJsonlSafe(filePath) {
+  const rows = [];
+  let raw;
+  try {
+    raw = readFileSync(filePath, 'utf8');
+  } catch {
+    return rows;
+  }
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmed = line.trim();
+    if (!trimmed) continue;
+    try {
+      rows.push(JSON.parse(trimmed));
+    } catch {
+      // Skip malformed JSONL line without failing read-only report
+    }
+  }
+  return rows;
+}
+
 function collectFeedbackRecords(rootDir) {
   const records = [];
   const seenIds = new Set();
@@ -350,7 +373,7 @@ function collectFeedbackRecords(rootDir) {
   const mineDir = join(rootDir, 'data/mine');
   if (existsSync(mineDir)) {
     for (const file of listJsonlFiles(mineDir)) {
-      for (const item of readJsonl(file)) {
+      for (const item of readJsonlSafe(file)) {
         pushRecord(item, file);
       }
     }
@@ -382,11 +405,7 @@ function collectFeedbackRecords(rootDir) {
           // Skip malformed file without modifying disk
         }
       } else if (dirent.isFile() && dirent.name.endsWith('.jsonl')) {
-        try {
-          for (const item of readJsonl(fullPath)) pushRecord(item, fullPath);
-        } catch {
-          // Skip malformed file without modifying disk
-        }
+        for (const item of readJsonlSafe(fullPath)) pushRecord(item, fullPath);
       }
     }
   }
@@ -440,7 +459,9 @@ export function buildTipsReport({
   const items = [];
   const recommendations = [];
   for (const item of statsMap.values()) {
-    if (item.ineffective > 0) {
+    if (item.status === '已推翻') {
+      item.action = (item.effective >= 2 && item.ineffective === 0) ? '待复核' : '维持已推翻';
+    } else if (item.ineffective > 0) {
       item.action = '待复核';
     } else if (item.effective >= 2) {
       item.action = item.status === '已实测' ? '维持已实测' : '建议改已实测';
@@ -480,15 +501,29 @@ function parseArgs(argv) {
   for (let i = 1; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--json') opts.json = true;
-    else if (a === '--tips' && argv[i + 1]) opts.tipsPath = argv[++i];
-    else if (a === '--root' && argv[i + 1]) opts.rootDir = argv[++i];
-    else if (!a.startsWith('-') && cmd === 'validate' && !opts.tipsPath) opts.tipsPath = a;
+    else if (a === '--tips') {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) {
+        throw new Error('--tips 缺少路径参数');
+      }
+      opts.tipsPath = argv[++i];
+    } else if (a === '--root') {
+      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) {
+        throw new Error('--root 缺少目录参数');
+      }
+      opts.rootDir = argv[++i];
+    } else if (!a.startsWith('-') && cmd === 'validate' && !opts.tipsPath) opts.tipsPath = a;
   }
   return opts;
 }
 
 function main() {
-  const opts = parseArgs(process.argv.slice(2));
+  let opts;
+  try {
+    opts = parseArgs(process.argv.slice(2));
+  } catch (e) {
+    console.error(`[tips] 参数错误：${e.message}`);
+    process.exit(1);
+  }
   if (opts.cmd === 'validate') {
     const targetPath = opts.tipsPath || TIPS_GUIDE_PATH;
     const res = validateTipsFile(targetPath);

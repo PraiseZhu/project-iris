@@ -85,7 +85,7 @@
           {
             "has_all_flags": ["--thinking", "--sref"],
             "body_has_quotes": false,
-            "not_body_regex": "\\b(?:sign|signage|billboard|chart|diagram|infographic|label|labels|flowchart)\\b|招牌|图表|标签|示意图|流程图|信息图"
+            "not_body_regex": "\\b(?:sign|signage|neon\\s+sign|billboard|poster|menu|chart|diagram|infographic|label|labels|flowchart|exactly\\s+\\d+|\\d+\\s+(?:apples|cats|dogs|people|persons|cups|bottles|books|chairs|birds|flowers|cars|houses|items|objects|fingers|hands))\\b|招牌|图表|标签|示意图|流程图|信息图|精确数量|准确数量|\\d+\\s*[个只把张朵颗根条辆台名位]"
           }
         ]
       }
