@@ -52,8 +52,8 @@ node scripts/query.mjs "写实 光影" --version v9 --has-preview --json
 node scripts/preflight.mjs "a lone samurai in neon rain --sref 123 --ar 16:9 --v 9"
 node scripts/preflight.mjs --video "slow dolly in through misty alley --motion low --bs 2"
 
-# 按风格套装与用途预检（风格码组合或画幅不一致退出码 1；命中套装避用词仅在 hints 提示）
-node scripts/preflight.mjs --kit <编号> --use 社媒 "a lighthouse at dusk --sref 3912808766::2 3914796842::3.5 --ar 3:4 --v 8.2"
+# 按风格套装与用途预检（所有路径严格按「模式 + 版本」匹配通道：网页/草稿匹配 mj-web-<版本>，Mivo 匹配 mivo-<版本>，不跨通道借用；风格码组合或画幅不一致退出码 1；命中套装避用词仅在 hints 提示）
+node scripts/preflight.mjs --kit <编号> --use 社媒 "a lighthouse at dusk --sref <mj-web-9码> --ar 3:4 --v 9"
 
 # Mivo 通道出图前必须带 --target mivo 与实时能力文件（拦截不兼容 sv4 风格码、未开放版本、deny 参数与非法比例，产出 aigc_run 参数；可叠 --kit / --use）
 node scripts/preflight.mjs --target mivo --ability _tmp/mivo-ability.json --json "a lighthouse at dusk --sref 123 --ar 2:3"
@@ -66,7 +66,7 @@ node scripts/preflight.mjs --video --submit "slow dolly in through misty alley -
 
 - `preflight.mjs` 只读取 `docs/spec/00-overview.md` 中的 `mj-rules` 块（以及 `--target mivo` 传入的能力 JSON），不硬编码规则。
 - 预检同时读取 `docs/guide/tips.md` 中的 `mj-tips` 块：仅当建议的适用通道版本与本次预检一致、状态非「已推翻」且命中触发条件时，在文本输出附带「建议」行并在 `--json` 中输出 `hints`（每项含 `id`、`text`、`status`）。提示只作提醒，绝不改变退出码。
-- 传入 `--kit <编号>`（可配 `--use <用途>`）时，会按套装校验风格码组合（含权重）与用途画幅，不一致时退出码 1 并写明差异；正文命中套装 `avoid_words` 时沿用 `hints` 提醒，不改变退出码。未传 `--kit` 时不读取 `data/kits/`。
+- 传入 `--kit <编号>`（可配 `--use <用途>`）时，所有预检路径均按「模式 + 版本」严格选择套装通道（网页草稿与 `--submit` 匹配 `mj-web-<版本>`，未写 `--v` 时按默认版本 `mj-web-9`；Mivo 匹配 `mivo-<版本>`；套装缺少该通道时退出码 1 并列出可用通道，不跨通道、不跨版本借用；`--json` 输出实际匹配的 `kit_channel`），并校验风格码组合（含权重）与画幅（指定 `--use` 时核对该用途画幅，未指定 `--use` 时核对套装允许画幅，未写 `--ar` 按默认 `1:1` 核对），不一致时退出码 1 并写明差异；正文命中套装 `avoid_words` 时沿用 `hints` 提醒，不改变退出码。未传 `--kit` 时不读取 `data/kits/`。
 - 校验未通过（退出码 1 为提示词/参数/风格码/套装错误；退出码 2 为 Mivo 能力文件缺失、解析失败或能力 ID 不匹配）时，停下修正或核实后再交给用户或提交。
 
 ## 4. 怎么写实测记录（Inbox）

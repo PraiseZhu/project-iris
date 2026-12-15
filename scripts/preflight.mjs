@@ -412,6 +412,8 @@ export function preflightPrompt(
     tipsPath,
   });
 
+  let kitId = null;
+  let kitChannel = null;
   if (kit !== null && kit !== undefined) {
     const kitRes = evaluateKitPreflight({
       kitRef: typeof kit === 'string' ? kit : null,
@@ -419,8 +421,7 @@ export function preflightPrompt(
       use,
       channel: 'mj-web',
       versionKey: ver.key,
-      explicitVersion: ver.explicit,
-      strictChannel: submit,
+      defaultAr: '1:1',
       body,
       tokens,
       rootDir,
@@ -428,12 +429,14 @@ export function preflightPrompt(
       rules: r,
       specPath,
     });
+    kitId = kitRes.kit_id || null;
+    kitChannel = kitRes.target || null;
     for (const e of kitRes.errors) errors.push(e);
     for (const w of kitRes.warnings) warnings.push(w);
     for (const h of kitRes.hints) hints.push(h);
   }
 
-  return {
+  const result = {
     ok: errors.length === 0,
     mode: 'image',
     submit,
@@ -443,6 +446,11 @@ export function preflightPrompt(
     suggestions: [...new Set(suggestions)],
     hints,
   };
+  if (kit !== null && kit !== undefined) {
+    result.kit = kitId;
+    result.kit_channel = kitChannel;
+  }
+  return result;
 }
 
 const DENY_SEGMENT_ALIASES = Object.freeze({
@@ -907,6 +915,8 @@ export function preflightForMivo(
     tipsPath,
   });
 
+  let kitId = null;
+  let kitChannel = null;
   if (use !== null && use !== undefined && (kit === null || kit === undefined)) {
     errors.push('使用 --use 时必须同时指定 --kit <套装编号>');
   } else if (kit !== null && kit !== undefined) {
@@ -916,8 +926,7 @@ export function preflightForMivo(
       use,
       channel: 'mivo',
       versionKey: ruleKey,
-      explicitVersion: true,
-      strictChannel: true,
+      defaultAr: defaultRatio,
       body,
       tokens,
       rootDir,
@@ -925,12 +934,14 @@ export function preflightForMivo(
       rules: r,
       specPath,
     });
+    kitId = kitRes.kit_id || null;
+    kitChannel = kitRes.target || null;
     for (const e of kitRes.errors) errors.push(e);
     for (const w of kitRes.warnings) warnings.push(w);
     for (const h of kitRes.hints) hints.push(h);
   }
 
-  return {
+  const out = {
     ok: errors.length === 0,
     exitCode: errors.length === 0 ? 0 : 1,
     target: 'mivo',
@@ -950,6 +961,11 @@ export function preflightForMivo(
       }
       : null,
   };
+  if (kit !== null && kit !== undefined) {
+    out.kit = kitId;
+    out.kit_channel = kitChannel;
+  }
+  return out;
 }
 
 function main() {
@@ -1110,10 +1126,13 @@ function main() {
       hints: res.hints || [],
       mivo_call: res.mivo_call,
     };
+    if (res.kit !== undefined) printable.kit = res.kit;
+    if (res.kit_channel !== undefined) printable.kit_channel = res.kit_channel;
     if (json) {
       console.log(JSON.stringify(printable, null, 2));
     } else if (res.ok) {
-      console.log(`[preflight] 通过（通道=mivo，版本=MJ ${res.version}）`);
+      const kitSuffix = res.kit_channel ? `，套装通道=${res.kit_channel}` : '';
+      console.log(`[preflight] 通过（通道=mivo，版本=MJ ${res.version}${kitSuffix}）`);
       for (const w of res.warnings) console.log(`  ⚠ 提示：${w}`);
       for (const h of res.hints || []) console.log(`  💡 建议 [${h.id}]（${h.status}）：${h.text}`);
       console.log(`  → prompt: ${res.mivo_call.args.prompt}`);
@@ -1131,7 +1150,8 @@ function main() {
   if (json) {
     console.log(JSON.stringify(result, null, 2));
   } else if (result.ok) {
-    console.log(`[preflight] 通过（模式=${result.mode}${result.submit ? '/代点' : ''}，版本=${result.version}）`);
+    const kitSuffix = result.kit_channel ? `，套装通道=${result.kit_channel}` : '';
+    console.log(`[preflight] 通过（模式=${result.mode}${result.submit ? '/代点' : ''}，版本=${result.version}${kitSuffix}）`);
     for (const w of result.warnings) console.log(`  ⚠ 提示：${w}`);
     for (const h of result.hints || []) console.log(`  💡 建议 [${h.id}]（${h.status}）：${h.text}`);
   } else {

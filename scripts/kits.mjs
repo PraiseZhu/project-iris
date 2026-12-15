@@ -716,8 +716,6 @@ export function resolveKitChannel(
     target = null,
     channel = null,
     versionKey = null,
-    explicitVersion = false,
-    strictChannel = false,
   } = {},
 ) {
   const available = Object.keys(kit.channels || {});
@@ -750,42 +748,25 @@ export function resolveKitChannel(
     return { ok: true, targetKey: targetStr, channelSpec: kit.channels[targetStr], error: null };
   }
 
-  if (channel && versionKey) {
+  if (channel || versionKey) {
+    if (!channel || !versionKey) {
+      return {
+        ok: false,
+        targetKey: null,
+        channelSpec: null,
+        error: `风格套装「${kit.id}」缺少完整的通道或版本信息（可用通道：${available.join('、')}）`,
+      };
+    }
     const exactKey = `${channel}-${versionKey}`;
     if (Object.hasOwn(kit.channels, exactKey)) {
       return { ok: true, targetKey: exactKey, channelSpec: kit.channels[exactKey], error: null };
     }
-    if (strictChannel) {
-      return {
-        ok: false,
-        targetKey: null,
-        channelSpec: null,
-        error: `风格套装「${kit.id}」未配置通道「${exactKey}」（可用通道：${available.join('、')}）`,
-      };
-    }
-    const sameVerKeys = available.filter((k) => {
-      const p = parseKitChannelTarget(k);
-      return p && p.version === String(versionKey);
-    });
-    if (sameVerKeys.length === 1) {
-      return { ok: true, targetKey: sameVerKeys[0], channelSpec: kit.channels[sameVerKeys[0]], error: null };
-    }
-    if (sameVerKeys.length > 1) {
-      return {
-        ok: false,
-        targetKey: null,
-        channelSpec: null,
-        error: `风格套装「${kit.id}」在版本「${versionKey}」下有多个通道（${sameVerKeys.join('、')}），请明确指定目标通道`,
-      };
-    }
-    if (explicitVersion) {
-      return {
-        ok: false,
-        targetKey: null,
-        channelSpec: null,
-        error: `风格套装「${kit.id}」未配置版本「${versionKey}」对应的通道（可用通道：${available.join('、')}）`,
-      };
-    }
+    return {
+      ok: false,
+      targetKey: null,
+      channelSpec: null,
+      error: `风格套装「${kit.id}」未配置通道「${exactKey}」（可用通道：${available.join('、')}）`,
+    };
   }
 
   if (available.length === 1) {
@@ -796,7 +777,7 @@ export function resolveKitChannel(
     ok: false,
     targetKey: null,
     channelSpec: null,
-    error: `风格套装「${kit.id}」包含多个通道（${available.join('、')}），请指定匹配的 --target 或模型版本`,
+    error: `风格套装「${kit.id}」包含多个通道（${available.join('、')}），请指定匹配的 --target`,
   };
 }
 
@@ -982,8 +963,7 @@ export function evaluateKitPreflight({
   target = null,
   channel = null,
   versionKey = null,
-  explicitVersion = false,
-  strictChannel = false,
+  defaultAr = '1:1',
   body = '',
   tokens = [],
   rootDir = ROOT_DIR,
@@ -1017,7 +997,7 @@ export function evaluateKitPreflight({
   }
 
   const kitLabel = `风格套装「${resolvedKit.id}」`;
-  const chRes = resolveKitChannel(resolvedKit, { target, channel, versionKey, explicitVersion, strictChannel });
+  const chRes = resolveKitChannel(resolvedKit, { target, channel, versionKey });
   if (!chRes.ok) {
     return { ok: false, errors: [chRes.error], warnings, hints, kit_id: resolvedKit.id, target: null };
   }
@@ -1066,11 +1046,12 @@ export function evaluateKitPreflight({
     }
   }
 
-  // 2. Compare --ar / --aspect against --use (or allowed uses)
+  // 2. Compare --ar / --aspect against --use (or allowed uses, including implicit defaultAr)
   const arTokens = (tokens || []).filter((t) => t.flag === '--ar' || t.flag === '--aspect');
   const actualArValues = arTokens.map((t) => (t.values[0] || '').trim()).filter(Boolean);
   const useProvided = use !== null && use !== undefined;
   const useName = useProvided ? String(use).trim() : null;
+  const effectiveDefaultAr = String(defaultAr || '1:1');
 
   if (useProvided && !useName) {
     errors.push(`${kitLabel}：--use 不能为空`);
@@ -1080,13 +1061,13 @@ export function evaluateKitPreflight({
       errors.push(`${kitLabel}未定义用途「${useName}」（可用用途：${Object.keys(resolvedKit.uses).join('、')}）`);
     } else {
       const expectedAr = useSpec.ar;
-      if (actualArValues.length === 0) {
-        if (expectedAr !== '1:1') {
+      if (arTokens.length === 0) {
+        if (expectedAr !== effectiveDefaultAr) {
           errors.push(
-            `${kitLabel}用途「${useName}」画幅不一致：未指定 --ar（默认 1:1），期望 --ar ${expectedAr}`,
+            `${kitLabel}用途「${useName}」画幅不一致：未写 --ar（默认 ${effectiveDefaultAr}），期望 --ar ${expectedAr}`,
           );
         }
-      } else {
+      } else if (actualArValues.length > 0) {
         const mismatched = actualArValues.filter((v) => v !== expectedAr);
         if (mismatched.length > 0) {
           errors.push(
@@ -1095,13 +1076,21 @@ export function evaluateKitPreflight({
         }
       }
     }
-  } else if (actualArValues.length > 0) {
+  } else {
     const allowedArs = [...new Set(Object.values(resolvedKit.uses).map((u) => u.ar))];
-    const disallowed = actualArValues.filter((v) => !allowedArs.includes(v));
-    if (disallowed.length > 0) {
-      errors.push(
-        `${kitLabel}画幅不一致：提示词为 --ar ${disallowed.join('、')}，不在套装允许用途画幅 [${allowedArs.join(', ')}] 内`,
-      );
+    if (arTokens.length === 0) {
+      if (!allowedArs.includes(effectiveDefaultAr)) {
+        errors.push(
+          `${kitLabel}画幅不一致：未写 --ar（默认 ${effectiveDefaultAr}），不在套装允许用途画幅 [${allowedArs.join(', ')}] 内`,
+        );
+      }
+    } else if (actualArValues.length > 0) {
+      const disallowed = actualArValues.filter((v) => !allowedArs.includes(v));
+      if (disallowed.length > 0) {
+        errors.push(
+          `${kitLabel}画幅不一致：提示词为 --ar ${disallowed.join('、')}，不在套装允许用途画幅 [${allowedArs.join(', ')}] 内`,
+        );
+      }
     }
   }
 

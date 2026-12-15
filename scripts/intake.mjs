@@ -223,11 +223,8 @@ function parseCli(argv) {
         throw new Error('--kit 缺少风格套装编号');
       }
       opts.kit = argv[++i];
-    } else if (a === '--kits-dir') {
-      if (i + 1 >= argv.length || !argv[i + 1].trim() || argv[i + 1].startsWith('--')) {
-        throw new Error('--kits-dir 缺少目录路径');
-      }
-      opts.kitsDir = argv[++i];
+    } else if (a === '--kits-dir' || a.startsWith('--kits-dir=')) {
+      throw new Error('intake 命令行不支持 --kits-dir，--kit 仅接受 data/kits/ 下的套装编号');
     }
   }
   return opts;
@@ -236,7 +233,7 @@ function parseCli(argv) {
 function main() {
   try {
     const opts = parseCli(process.argv.slice(2));
-    const res = createInboxEntry(opts, { kitsDir: opts.kitsDir !== undefined ? opts.kitsDir : null });
+    const res = createInboxEntry(opts);
     console.log(`[intake] 已写入本机 inbox：${res.entryDir}`);
     console.log(JSON.stringify(res.entry, null, 2));
   } catch (e) {

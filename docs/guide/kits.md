@@ -105,10 +105,10 @@ node scripts/kits.mjs validate
 node scripts/query.mjs --kit <编号> --use 首屏 --target mivo-8.2
 node scripts/query.mjs --kit <编号> --use 首屏 --target mivo-8.2 --json
 
-# 按套装与用途预检提示词（风格码或画幅不一致退出码 1；命中避用词仅在 hints 提示）
-node scripts/preflight.mjs --kit <编号> --use 社媒 "<prompt>"
-node scripts/preflight.mjs --target mivo --ability _tmp/mivo-ability.json --kit <编号> --use 社媒 --json "<prompt>"
+# 按套装与用途预检提示词（所有路径严格按「模式 + 版本」匹配通道：网页/草稿匹配 mj-web-<版本>，Mivo 匹配 mivo-<版本>，不跨通道借用；风格码或画幅不一致退出码 1，未写 --ar 按默认 1:1 校验；命中避用词仅在 hints 提示；--json 输出实际匹配的 kit_channel）
+node scripts/preflight.mjs --kit <编号> --use 社媒 "<mj-web-9 提示词>"
+node scripts/preflight.mjs --target mivo --ability _tmp/mivo-ability.json --kit <编号> --use 社媒 --json "<mivo-8.2 提示词>"
 
-# 出图实测入箱并关联套装（编号必须存在）
+# 出图实测入箱并关联套装（仅接受 data/kits/ 下已存在编号）
 node scripts/intake.mjs --kit <编号> --prompt "<prompt>" --rating 5 --note "<评语>"
 ```
