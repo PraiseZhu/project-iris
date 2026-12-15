@@ -219,12 +219,12 @@ function parseCli(argv) {
       }
       opts.verdict = argv[++i];
     } else if (a === '--kit') {
-      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) {
+      if (i + 1 >= argv.length || !argv[i + 1].trim() || argv[i + 1].startsWith('--')) {
         throw new Error('--kit 缺少风格套装编号');
       }
       opts.kit = argv[++i];
     } else if (a === '--kits-dir') {
-      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) {
+      if (i + 1 >= argv.length || !argv[i + 1].trim() || argv[i + 1].startsWith('--')) {
         throw new Error('--kits-dir 缺少目录路径');
       }
       opts.kitsDir = argv[++i];
@@ -236,7 +236,7 @@ function parseCli(argv) {
 function main() {
   try {
     const opts = parseCli(process.argv.slice(2));
-    const res = createInboxEntry(opts, { kitsDir: opts.kitsDir || null });
+    const res = createInboxEntry(opts, { kitsDir: opts.kitsDir !== undefined ? opts.kitsDir : null });
     console.log(`[intake] 已写入本机 inbox：${res.entryDir}`);
     console.log(JSON.stringify(res.entry, null, 2));
   } catch (e) {

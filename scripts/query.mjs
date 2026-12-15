@@ -233,16 +233,16 @@ function parseCli(argv) {
     else if (a === '--tag' && argv[i + 1]) opts.tag = argv[++i];
     else if (a === '--limit' && argv[i + 1]) opts.limit = Number(argv[++i]) || 10;
     else if (a === '--target') {
-      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) throw new Error('--target 缺少通道版本参数');
+      if (i + 1 >= argv.length || !argv[i + 1].trim() || argv[i + 1].startsWith('--')) throw new Error('--target 缺少通道版本参数');
       opts.target = argv[++i];
     } else if (a === '--kit') {
-      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) throw new Error('--kit 缺少套装编号');
+      if (i + 1 >= argv.length || !argv[i + 1].trim() || argv[i + 1].startsWith('--')) throw new Error('--kit 缺少套装编号');
       opts.kit = argv[++i];
     } else if (a === '--use') {
-      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) throw new Error('--use 缺少用途名称');
+      if (i + 1 >= argv.length || !argv[i + 1].trim() || argv[i + 1].startsWith('--')) throw new Error('--use 缺少用途名称');
       opts.use = argv[++i];
     } else if (a === '--kits-dir') {
-      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) throw new Error('--kits-dir 缺少目录路径');
+      if (i + 1 >= argv.length || !argv[i + 1].trim() || argv[i + 1].startsWith('--')) throw new Error('--kits-dir 缺少目录路径');
       opts.kitsDir = argv[++i];
     } else if (a === '--include-blocked') opts.includeBlocked = true;
     else if (a === '--has-preview') opts.hasPreview = true;

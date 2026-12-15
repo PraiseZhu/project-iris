@@ -419,11 +419,14 @@ export function preflightPrompt(
       use,
       channel: 'mj-web',
       versionKey: ver.key,
-      strictChannel: false,
+      explicitVersion: ver.explicit,
+      strictChannel: submit,
       body,
       tokens,
       rootDir,
       kitsDir,
+      rules: r,
+      specPath,
     });
     for (const e of kitRes.errors) errors.push(e);
     for (const w of kitRes.warnings) warnings.push(w);
@@ -913,11 +916,14 @@ export function preflightForMivo(
       use,
       channel: 'mivo',
       versionKey: ruleKey,
+      explicitVersion: true,
       strictChannel: true,
       body,
       tokens,
       rootDir,
       kitsDir,
+      rules: r,
+      specPath,
     });
     for (const e of kitRes.errors) errors.push(e);
     for (const w of kitRes.warnings) warnings.push(w);
@@ -967,18 +973,27 @@ function main() {
     else if (args[i] === '--kit') {
       if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
         cliErrors.push('--kit 缺少风格套装编号');
+      } else if (!args[i + 1].trim()) {
+        i += 1;
+        cliErrors.push('--kit 不能为空');
       } else {
         kit = args[++i];
       }
     } else if (args[i] === '--use') {
       if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
         cliErrors.push('--use 缺少用途名称');
+      } else if (!args[i + 1].trim()) {
+        i += 1;
+        cliErrors.push('--use 不能为空');
       } else {
         use = args[++i];
       }
     } else if (args[i] === '--kits-dir') {
       if (i + 1 >= args.length || args[i + 1].startsWith('--')) {
         cliErrors.push('--kits-dir 缺少目录路径');
+      } else if (!args[i + 1].trim()) {
+        i += 1;
+        cliErrors.push('--kits-dir 不能为空');
       } else {
         kitsDir = args[++i];
       }

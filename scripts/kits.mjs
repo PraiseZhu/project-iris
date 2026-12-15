@@ -17,9 +17,28 @@ const SREF_CODE_RE = /^\d+$/;
 const RATIO_RE = /^(\d+):(\d+)$/;
 const MINE_REF_RE = /^mine-[a-z0-9][a-z0-9-]*$/;
 const MIVO_TASK_UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const EXTERNAL_LINK_RE = /(?:https?:\/\/|ftp:\/\/|file:\/\/|data:|\/\/[^\s]+|\.(?:png|jpe?g|webp|gif|bmp|svg)(?:$|[?#\s]))/i;
+const EXTERNAL_LINK_RE = /(?:https?:\/\/|ftp:\/\/|file:\/\/|data:|\/\/[^\s]+|\bwww\.[^\s]+|\.(?:png|jpe?g|webp|gif|bmp|svg)(?=$|[^a-z0-9_]))/i;
 const FORBIDDEN_CHANNEL_PARAM_FLAGS = new Set(['--sref', '--ar', '--aspect', '--v', '--version', '--niji']);
 const ALLOWED_EXAMPLE_KEYS = new Set(['ref', 'note']);
+
+function hasPermutationSyntax(rawText) {
+  const s = String(rawText || '');
+  const stack = [];
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i];
+    if (ch === '\\') {
+      i += 1;
+      continue;
+    }
+    if (ch === '{') stack.push({ hasComma: false });
+    else if (ch === ',') {
+      if (stack.length > 0) stack[stack.length - 1].hasComma = true;
+    } else if (ch === '}') {
+      if (stack.length > 0 && stack.pop().hasComma) return true;
+    }
+  }
+  return false;
+}
 
 function isPlainObject(v) {
   return Boolean(v) && typeof v === 'object' && !Array.isArray(v);
@@ -157,6 +176,7 @@ export function validateKitObject(
     cardsById = null,
     rules = null,
     specPath = SPEC_OVERVIEW_PATH,
+    skipCardLookup = false,
   } = {},
 ) {
   const errors = [];
@@ -172,9 +192,9 @@ export function validateKitObject(
   const r = rules || extractMjRules(
     existsSync(join(rootDir, 'docs/spec/00-overview.md')) ? join(rootDir, 'docs/spec/00-overview.md') : specPath,
   );
-  const lookup = (cardsIndex && cardsById)
-    ? { cardsIndex, cardsById }
-    : buildCardsLookup(cards || rootDir);
+  const lookup = skipCardLookup
+    ? null
+    : ((cardsIndex && cardsById) ? { cardsIndex, cardsById } : buildCardsLookup(cards || rootDir));
 
   if (kit.schema_version !== 1) {
     errors.push(`${label}：schema_version 须为 1（收到 ${JSON.stringify(kit.schema_version)}）`);
@@ -271,7 +291,7 @@ export function validateKitObject(
           if (entry.card_id !== undefined && entry.card_id !== null) {
             if (typeof entry.card_id !== 'string' || !entry.card_id.trim()) {
               errors.push(`${label}：通道「${targetKey}」风格码 ${code} 的 card_id 须为非空字符串`);
-            } else {
+            } else if (lookup) {
               matchedCard = lookup.cardsById.get(entry.card_id) || null;
               if (!matchedCard) {
                 errors.push(`${label}：通道「${targetKey}」风格码 ${code} 引用的卡片「${entry.card_id}」不在资源库中`);
@@ -299,10 +319,12 @@ export function validateKitObject(
             }
           }
 
-          const matchingCards = lookup.cardsIndex.get(code) || [];
-          const hasCardMatch = Boolean(matchedCard) || matchingCards.length > 0;
-          if (!hasCardMatch && !explicitSv) {
-            errors.push(`${label}：通道「${targetKey}」风格码 ${code} 既未对上资源库卡片，也未写明 sref_version`);
+          if (lookup) {
+            const matchingCards = lookup.cardsIndex.get(code) || [];
+            const hasCardMatch = Boolean(matchedCard) || matchingCards.length > 0;
+            if (!hasCardMatch && !explicitSv) {
+              errors.push(`${label}：通道「${targetKey}」风格码 ${code} 既未对上资源库卡片，也未写明 sref_version`);
+            }
           }
 
           if (explicitSv && rejectedSrefVersions.has(explicitSv)) {
@@ -323,18 +345,21 @@ export function validateKitObject(
                 `${label}：通道「${targetKey}」风格码 ${code}（卡片 ${entry.card_id}）为旧版 sv${cardSv}，不兼容 ${targetKey}（被 mj-rules sref_version_rejects 拒绝）`,
               );
             }
-          } else if (matchingCards.length > 0) {
-            const hasExactTarget = matchingCards.some(
-              (c) => c.sref_version != null && String(c.sref_version) === parsedTarget.version,
-            );
-            if (!hasExactTarget) {
-              const rejectedCard = matchingCards.find(
-                (c) => c.sref_version != null && rejectedSrefVersions.has(String(c.sref_version)),
+          } else if (lookup) {
+            const matchingCards = lookup.cardsIndex.get(code) || [];
+            if (matchingCards.length > 0) {
+              const hasExactTarget = matchingCards.some(
+                (c) => c.sref_version != null && String(c.sref_version) === parsedTarget.version,
               );
-              if (rejectedCard) {
-                errors.push(
-                  `${label}：通道「${targetKey}」风格码 ${code}（卡片 ${rejectedCard.card_id}）为旧版 sv${rejectedCard.sref_version}，不兼容 ${targetKey}（被 mj-rules sref_version_rejects 拒绝）`,
+              if (!hasExactTarget) {
+                const rejectedCard = matchingCards.find(
+                  (c) => c.sref_version != null && rejectedSrefVersions.has(String(c.sref_version)),
                 );
+                if (rejectedCard) {
+                  errors.push(
+                    `${label}：通道「${targetKey}」风格码 ${code}（卡片 ${rejectedCard.card_id}）为旧版 sv${rejectedCard.sref_version}，不兼容 ${targetKey}（被 mj-rules sref_version_rejects 拒绝）`,
+                  );
+                }
               }
             }
           }
@@ -346,14 +371,26 @@ export function validateKitObject(
         if (typeof chSpec.params !== 'string') {
           errors.push(`${label}：通道「${targetKey}」的 params 须为字符串`);
         } else if (chSpec.params.trim()) {
+          const submitForbidden = new Set(
+            (r.submit_mode?.forbidden_params || ['--r', '--repeat']).map((p) => p.toLowerCase()),
+          );
+          if (r.submit_mode?.forbid_permutations !== false && hasPermutationSyntax(chSpec.params)) {
+            errors.push(`${label}：通道「${targetKey}」的 params 禁止使用 {a, b} 排列组合语法`);
+          }
           const pTokens = tokenizeParams(chSpec.params);
+          const pFlagSet = new Set();
           for (const t of pTokens) {
             if (!t.flag) {
               errors.push(`${label}：通道「${targetKey}」的 params 含非法非参数文本「${t.rawFlag}」`);
               continue;
             }
+            pFlagSet.add(t.flag);
             if (FORBIDDEN_CHANNEL_PARAM_FLAGS.has(t.flag)) {
               errors.push(`${label}：通道「${targetKey}」的 params 不得包含 ${t.flag}（风格码放 sref，画幅放 uses，版本由通道键决定）`);
+              continue;
+            }
+            if (submitForbidden.has(t.flag)) {
+              errors.push(`${label}：通道「${targetKey}」的 params 禁止批量参数 ${t.flag}（mj-rules submit_mode.forbidden_params）`);
               continue;
             }
             if (t.flag === '--hd') hdChannels.push(targetKey);
@@ -371,6 +408,14 @@ export function validateKitObject(
             }
             for (const ve of validateParamValueForKit(t.flag, t.values, r.ranges?.[t.flag], verSpec)) {
               errors.push(`${label}：通道「${targetKey}」params ${ve}`);
+            }
+          }
+          for (const c of r.conflicts || []) {
+            if (c.severity !== 'error') continue;
+            const groups = c.aliases || c.params.map((p) => [p]);
+            const matched = groups.every((g) => g.some((alias) => pFlagSet.has(alias)));
+            if (matched) {
+              errors.push(`${label}：通道「${targetKey}」的 params 含互斥参数：${c.reason}`);
             }
           }
         }
@@ -616,7 +661,10 @@ export function resolveKitFilePath(kitRef, { rootDir = ROOT_DIR, kitsDir = null,
  * 安全读取单个套装（供 query / preflight / intake 使用）：
  * 绝不抛未捕获异常，任何缺失、JSON 解析错误或结构损坏都返回带套装编号的中文错误。
  */
-export function loadKitSafe(kitRef, { rootDir = ROOT_DIR, kitsDir = null, allowPath = true } = {}) {
+export function loadKitSafe(kitRef, { rootDir = ROOT_DIR, kitsDir = null, allowPath = true, rules = null, specPath = SPEC_OVERVIEW_PATH } = {}) {
+  if (kitsDir !== null && kitsDir !== undefined && !String(kitsDir).trim()) {
+    return { ok: false, kit: null, kitLabel: String(kitRef ?? '(空)'), filePath: null, errors: ['--kits-dir 不能为空'] };
+  }
   const resolved = resolveKitFilePath(kitRef, { rootDir, kitsDir, allowPath });
   if (!resolved.ok) {
     return { ok: false, kit: null, kitLabel: resolved.kitLabel, filePath: resolved.filePath, errors: [resolved.error] };
@@ -633,81 +681,56 @@ export function loadKitSafe(kitRef, { rootDir = ROOT_DIR, kitsDir = null, allowP
       errors: [`风格套装「${resolved.kitLabel}」JSON 解析失败：${e.message}`],
     };
   }
-  if (!isPlainObject(parsed)) {
+  const expectedId = basename(resolved.filePath, '.json');
+  const label = isPlainObject(parsed) && typeof parsed.id === 'string' && parsed.id.trim()
+    ? parsed.id.trim()
+    : expectedId;
+  let valRes;
+  try {
+    valRes = validateKitObject(parsed, {
+      expectedId,
+      fileLabel: basename(resolved.filePath),
+      rootDir,
+      rules,
+      specPath,
+      skipCardLookup: true,
+    });
+  } catch (e) {
     return {
       ok: false,
       kit: null,
-      kitLabel: resolved.kitLabel,
+      kitLabel: label,
       filePath: resolved.filePath,
-      errors: [`风格套装「${resolved.kitLabel}」格式错误：顶层须为 JSON 对象`],
+      errors: [`风格套装「${label}」校验失败：${e.message}`],
     };
   }
-  const expectedId = basename(resolved.filePath, '.json');
-  const label = typeof parsed.id === 'string' && parsed.id.trim() ? parsed.id.trim() : expectedId;
-  const errs = [];
-  if (typeof parsed.id !== 'string' || !KIT_ID_RE.test(parsed.id)) {
-    errs.push(`风格套装「${label}」格式错误：缺少合法 id`);
-  } else if (parsed.id !== expectedId) {
-    errs.push(`风格套装「${label}」格式错误：id（${parsed.id}）与文件名（${expectedId}.json）不一致`);
-  }
-  if (typeof parsed.status !== 'string' || !VALID_STATUS_SET.has(parsed.status)) {
-    errs.push(`风格套装「${label}」格式错误：status 非法（仅允许 ${VALID_KIT_STATUSES.join(' / ')}）`);
-  }
-  if (!isPlainObject(parsed.channels) || Object.keys(parsed.channels).length === 0) {
-    errs.push(`风格套装「${label}」格式错误：channels 缺失或为空`);
-  } else {
-    for (const [chKey, chSpec] of Object.entries(parsed.channels)) {
-      if (!parseKitChannelTarget(chKey)) {
-        errs.push(`风格套装「${label}」格式错误：通道键「${chKey}」非法`);
-        continue;
-      }
-      if (!isPlainObject(chSpec) || !Array.isArray(chSpec.sref) || chSpec.sref.length === 0) {
-        errs.push(`风格套装「${label}」格式错误：通道「${chKey}」缺少合法 sref 数组`);
-        continue;
-      }
-      for (const s of chSpec.sref) {
-        if (!isPlainObject(s) || typeof s.code !== 'string' || !SREF_CODE_RE.test(s.code)) {
-          errs.push(`风格套装「${label}」格式错误：通道「${chKey}」含非法风格码项`);
-          break;
-        }
-        if (s.weight !== undefined && s.weight !== null) {
-          if (typeof s.weight !== 'number' || !Number.isFinite(s.weight) || s.weight <= 0) {
-            errs.push(`风格套装「${label}」格式错误：通道「${chKey}」风格码 ${s.code} 的 weight 非法`);
-            break;
-          }
-        }
-      }
-    }
-  }
-  if (!isPlainObject(parsed.uses) || Object.keys(parsed.uses).length === 0) {
-    errs.push(`风格套装「${label}」格式错误：uses 缺失或为空`);
-  } else {
-    for (const [useName, useSpec] of Object.entries(parsed.uses)) {
-      if (!isPlainObject(useSpec) || typeof useSpec.ar !== 'string' || !RATIO_RE.test(useSpec.ar)) {
-        errs.push(`风格套装「${label}」格式错误：用途「${useName}」缺少合法 ar`);
-      }
-    }
-  }
-  if (typeof parsed.template !== 'string' || !parsed.template.trim()) {
-    errs.push(`风格套装「${label}」格式错误：template 缺失或为空`);
-  }
-  if (parsed.avoid_words !== undefined && (!Array.isArray(parsed.avoid_words) || parsed.avoid_words.some((w) => typeof w !== 'string'))) {
-    errs.push(`风格套装「${label}」格式错误：avoid_words 须为字符串数组`);
-  }
-  if (errs.length > 0) {
-    return { ok: false, kit: null, kitLabel: label, filePath: resolved.filePath, errors: errs };
+  if (!valRes.ok) {
+    return { ok: false, kit: null, kitLabel: label, filePath: resolved.filePath, errors: valRes.errors };
   }
   return { ok: true, kit: parsed, kitLabel: parsed.id, filePath: resolved.filePath, errors: [] };
 }
 
-export function resolveKitChannel(kit, { target = null, channel = null, versionKey = null, strictChannel = false } = {}) {
+export function resolveKitChannel(
+  kit,
+  {
+    target = null,
+    channel = null,
+    versionKey = null,
+    explicitVersion = false,
+    strictChannel = false,
+  } = {},
+) {
   const available = Object.keys(kit.channels || {});
   if (available.length === 0) {
     return { ok: false, targetKey: null, channelSpec: null, error: `风格套装「${kit.id}」未配置任何通道` };
   }
 
-  if (target) {
-    const parsed = parseKitChannelTarget(target);
+  if (target !== null && target !== undefined) {
+    const targetStr = String(target).trim();
+    if (!targetStr) {
+      return { ok: false, targetKey: null, channelSpec: null, error: '--target 不能为空' };
+    }
+    const parsed = parseKitChannelTarget(targetStr);
     if (!parsed) {
       return {
         ok: false,
@@ -716,20 +739,20 @@ export function resolveKitChannel(kit, { target = null, channel = null, versionK
         error: `非法 --target 参数「${target}」，格式须为 <通道>-<版本>（通道仅限 mivo / mj-web，如 mivo-8.2、mj-web-9）`,
       };
     }
-    if (!kit.channels[target]) {
+    if (!Object.hasOwn(kit.channels, targetStr)) {
       return {
         ok: false,
         targetKey: null,
         channelSpec: null,
-        error: `风格套装「${kit.id}」未配置通道「${target}」（可用通道：${available.join('、')}）`,
+        error: `风格套装「${kit.id}」未配置通道「${targetStr}」（可用通道：${available.join('、')}）`,
       };
     }
-    return { ok: true, targetKey: target, channelSpec: kit.channels[target], error: null };
+    return { ok: true, targetKey: targetStr, channelSpec: kit.channels[targetStr], error: null };
   }
 
   if (channel && versionKey) {
     const exactKey = `${channel}-${versionKey}`;
-    if (kit.channels[exactKey]) {
+    if (Object.hasOwn(kit.channels, exactKey)) {
       return { ok: true, targetKey: exactKey, channelSpec: kit.channels[exactKey], error: null };
     }
     if (strictChannel) {
@@ -740,12 +763,28 @@ export function resolveKitChannel(kit, { target = null, channel = null, versionK
         error: `风格套装「${kit.id}」未配置通道「${exactKey}」（可用通道：${available.join('、')}）`,
       };
     }
-    const sameVerKey = available.find((k) => {
+    const sameVerKeys = available.filter((k) => {
       const p = parseKitChannelTarget(k);
       return p && p.version === String(versionKey);
     });
-    if (sameVerKey) {
-      return { ok: true, targetKey: sameVerKey, channelSpec: kit.channels[sameVerKey], error: null };
+    if (sameVerKeys.length === 1) {
+      return { ok: true, targetKey: sameVerKeys[0], channelSpec: kit.channels[sameVerKeys[0]], error: null };
+    }
+    if (sameVerKeys.length > 1) {
+      return {
+        ok: false,
+        targetKey: null,
+        channelSpec: null,
+        error: `风格套装「${kit.id}」在版本「${versionKey}」下有多个通道（${sameVerKeys.join('、')}），请明确指定目标通道`,
+      };
+    }
+    if (explicitVersion) {
+      return {
+        ok: false,
+        targetKey: null,
+        channelSpec: null,
+        error: `风格套装「${kit.id}」未配置版本「${versionKey}」对应的通道（可用通道：${available.join('、')}）`,
+      };
     }
   }
 
@@ -773,7 +812,7 @@ export function queryKitRecipe(
     cardsIndex = null,
   } = {},
 ) {
-  const loaded = loadKitSafe(kitRef, { rootDir, kitsDir, allowPath: true });
+  const loaded = loadKitSafe(kitRef, { rootDir, kitsDir, allowPath: true, rules, specPath });
   if (!loaded.ok) {
     return { ok: false, kit: loaded.kitLabel, errors: loaded.errors };
   }
@@ -820,9 +859,17 @@ export function queryKitRecipe(
   let useName = null;
   let useSpec = null;
   let ar = null;
-  if (use !== null && use !== undefined && String(use).trim()) {
+  if (use !== null && use !== undefined) {
     useName = String(use).trim();
-    useSpec = kit.uses[useName] || null;
+    if (!useName) {
+      return {
+        ok: false,
+        kit: kit.id,
+        target: targetKey,
+        errors: ['--use 不能为空'],
+      };
+    }
+    useSpec = Object.hasOwn(kit.uses, useName) ? kit.uses[useName] : null;
     if (!useSpec) {
       return {
         ok: false,
@@ -935,11 +982,14 @@ export function evaluateKitPreflight({
   target = null,
   channel = null,
   versionKey = null,
+  explicitVersion = false,
   strictChannel = false,
   body = '',
   tokens = [],
   rootDir = ROOT_DIR,
   kitsDir = null,
+  rules = null,
+  specPath = SPEC_OVERVIEW_PATH,
 } = {}) {
   const errors = [];
   const warnings = [];
@@ -947,15 +997,27 @@ export function evaluateKitPreflight({
 
   let resolvedKit = kit;
   if (!resolvedKit) {
-    const loaded = loadKitSafe(kitRef, { rootDir, kitsDir, allowPath: true });
+    const loaded = loadKitSafe(kitRef, { rootDir, kitsDir, allowPath: true, rules, specPath });
     if (!loaded.ok) {
       return { ok: false, errors: loaded.errors, warnings, hints, kit_id: loaded.kitLabel, target: null };
     }
     resolvedKit = loaded.kit;
+  } else {
+    const valRes = validateKitObject(resolvedKit, { rootDir, rules, specPath, skipCardLookup: true });
+    if (!valRes.ok) {
+      return {
+        ok: false,
+        errors: valRes.errors,
+        warnings,
+        hints,
+        kit_id: isPlainObject(resolvedKit) && typeof resolvedKit.id === 'string' ? resolvedKit.id : '(未知套装)',
+        target: null,
+      };
+    }
   }
 
   const kitLabel = `风格套装「${resolvedKit.id}」`;
-  const chRes = resolveKitChannel(resolvedKit, { target, channel, versionKey, strictChannel });
+  const chRes = resolveKitChannel(resolvedKit, { target, channel, versionKey, explicitVersion, strictChannel });
   if (!chRes.ok) {
     return { ok: false, errors: [chRes.error], warnings, hints, kit_id: resolvedKit.id, target: null };
   }
@@ -1007,10 +1069,13 @@ export function evaluateKitPreflight({
   // 2. Compare --ar / --aspect against --use (or allowed uses)
   const arTokens = (tokens || []).filter((t) => t.flag === '--ar' || t.flag === '--aspect');
   const actualArValues = arTokens.map((t) => (t.values[0] || '').trim()).filter(Boolean);
-  const useName = use !== null && use !== undefined && String(use).trim() ? String(use).trim() : null;
+  const useProvided = use !== null && use !== undefined;
+  const useName = useProvided ? String(use).trim() : null;
 
-  if (useName) {
-    const useSpec = resolvedKit.uses[useName];
+  if (useProvided && !useName) {
+    errors.push(`${kitLabel}：--use 不能为空`);
+  } else if (useName) {
+    const useSpec = Object.hasOwn(resolvedKit.uses, useName) ? resolvedKit.uses[useName] : null;
     if (!useSpec) {
       errors.push(`${kitLabel}未定义用途「${useName}」（可用用途：${Object.keys(resolvedKit.uses).join('、')}）`);
     } else {
@@ -1060,10 +1125,14 @@ function parseCli(argv) {
     if (!opts.command && !a.startsWith('-')) {
       opts.command = a;
     } else if (a === '--dir') {
-      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) throw new Error('--dir 缺少目录路径');
+      if (i + 1 >= argv.length || !argv[i + 1].trim() || argv[i + 1].startsWith('--')) {
+        throw new Error('--dir 缺少目录路径');
+      }
       opts.dir = argv[++i];
     } else if (a === '--root') {
-      if (i + 1 >= argv.length || argv[i + 1].startsWith('--')) throw new Error('--root 缺少目录路径');
+      if (i + 1 >= argv.length || !argv[i + 1].trim() || argv[i + 1].startsWith('--')) {
+        throw new Error('--root 缺少目录路径');
+      }
       opts.root = argv[++i];
     } else if (a === '--json') {
       opts.json = true;
@@ -1075,17 +1144,23 @@ function parseCli(argv) {
 }
 
 function main() {
+  const rawArgs = process.argv.slice(2);
+  const wantJson = rawArgs.includes('--json');
   let opts;
   try {
-    opts = parseCli(process.argv.slice(2));
+    opts = parseCli(rawArgs);
   } catch (e) {
-    console.error(`[kits] 参数错误：${e.message}`);
+    if (wantJson) {
+      console.log(JSON.stringify({ ok: false, errors: [e.message], kitsCount: 0, kitIds: [] }, null, 2));
+    } else {
+      console.error(`[kits] 参数错误：${e.message}`);
+    }
     process.exit(1);
   }
 
   if (opts.command === 'validate') {
-    const rootDir = opts.root ? resolve(opts.root) : ROOT_DIR;
-    const kitsDir = opts.dir ? resolve(opts.dir) : join(rootDir, 'data/kits');
+    const rootDir = opts.root !== null ? resolve(opts.root) : ROOT_DIR;
+    const kitsDir = opts.dir !== null ? resolve(opts.dir) : join(rootDir, 'data/kits');
     const res = validateKitsDir(kitsDir, { rootDir });
     if (opts.json) {
       console.log(JSON.stringify(res, null, 2));
@@ -1098,7 +1173,12 @@ function main() {
     process.exit(res.ok ? 0 : 1);
   }
 
-  console.error('用法：node scripts/kits.mjs validate [--dir <目录>] [--root <仓根目录>] [--json]');
+  const usage = '用法：node scripts/kits.mjs validate [--dir <目录>] [--root <仓根目录>] [--json]';
+  if (wantJson) {
+    console.log(JSON.stringify({ ok: false, errors: [usage], kitsCount: 0, kitIds: [] }, null, 2));
+  } else {
+    console.error(usage);
+  }
   process.exit(1);
 }
 

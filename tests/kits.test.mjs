@@ -463,3 +463,161 @@ test('fault tolerance & isolation: broken kit files never affect non-kit paths a
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('pre-review regressions: strict loadKitSafe, strict channel/version matching, empty CLI args, Object.hasOwn, and validate params/links', () => {
+  const dir = makeTempDir('iris-kits-reg-');
+  try {
+    const kitsDir = join(dir, 'data/kits');
+    mkdirSync(kitsDir, { recursive: true });
+
+    // P1-1: partial kit (missing required fields, 0:0 ar, duplicate sref, object params) rejected by query, preflight, intake
+    writeFileSync(
+      join(kitsDir, 'partial-kit.json'),
+      JSON.stringify({
+        id: 'partial-kit',
+        status: '草稿',
+        channels: {
+          'mivo-8.2': {
+            sref: [{ code: '3912808766', weight: 2 }, { code: '3912808766', weight: 2 }],
+            params: { sw: 250 },
+          },
+        },
+        uses: { 首屏: { ar: '0:0', template: 12345 } },
+        template: 'ok',
+      }),
+    );
+    writeFileSync(
+      join(kitsDir, 'bad-types.json'),
+      JSON.stringify({
+        ...readDemoKit(),
+        id: 'bad-types',
+        schema_version: 999,
+        name: 123,
+        project: ['x'],
+        examples: 'https://evil.com/x.jpg',
+      }),
+    );
+    writeFileSync(
+      join(kitsDir, 'malformed-kit.json'),
+      JSON.stringify({
+        ...readDemoKit(),
+        id: 'malformed-kit',
+        channels: { 'mivo-99': { sref: [{ code: '3912808766' }], params: 42 } },
+        uses: { 首屏: { ar: '0:0' } },
+      }),
+    );
+
+    for (const badId of ['partial-kit', 'bad-types', 'malformed-kit']) {
+      const q = runNode(QUERY_SCRIPT, ['--kit', badId, '--kits-dir', kitsDir, '--use', '首屏', '--json']);
+      assert.equal(q.status, 1, `query should reject ${badId}`);
+      assert.equal(JSON.parse(q.stdout).ok, false);
+
+      const pf = runNode(PREFLIGHT_SCRIPT, [
+        '--kit', badId, '--kits-dir', kitsDir, '--json', 'a cat --sref 3912808766::2 --ar 16:9 --v 8.2',
+      ]);
+      assert.equal(pf.status, 1, `preflight should reject ${badId}`);
+      assert.equal(JSON.parse(pf.stdout).ok, false);
+
+      assert.throws(() => createInboxEntry({ prompt: 'a cat --v 9', kit: badId }, { rootDir: dir }));
+    }
+    assert.equal(existsSync(join(dir, 'inbox')), false, 'malformed kit must not create inbox/');
+
+    // P1-2: explicit mismatched version (--v 9 / --niji 8) and --submit web mode never silently borrow mivo-8.2
+    const explicitNiji = runNode(PREFLIGHT_SCRIPT, [
+      '--kit', DEMO_KIT_PATH,
+      '--use', '社媒',
+      '--json',
+      'a cat --sref 3912808766::2 3914796842::3.5 --ar 3:4 --niji 8',
+    ]);
+    assert.equal(explicitNiji.status, 1, `explicit --niji 8 must not match mivo-8.2: ${explicitNiji.stdout}`);
+    assert.equal(JSON.parse(explicitNiji.stdout).ok, false);
+
+    const submitV9 = runNode(PREFLIGHT_SCRIPT, [
+      '--submit',
+      '--kit', DEMO_KIT_PATH,
+      '--use', '社媒',
+      '--json',
+      'a cat --sref 3912808766::2 3914796842::3.5 --ar 3:4 --v 9',
+    ]);
+    assert.equal(submitV9.status, 1, `--submit --v 9 must not match mivo-8.2: ${submitV9.stdout}`);
+    assert.equal(JSON.parse(submitV9.stdout).ok, false);
+
+    const multiKit = readDemoKit();
+    multiKit.id = 'multi-ch';
+    multiKit.channels['mj-web-9'] = {
+      sref: [{ code: '3912808766', weight: 2, sref_version: '9' }],
+      params: '--sw 200',
+    };
+    writeFileSync(join(kitsDir, 'multi-ch.json'), JSON.stringify(multiKit, null, 2));
+
+    const submitV82 = runNode(PREFLIGHT_SCRIPT, [
+      '--submit',
+      '--kit', 'multi-ch',
+      '--kits-dir', kitsDir,
+      '--use', '首屏',
+      '--json',
+      'a cat --sref 3912808766::2 3914796842::3.5 --ar 16:9 --v 8.2',
+    ]);
+    assert.equal(submitV82.status, 1, '--submit --v 8.2 must require mj-web-8.2, not mivo-8.2');
+    assert.equal(JSON.parse(submitV82.stdout).ok, false);
+
+    const submitV9Ok = runNode(PREFLIGHT_SCRIPT, [
+      '--submit',
+      '--kit', 'multi-ch',
+      '--kits-dir', kitsDir,
+      '--use', '首屏',
+      '--json',
+      'a cat --sref 3912808766::2 --ar 16:9 --v 9',
+    ]);
+    assert.equal(submitV9Ok.status, 0, `--submit --v 9 should match mj-web-9: ${submitV9Ok.stdout}`);
+
+    // P2-1: empty string CLI values are rejected cleanly and kits.mjs honors --json on CLI errors
+    for (const [script, argv] of [
+      [QUERY_SCRIPT, ['--kit', '', '--json']],
+      [QUERY_SCRIPT, ['--use', '', '--json']],
+      [QUERY_SCRIPT, ['--kit', DEMO_KIT_PATH, '--use', '', '--json']],
+      [QUERY_SCRIPT, ['--kit', DEMO_KIT_PATH, '--target', '', '--json']],
+      [PREFLIGHT_SCRIPT, ['--kit', '', '--json', 'a cat --v 9']],
+      [PREFLIGHT_SCRIPT, ['--kit', DEMO_KIT_PATH, '--use', '', '--json', 'a cat --sref 3912808766::2 3914796842::3.5 --ar 16:9 --v 8.2']],
+      [KITS_SCRIPT, ['validate', '--dir', '', '--json']],
+      [KITS_SCRIPT, ['validate', '--dir', '--json']],
+    ]) {
+      const r = runNode(script, argv);
+      assert.equal(r.status, 1, `expected exit 1 for ${script} ${JSON.stringify(argv)}, stdout=${r.stdout}`);
+      const parsed = JSON.parse(r.stdout);
+      assert.equal(parsed.ok, false);
+    }
+
+    // P2-2: Object.prototype property names in --use (e.g. toString) are rejected as undefined uses
+    const qProto = runNode(QUERY_SCRIPT, ['--kit', DEMO_KIT_PATH, '--use', 'toString', '--target', 'mivo-8.2', '--json']);
+    assert.equal(qProto.status, 1);
+    assert.match(JSON.parse(qProto.stdout).errors.join('\n'), /未定义用途/);
+
+    const pfProto = runNode(PREFLIGHT_SCRIPT, [
+      '--kit', DEMO_KIT_PATH,
+      '--use', 'toString',
+      '--json',
+      'a cat --sref 3912808766::2 3914796842::3.5 --ar 3:4 --v 8.2',
+    ]);
+    assert.equal(pfProto.status, 1);
+    const pfProtoErr = JSON.parse(pfProto.stdout).errors.join('\n');
+    assert.match(pfProtoErr, /未定义用途/);
+    assert.doesNotMatch(pfProtoErr, /undefined/);
+
+    // P2-3: validateKitObject blocks --r/--repeat, conflicts, permutations in channel params, and punctuated external links in notes
+    const tricky = readDemoKit();
+    tricky.id = 'tricky-kit';
+    tricky.channels['mivo-8.2'].params = '--r 4 --fast --relax';
+    tricky.examples.good = [{ ref: 'mine-2026-12-15-fixture-a1b2c3d4', note: '见 example.com/img.png，效果好' }];
+    tricky.examples.bad = [{ ref: '9cf452c3-4d61-4bab-872e-45dfa9ebda72', note: '![pic](cdn.example.com/bad.jpg)' }];
+    const trickyRes = validateKitObject(tricky, { expectedId: 'tricky-kit' });
+    assert.equal(trickyRes.ok, false);
+    const joined = trickyRes.errors.join('\n');
+    assert.match(joined, /--r/);
+    assert.match(joined, /互斥参数/);
+    assert.match(joined, /example\.com\/img\.png/);
+    assert.match(joined, /cdn\.example\.com\/bad\.jpg/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
