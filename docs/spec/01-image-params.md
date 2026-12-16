@@ -1,14 +1,14 @@
 # 01 — V9 图片参数规范
 
 - 依据：`docs/official/articles/32199405667853-version.md`、`32859204029709-parameter-list.md`、`33329374594957-image-size-resolution.md`、`32016412137741-gpu-speed-fast-relax-turbo.md`、`31894244298125-aspect-ratio.md`、`32502277092109-text-generation.md`、`33329261836941-getting-started-guide.md`、`35577175650957-resolution.md`
-- 默认模型：**V9**（2026-12-09 起成为默认，未加 `--v` 时自动走 V9）。
+- **V9** 自 2026-12-09 起为官方默认模型。网页会保留用户在 Settings 里选定的版本。按 V9 准备时，请核对当前版本或在本条末尾写 `--v 9`，无需更改用户的全局设置。
 
 ## 单次任务产出张数（官方文档基准）
 
 - **标准生图（SD，默认）**：每次提交固定生成 **1 组 4 张图**、约 1 分钟 GPU（网页 Create 页直接显示 4 张候选图）。
 - **HD（`--hd`，V8.1 起支持）**：每次 4 张，尺寸为 SD 的 2 倍，约 2 分钟 GPU；对已有 SD 批次可用「Run batch as HD」同种子重跑（是重跑而非放大）。
 - **Draft 模式（`--draft` 或网页持续开启 Draft 开关）**：每次 **24 张** 小图、约 0.5 分钟 GPU；V8.X / V9 的 **Discord 端不提供**，混用时以网页为准。Draft 图的延伸：Vary / Change style 按当前分辨率生成（Draft 开着则回 SD），Upscale 重新按 HD 生成，Edit Model 对 Draft 图的编辑结果固定为 SD。
-- **代点防批量约束**：agent 代用户提交前必须核对网页当前模型版本与 Draft 开关状态，并使用 `preflight.mjs --submit` 校验，严禁携带 `--r`/`--repeat` 或 `{a,b}` 排列组合语法；用户需要几组就提交几次。
+- **代点防批量约束**。用户当次明确要求代点时，先核对网页模型、Draft 开关与预期张数。图片使用 `web-recipe.mjs` 的完整单任务预检。确认 `preflight.submit=true` 且预检通过。相对权重在网页滑杆中，参数有变请重跑原配方，不能只用粘贴文本复检套装。只提交一单，禁用 `--r`、`--repeat` 和 `{a,b}` 排列组合，不循环、不重试。
 
 ## V9 核心变化
 
@@ -34,7 +34,8 @@
 | `--draft` | 草图模式 | 每次 24 张小图、约 0.5 min GPU（V7 为 4 张）；V8.X/V9 仅网页端可用 |
 | `--tile` | 无缝平铺 | `--tile`（双向）、`--tile x`（水平，V9）、`--tile y`（垂直，V9）；不兼容 `--edit` |
 | `--seed` | 随机种子 | `0–4294967295`；V9 下约 99% 一致，适合 A/B 对照 |
-| `--iw` | 图生图参考权重 | `0–3`，默认 `1`（配合 Inspiration Images 使用） |
+| `--iw` | 垫图整体权重 | V9 为 `0–3`，默认 `1`。只影响 `Use for inspiration` 的图片 |
+| `--sw` | 风格参考整体权重 | `0–1000`，默认 `100`。多种风格的相对占比在 `Styles` 菜单分别调节，见[网页参考图与权重](./07-web-references.md) |
 | `--r` / `--repeat` | 重复提交次数 | Basic 2–4、Standard 2–10、Pro/Mega 2–40；仅 Fast 模式可用（禁与 `--relax` 同用；**agent 代点模式禁止使用**） |
 | `--fast` / `--relax` | GPU 速度 | V9 支持 Fast 与 Relax，**不支持 `--turbo`** |
 | `--stealth` / `--public` | 隐私可见性 | Pro/Mega 套餐支持 `--stealth` |

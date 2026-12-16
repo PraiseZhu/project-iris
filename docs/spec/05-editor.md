@@ -5,7 +5,8 @@
 ## 1. Edit Model 架构要点
 
 - **对 V9 成图进行编辑时，底层使用更新后的 V8.2 Edit Model**（产出的编辑结果为 V8.2 图像，V9 发布时同步增强了跨场景人脸与角色细节保持能力）。
-- Edit Model 已正式取代旧版的 **Omni Reference（`--oref`）**、**Character Reference（`--cref`）** 与独立 **Retexture** 工具。
+- 在 V9 和 V8.2 中，用编辑图保持人物或物件特征。V7 用 Omni Reference，V6 与 Niji 6 用 Character Reference，Niji 8 用专属编辑模型。详见[网页参考图与权重](./07-web-references.md)。
+- 在 Imagine 栏的 `Attachments` 中，编辑图保留 `Edit with prompt`。默认比例随第一张编辑图，按需用 `--ar` 指定。用 `Use for inspiration` 加入的垫图权重只影响垫图。
 - **新版网页把独立 Editor 入口换成了 Edit Model 工具集**：大部分功能在 Edit Model 输入框下方的 Creation actions（`Select` 局部编辑、`Reframe` 平移/缩放/改画幅、`Change style` 重绘）；旧的 **Layers（图层）已下线**，**Retexture 由 Change style 取代**，**会话式模式（Conversational mode）在新界面不再提供**（`32764383466893-editor.md`、`35577175650957-resolution.md`）。
 - 新版网页在详情页右侧维护完整编辑历史链。
 - **官方兼容性限制**：
@@ -17,15 +18,15 @@
 
 | 工具 | 作用 | 写法建议 |
 |---|---|---|
-| **Edit with prompt**（Quick Edit / `--edit`） | 自然语言改图 | **只描述要改的部分**（如 `"make it nighttime, add neon reflections"`），不要重写整幅场景 |
+| **Edit with prompt** | 自然语言改图 | **只描述要改的部分**（如 `"make it nighttime, add neon reflections"`），不要重写整幅场景 |
 | **Select** | 局部涂抹/点选重绘 | 仅重绘选中区域，未选区域保持不变 |
 | **Reframe** | 扩图 / 平移 / 改画幅 | 替代旧 Pan / Zoom Out，可配文字引导新增空白区域内容 |
 | **Add** | 多图合成与角色/物体迁移 | 除原图外最多再加 **3 张参考图**（共 4 张），用来锁人物脸部或把道具放进新场景 |
-| **Change Style** | 一键套用 `--sref` / Moodboard 重绘 | 强度四档（Low / Mid / Full / Double），输出为 V8.2 |
+| **Change Style** | 用风格码或情绪板重绘 | 点击缩略图会立即生成。先选强度（Low / Mid / Full / Double），输出为 V8.2 |
 
 ## 3. 可见性与合规提醒
 
-- 使用 Edit Model 编辑画廊图或外部上传图时，结果会自动进入 Create / Organize 页面；若未开启 Stealth Mode，其他成员可见。
+- 上传前核对用户授权和网页可见性设置。旧 Editor 对外部上传图有专门的可见性说明，不要据此判断所有新版编辑结果都公开或都私密。
 - 编辑外部上传人物图时，须遵守官方 External Image Guidelines，禁止未授权或贬损性伪造。
 
 ## 4. Describe（看图反推提示词）

@@ -2,6 +2,8 @@
 
 本仓库是 Midjourney 私有资源库（`PraiseZhu/project-iris`），面向 Cindy 内所有 agent 提供官方用法规范、机器可读校验规则、风格码与提示词索引、风格墙与视频帧墙。
 
+**默认按 Midjourney 网页版准备。** 用户未指定版本时选 V9。只查库、准备提示词、调权重时不操作网页、不上传、不出图。只有用户本次明确要求代点才提交。Mivo 仅在用户点名时使用，网页和 Mivo 不自动切换。
+
 > **合规红线**：仅自用，按各上游源许可使用（许可声明见 [docs/licenses/THIRD_PARTY_NOTICES.md](docs/licenses/THIRD_PARTY_NOTICES.md)），本仓必须保持私有。
 
 ## 1. 先读规范再写 Prompt
@@ -14,6 +16,7 @@
    - 二次元（Niji 8）：`docs/spec/04-niji.md`
    - 编辑与迭代（V8.2 Edit Model / Describe / Variations / Remix）：`docs/spec/05-editor.md`
    - V9 已移除参数与常见坑：`docs/spec/06-removed-and-pitfalls.md`
+   - 网页选图、混合比例与权重见 [07 网页参考图与权重](./docs/spec/07-web-references.md)
 3. 选用建议（经验参考，与官方规范分开放）：`docs/guide/tips.md`（含 `mj-tips` 机读块；预检只提示、不拦截，可用 `node scripts/tips.mjs report` 查看实测统计）。
 4. 风格套装（按项目锁定分通道配方与用途画幅）：`docs/guide/kits.md`（套装文件存放在 `data/kits/<编号>.json`，不在日更白名单，只走 PR 修改；校验命令 `node scripts/kits.mjs validate`）。
 
@@ -21,11 +24,11 @@
 
 ```bash
 # 查项目风格套装配方骨架（输出该通道全部 --sref 码与权重、参数、用途 --ar 与模板）
-node scripts/query.mjs --kit <编号> --use 首屏 --target mivo-8.2
-node scripts/query.mjs --kit <编号> --use 首屏 --target mivo-8.2 --json
+node scripts/query.mjs --kit "<编号>" --use 首屏 --target mj-web-9
+node scripts/query.mjs --kit "<编号>" --use 首屏 --target mj-web-9 --json
 
 # 按中英关键词、类型、版本、是否有样图筛选
-node scripts/query.mjs "赛博朋克 人像" --type sref --limit 10
+node scripts/query.mjs "赛博朋克 人像" --type sref --target mj-web-9 --limit 10 --json
 node scripts/query.mjs "赛博朋克 人像" --type sref --target mivo-8.2 --limit 10
 node scripts/query.mjs "转场" --type keyframe
 node scripts/query.mjs "写实 光影" --version v9 --has-preview --json
@@ -43,7 +46,30 @@ node scripts/query.mjs "写实 光影" --version v9 --has-preview --json
 - `--limit <数量>`（默认 10）
 - `--json`（输出机器可读 JSON）
 
-## 3. 怎么校验 Prompt
+## 3. 为网页版准备图片配方
+
+在 Iris 根目录执行。下方每条命令都只返回 JSON。图片按本次用户提供的顺序从 1 编号，命令不读取上传文件。先核对实际图片和用途，不把文件名、URL、私有路径或 Cindy 媒体标识拼进提示词。
+
+```sh
+# 图 1 借构图。图 2 和图 3 借画风，比例 2 比 1，整组强度 180
+node scripts/web-recipe.mjs --prompt "A fishing port at dawn" --inspiration 1 --iw 1.5 --style 2:2 --style 3:1 --sw 180 --ratio 16:9
+# 用已选风格卡的数字码。上游帖子的版本、其他参数与广告不进入正文
+node scripts/web-recipe.mjs --prompt "A lighthouse in the fog" --card sue-mj-v9-sref-3958461332
+# Niji 8 用两张编辑图保持主体一致
+node scripts/web-recipe.mjs --version niji8 --edit 1 --edit 2 --prompt "Keep the face and coat, change the background to a snowy station"
+# V7 全方位参考与风格参考
+node scripts/web-recipe.mjs --version 7 --omni 1 --ow 200 --style 2 --prompt "A silver tram in a mountain town"
+# 两张垫图直接混图
+node scripts/web-recipe.mjs --inspiration 1 --inspiration 2
+```
+
+- 版本用 `--version 9|8.2|7|niji8`。可在正文末尾直接写 `--v` 或 `--niji`。与独立选项冲突时停止。V6 和 Niji 6 的 `--character 1 --cw 50` 只给旧版手动核对指引，退出非零，禁止代点。
+- 选 `--card` 或 `--kit "<编号>" --use "<用途>"` 其中一种。有套装时按模板写正文，命令会补齐当前网页版本的风格码、参数和画幅。缺通道、权重冲突时停止。情绪板用 `--moodboard` 标记，网页上核对所选项。
+- 只有退出码 0、`ok=true` 且 `preflight.ok=true` 才交付配方。命令复用 `preflightPrompt` 的单次提交检查，`preflight.submit=true` 表示已检查多单风险，命令没有发送生成请求。返回非零时读取 `errors` 并纠正，禁止换模型或去掉套装绕过错误。
+- 向用户交付可粘贴的 `prompt` 和 `references` 选图清单。按 `role`、`menu`、`control` 和 `items[].image` 选图。数字码已在提示词中。按 `share` 调左侧相对混合比例，`weight` 表示整组强度。不要把同一参数重复设置。保留 `card.compat`、`preflight.hints`、`settings` 和 `checks`。多图时提示词和网页选图设置需一同使用。
+- 提交前逐项核对网页当前模型、图片缩略图、用途、顺序、画幅、权重、个性化、速度、可见性、Draft 和预计张数。检查上次锁定的图。实机设置与配方不符时停止。只允许用户当次明确授权的一次提交。
+
+### 3a. 单独校验文本草稿、视频与指定的 Mivo 请求
 
 每次给出或提交 Midjourney 提示词前，必须先跑预检：
 
@@ -59,7 +85,7 @@ node scripts/preflight.mjs --kit <编号> --use 社媒 "a lighthouse at dusk --s
 node scripts/preflight.mjs --target mivo --ability _tmp/mivo-ability.json --json "a lighthouse at dusk --sref 123 --ar 2:3"
 node scripts/preflight.mjs --target mivo --ability _tmp/mivo-ability.json --kit <编号> --use 社媒 --json "a lighthouse at dusk --sref 3912808766::2 3914796842::3.5 --ar 3:4"
 
-# 网页代点提交前必须加 --submit（强制拦截 --repeat/--r 与 {a,b} 排列组合，确保 1 次提交 = 1 个任务）
+# 独立草稿用 --submit。图片配方已内置此检查，不用去掉权重的粘贴文本复检套装。
 node scripts/preflight.mjs --submit "a lone samurai in neon rain --sref 123 --ar 16:9 --v 9"
 node scripts/preflight.mjs --video --submit "slow dolly in through misty alley --motion low --bs 1"
 ```
@@ -71,7 +97,7 @@ node scripts/preflight.mjs --video --submit "slow dolly in through misty alley -
 
 ## 4. 怎么写实测记录（Inbox）
 
-当用户当次要求出图并完成实测后，把结果登记到本机 `inbox/`（该目录在 `.gitignore` 中，由 M4 PRO 维护伙伴每日 06:00 经 SSH 自动收走并整理入 `data/mine/`）：
+实测完成、用户确认选用结果并给出评价后，再登记到本机 `inbox/`。网页记录带 `--channel mj-web` 和实际成图引擎 `--engine`，例如 `9`、`8.2`、`niji8`。有卡片或套装时带对应编号。按实际使用情况记录参考用途、权重和混合比例，不记录私密附件路径，不代填评分。原有收集流程不变。
 
 ```bash
 # Mivo 通道出图入箱（--channel mivo 时 --engine 与 --mivo-task 必填）
@@ -90,6 +116,7 @@ node scripts/intake.mjs \
 
 # 网页代点出图入箱（默认 --channel mj-web）
 node scripts/intake.mjs \
+  --channel mj-web --engine 9 \
   --prompt "cinematic cyberpunk portrait --sref 123 --ar 2:3 --v 9" \
   --params "--sref 123 --ar 2:3 --v 9" \
   --image "/path/to/selected-output.jpg" \
@@ -108,8 +135,8 @@ node scripts/intake.mjs \
    - 唯一例外：`docs.midjourney.com` 公开 Help Center API（`/hc/api/v2/en-us/articles.json`；2026-12-15 起上游分页 `next_page` 迁到 `/api/v2/help_center/en-us/articles.json`，这两条路径同样放行，仍限同一域名与 `per_page`/`page`/`sort_by`/`sort_order` 四个查询键），每天最多拉 1 次纯文字快照。
    - `mj_job_url` 只作文本链接供人点开，任何脚本不得请求。
 2. **两个出图通道（仅用户当次要求出图时提交）**：
-   - **Mivo 通道（默认）**：用户当次要求出 MJ 图时，默认通过企业版 Mivo 插件（`mivo.image.midjourney`）提交；提交前须实时读取 `aigc_ability` 并通过 `node scripts/preflight.mjs --target mivo --ability <path> --json`。
-   - **网页代点通道（`ego-browser`）**：仅在**用户当次明确要求网页代点**（例如需要使用 Mivo 未开放的 V9、Video V1 或 Style Creator）时，才操作用户已登录的 `midjourney.com`。提交前必须通过 `node scripts/preflight.mjs --submit`（视频加 `--video --submit`），并在网页提交前**核对当前模型版本、Draft 开关状态与视频批量（`--bs`）设置**（常规关闭 Draft 每次 1 组 4 张图；开启 Draft 时 V7 出 4 张，V8.X 与 V9 出 **24 张**（依据 2026-12-15 官方快照 `35577175650957-resolution.md`）；Video V1 默认 4 段，可用 `--bs 1|2` 减少）。
+   - **明确指定 Mivo 时**，提交前须实时读取 `aigc_ability`，并通过 `node scripts/preflight.mjs --target mivo --ability <path> --json`。能力缺失时停止。
+   - **网页代点**。仅用户当次明确要求代点时才用 `ego-browser` 操作已登录的网页。图片以第 3 节完整配方的 `ok=true`、`preflight.ok=true` 与 `preflight.submit=true` 为准。参数有变就重跑原配方命令。视频用 `preflight.mjs --video --submit`。提交前核对模型、附件和张数。常规一单 4 张，Draft 下 V7 出 4 张，V8.X 与 V9 出 24 张。Video V1 默认 4 段，可用 `--bs 1|2` 减少。
    - **双通道统一红线**：两个通道都严格遵守**一次请求只提交 1 单**（不批量、不循环，拦截 `--repeat`/`--r` 与 `{a,b}` 排列组合）、**不重试刷图**；**定时任务与维护伙伴永远不出图**（既不调用 Mivo，也不操作网页）。
 3. **视频双路线**：
    - 路线 A：Midjourney Video V1（图生视频，`--motion`/`--raw`/`--loop`/`--end`/`--bs`/`--video`）。
