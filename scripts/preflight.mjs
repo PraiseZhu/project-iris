@@ -389,7 +389,7 @@ export function preflightPrompt(
       warnings.push('当前模型的 --sv 兼容性尚未确认，提交前请核对网页');
     }
     if (codes.length && rejected.length) {
-      const index = buildCardsSrefIndex(rootDir);
+      const index = buildCardsSrefIndex(rootDir, { readParamVersion: true });
       for (const code of codes) {
         const versions = (index.get(code) || []).map((entry) => String(entry.sref_version));
         if (!versions.includes(engine) && versions.some((v) => rejected.includes(v))) {
@@ -517,12 +517,14 @@ const DENY_SEGMENT_ALIASES = Object.freeze({
   p: ['--p', '--profile'],
 });
 
-export function buildCardsSrefIndex(cardsOrRootDir = ROOT_DIR) {
+export function buildCardsSrefIndex(cardsOrRootDir = ROOT_DIR, { readParamVersion = false } = {}) {
   const cards = Array.isArray(cardsOrRootDir) ? cardsOrRootDir : loadAllCards(cardsOrRootDir);
   const index = new Map();
   for (const card of cards) {
     if (!card || typeof card !== 'object' || !card.params) continue;
     const tokens = tokenizeParams(String(card.params));
+    // 部分旧卡片只在原始参数中记录 --sv。网页预检要在剥离参数前保留该信息。
+    const paramVersion = readParamVersion ? tokens.find((t) => t.flag === '--sv')?.values[0] : null;
     for (const tok of tokens) {
       if (tok.flag !== '--sref') continue;
       for (const rawVal of tok.values) {
@@ -532,7 +534,7 @@ export function buildCardsSrefIndex(cardsOrRootDir = ROOT_DIR) {
         if (!index.has(code)) index.set(code, []);
         index.get(code).push({
           card_id: card.id,
-          sref_version: card.sref_version ?? null,
+          sref_version: card.sref_version ?? paramVersion ?? null,
         });
       }
     }

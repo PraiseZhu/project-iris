@@ -196,7 +196,8 @@ export function buildWebRecipe(args, { rootDir = ROOT_DIR, rules = extractMjRule
   if (model.legacy && (options.card || options.kit || options.use)) {
     throw new Error('旧版尚无完整的卡片和套装预检规则');
   }
-  const style = model.legacy ? null : selectWebStyle({ ...options, target, rootDir, rules });
+  const webEdit = options.refs.edit.length > 0;
+  const style = model.legacy ? null : selectWebStyle({ ...options, target, edit: webEdit, rootDir, rules });
   const params = combineParams(tokens, options, style, rules);
   const assembled = renderPrompt(body, params, version, false);
   const hasPath = /(?:^|[\s\p{P}\p{S}])(?:[a-z]:[\\/]|\\\\|\/|~\/|\.\.?\/)\S/iu;
@@ -217,8 +218,7 @@ export function buildWebRecipe(args, { rootDir = ROOT_DIR, rules = extractMjRule
   }
   // 套装以带权风格码校验。网页上用滑杆表达占比，粘贴文本只保留数字码。
   const preflight = preflightPrompt(assembled, {
-    submit: true, rules, rootDir, kit: options.kit, use: options.use,
-    webEdit: options.refs.edit.length > 0,
+    submit: true, rules, rootDir, kit: options.kit, use: options.use, webEdit,
   });
   if (!preflight.ok || preflight.mode !== 'image') {
     return { ...base, ok: false, prompt: null, preflight,

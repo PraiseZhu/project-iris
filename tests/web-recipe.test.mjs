@@ -217,4 +217,8 @@ test('按网页套装预检相对权重、风格强度与用途画幅，绝不�
   ];
   writeFileSync(path, JSON.stringify(kit));
   assert.equal(cli([...args, '--edit', '1']).settings.edit_model, '8.2');
+  kit.channels['mj-web-9'].sref = [{ code: '999999999999', sref_version: '4' }];
+  writeFileSync(path, JSON.stringify(kit));
+  assert.equal(cli(args).target, 'mj-web-9');
+  assert.match(cli([...args, '--edit', '1'], false).errors.join(' '), /999999999999.*8\.2/);
 });

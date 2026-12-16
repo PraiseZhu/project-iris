@@ -5,6 +5,8 @@ import test from 'node:test';
 
 import { ROOT_DIR } from '../scripts/lib/common.mjs';
 import { selectWebStyle } from '../scripts/lib/web-style.mjs';
+import { buildWebRecipe } from '../scripts/web-recipe.mjs';
+import { buildCardsSrefIndex, preflightPrompt } from '../scripts/preflight.mjs';
 
 function fixture(t, rows = [], mine = []) {
   const scratch = join(ROOT_DIR, '_tmp');
@@ -103,4 +105,25 @@ test('网页套装复用精确通道配方，保留用途画幅与权重，缺�
   assert.equal(result.params, '--sw 225');
   assert.equal(result.ar, '3:4');
   assert.throws(() => selectWebStyle({ rootDir, target, kit, use: '未知' }), /未定义用途/);
+});
+
+test('网页按实际引擎校验只在参数里注明 --sv 的旧码，不改变 Mivo 的索引', (t) => {
+  const rootDir = fixture(t, [
+    { id: 'legacy', type: 'sref', params: '--sref 123::2 456 --v 7 --sv 4' },
+    { id: 'v82', type: 'sref', params: '--sref 456', sref_version: '8.2' },
+    { id: 'legacy-duplicate', type: 'sref', params: '--sref 456 --sv 4' },
+  ]);
+  assert.equal(buildCardsSrefIndex(rootDir).get('123')[0].sref_version, null);
+  const recipe = (...flags) => buildWebRecipe(['--prompt', 'sea', ...flags], { rootDir });
+  assert.equal(recipe('--card', 'legacy').ok, true);
+  for (const flags of [['--edit', '1'], ['--version', '8.2']]) {
+    for (const id of ['legacy', 'legacy-duplicate']) {
+      assert.throws(() => recipe('--card', id, ...flags), /不兼容/);
+    }
+    assert.equal(recipe('--card', 'v82', ...flags).ok, true);
+  }
+  const preflight = (code) => preflightPrompt('sea --sref ' + code + ' --v 9', { rootDir, webEdit: true, submit: true });
+  assert.match(preflight('123').errors.join(' '), /123.*8\.2/);
+  assert.equal(preflight('456').ok, true);
+  assert.equal(preflightPrompt('sea --sref 123 --v 8.2', { rootDir }).ok, false);
 });
