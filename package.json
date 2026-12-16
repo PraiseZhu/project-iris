@@ -8,6 +8,7 @@
     "sync": "node scripts/sync-upstream.mjs",
     "gallery": "node scripts/build-gallery.mjs",
     "query": "node scripts/query.mjs",
+    "web-recipe": "node scripts/web-recipe.mjs",
     "preflight": "node scripts/preflight.mjs",
     "intake": "node scripts/intake.mjs",
     "validate:manifest": "node scripts/validate-manifest.mjs",

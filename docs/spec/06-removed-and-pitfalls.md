@@ -9,10 +9,10 @@
 | 旧参数 | 状态 | V9 正确替代方案 |
 |---|---|---|
 | `--q` / `--quality` | 仅 V7 及更早支持（V8.X / V9 不支持；官方原文：Quality is compatible with versions 7 and earlier） | 用 `--hd` 或 `--thinking` 提质，成图后走 4K Upscaler |
-| `--cref` | V8.2 起被 Edit Model 替代 | 用 Edit Model（Add 上传参考图，或 `--edit`）保持角色一致 |
+| `--cref` | 角色参考限 V6 和 Niji 6 | 网页通过 `Edit with prompt` 或 `Add` 放入角色图，说明要保留的细节 |
 | `--cw` | 随 `--cref` 一起移除 | 用 Edit Model 自然语言描述保留/变更细节 |
 | `--oref` | V8.2 起被 Edit Model 替代（仅 V7 可用） | 用 Edit Model 最多 4 张参考图合成 |
-| `--ow` | 随 `--oref` 一起移除 | 用 Edit Model |
+| `--ow` | 全方位参考权重限 V7 | 用编辑指令说明要保留的特征，不要把 `--ow` 转换成垫图权重 `--iw` |
 | `--stop` | V9 不支持 | 用自然语言描述未完成/草稿质感，或 `--draft` |
 | `--turbo` | V9 不支持 Turbo 模式 | 改用 `--fast` 或 `--relax` |
 | `::` 多重权重语法 | V9 不支持（如 `cat::2 dog::1`） | 用自然语言句式直接表达画面主体与次要元素比例 |
@@ -36,4 +36,5 @@
 4. **Moodboard 配 `--sv`/`--sw`**：官方文档明确 Moodboard 不兼容 `--sv` 与 `--sw`，请改用 `--s` 调节强度。
 5. **`--r` 配 `--relax`**：`--repeat` 仅限 Fast 模式，和 `--relax` 冲突。
 6. **参数后接正文或紧贴单词**：`cyberpunk--ar 16:9` 或 `--ar 16:9 neon rain` 都会解析失败，参数必须独立空格置于末尾。
-7. **把 V7 的 Draft 张数当 V9**：V7 Draft 出 4 张，V8.X / V9 的 Draft 出 **24 张**；用 4 张去估算成本或数量会大幅偏差。
+7. **把 V7 的 Draft 张数当 V9**。V7 Draft 出 4 张，V8.X 和 V9 Draft 出 **24 张**。估算成本和数量前要确认网页设置。
+8. **上传后没选对用途**。默认 `Edit with prompt` 会把附件用于编辑。借构图需切换为 `Use for inspiration`，只借画风请在 `Styles` 选图。详见[网页参考图与权重](./07-web-references.md)。

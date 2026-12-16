@@ -20,10 +20,11 @@
 | [04-niji.md](./04-niji.md) | Niji 8 二次元与东方美学模型特性、编辑与一致性 |
 | [05-editor.md](./05-editor.md) | V9 图像编辑（V8.2 Edit Model：Select / Reframe / Add / Change Style）与 **Describe / Variations / Remix** |
 | [06-removed-and-pitfalls.md](./06-removed-and-pitfalls.md) | V9 已移除参数（`--q`/`--cref`/`--cw`/`--oref`/`--ow`/`--stop`/`--turbo`/`::` 权重）与常见写法坑 |
+| [07-web-references.md](./07-web-references.md) | 网页附件用途、逐项混合比例、各组权重和模型限制 |
 
 ## 按任务选读与常用创作流程索引
 
-> 图片常规生成在 Cindy 内默认走 **Mivo 通道**（以 `aigc_ability` 实时能力为准），仅用户当次明确要求时走 `midjourney.com` 网页代点；Style Creator、Editor、Video V1 等仅限 `midjourney.com` 网页端；文档中标注的 Discord 命令仅作人类用户参考，agent 严禁操作 Discord。
+> Cindy 默认按 **Midjourney 网页版** 选版本、查卡和准备配方。默认 V9，用户指定版本时按该版本校验。先交付提示词与网页设置，只有用户当次明确要求代点时才操作网页。Mivo 仅在用户明确指定时按实时能力处理，两个通道不自动切换。Agent 不操作 Discord。
 
 | 创作需求 | 对应功能 | 支持版本 | 详见位置 |
 |---|---|---|---|
@@ -48,6 +49,23 @@
     "8.2": ["4"]
   },
   "channels": {
+    "mj-web": {
+      "references": {
+        "inspiration": { "menu": "Attachments", "control": "Use for inspiration", "weight": "--iw", "blend_min": 2 },
+        "style": { "menu": "Styles", "control": "Uploads", "weight": "--sw" },
+        "omni": { "menu": "Imagine", "control": "Omni Reference", "weight": "--ow", "max_images": 1, "conflicts": ["--fast", "--draft"], "blocked_quality": ["3", "4"] },
+        "character": { "menu": "Imagine", "control": "Character Reference", "weight": "--cw" },
+        "edit": { "menu": "Attachments", "control": "Edit with prompt", "conflicts": ["--tile"] }
+      },
+      "versions": {
+        "9": { "roles": ["inspiration", "style", "edit"], "edit_model": "8.2", "edit_max": 4 },
+        "8.2": { "roles": ["inspiration", "style", "edit"], "edit_model": "8.2", "edit_max": 4, "unsupported": ["--turbo"] },
+        "niji8": { "roles": ["inspiration", "style", "edit"], "edit_model": "niji8", "edit_max": 2, "iw_max": 2 },
+        "7": { "roles": ["inspiration", "style", "omni"], "code_sv": ["4", "6"], "quality": ["1", "2", "4"] },
+        "6": { "roles": ["inspiration", "style", "character"], "legacy": true },
+        "niji6": { "roles": ["style", "character"], "legacy": true }
+      }
+    },
     "mivo": {
       "capability": "mivo.image.midjourney",
       "ratio_flags": ["--ar", "--aspect"],
@@ -211,10 +229,10 @@
     "--stylize": { "type": "number", "min": 0, "max": 1000 },
     "--w": { "type": "number", "min": 0, "max": 3000 },
     "--weird": { "type": "number", "min": 0, "max": 3000 },
-    "--sw": { "type": "number", "min": 0, "max": 1000 },
+    "--sw": { "type": "number", "min": 0, "max": 1000, "default": 100 },
     "--sv": { "type": "enum", "values": ["1", "2", "3", "4", "6"] },
     "--seed": { "type": "integer", "min": 0, "max": 4294967295 },
-    "--iw": { "type": "number", "min": 0, "max": 3 },
+    "--iw": { "type": "number", "min": 0, "max": 3, "default": 1 },
     "--r": { "type": "integer", "min": 2, "max": 40 },
     "--repeat": { "type": "integer", "min": 2, "max": 40 },
     "--exp": { "type": "number", "min": 0, "max": 100 },
@@ -239,7 +257,8 @@
     "--profile": { "type": "optional_text" },
     "--q": { "type": "enum", "values": ["0.25", "0.5", "1", "2", "4"] },
     "--quality": { "type": "enum", "values": ["0.25", "0.5", "1", "2", "4"] },
-    "--ow": { "type": "number", "min": 1, "max": 1000 }
+    "--ow": { "type": "number", "min": 1, "max": 1000, "default": 100 },
+    "--cw": { "type": "number", "max": 100, "default": 100, "min_verified": false }
   },
   "conflicts": [
     {

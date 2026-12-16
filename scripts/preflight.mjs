@@ -5,7 +5,7 @@ import { ROOT_DIR, SPEC_OVERVIEW_PATH, extractMjRules, loadAllCards } from './li
 import { TIPS_GUIDE_PATH, evaluateTips } from './tips.mjs';
 import { evaluateKitPreflight } from './kits.mjs';
 
-function tokenizeParams(paramSegment) {
+export function tokenizeParams(paramSegment) {
   const tokens = [];
   const rawParts = paramSegment.trim().split(/\s+/).filter(Boolean);
   let current = null;
@@ -61,7 +61,7 @@ function matchVersionByAlias(candidate, rules) {
   return null;
 }
 
-function resolveVersionKey(tokens, rules) {
+export function resolveVersionKey(tokens, rules) {
   const nijiTok = tokens.find((t) => t.flag === '--niji');
   const vTok = tokens.find((t) => t.flag === '--v' || t.flag === '--version');
   if (nijiTok) {
@@ -222,6 +222,8 @@ export function preflightPrompt(
   {
     video = false,
     submit = false,
+    channel = 'mj-web',
+    webEdit = false,
     rules = null,
     specPath = SPEC_OVERVIEW_PATH,
     tips = undefined,
@@ -354,6 +356,59 @@ export function preflightPrompt(
 
   const verSpec = r.versions?.[ver.key];
   const isV9 = ver.key === r.default_version;
+  const webVersion = channel === 'mj-web' ? r.channels?.['mj-web']?.versions?.[ver.key] : null;
+  if (webVersion) {
+    const versionCount = tokens.filter((t) => ['--version', '--v', '--niji'].includes(t.flag)).length;
+    if (versionCount > 1) errors.push('网页提示词只能指定一个版本');
+    for (const flag of webVersion.unsupported || []) {
+      if (flagSet.has(flag)) errors.push(verSpec.label + ' 网页端不支持 ' + flag);
+    }
+    if (tokens.filter((t) => ['--ar', '--aspect'].includes(t.flag)).length > 1) {
+      errors.push('网页提示词只能指定一个画幅');
+    }
+    if (flagSet.has('--draft') && (flagSet.has('--hd') || flagSet.has('--sd'))) {
+      errors.push('Draft、Standard 和 HD 只能选择一种');
+    }
+    const edit = webEdit || flagSet.has('--edit');
+    const engine = edit ? webVersion.edit_model : ver.key;
+    if (edit && engine !== ver.key && r.versions[engine]) {
+      const valid = new Set(r.versions[engine].valid_params);
+      for (const flag of flagSet) {
+        if (!valid.has(flag)) errors.push('实际编辑模型 V' + engine + ' 不支持 ' + flag);
+      }
+    }
+    const codes = tokens.filter((t) => t.flag === '--sref').flatMap((t) => t.values)
+      .map((s) => s.split('::')[0]).filter((s) => /^(?:\d+|random)$/i.test(s));
+    const rejected = (r.sref_version_rejects?.[engine] || []).map(String);
+    const sv = tokens.find((t) => t.flag === '--sv')?.values[0];
+    if (sv && rejected.includes(sv)) errors.push('模型 ' + engine + ' 不兼容 --sv ' + sv);
+    if (sv && codes.length && webVersion.code_sv && !webVersion.code_sv.includes(sv)) {
+      errors.push('该版本的数字风格码或 random 仅支持 --sv ' + webVersion.code_sv.join(' 或 '));
+    }
+    if (sv && !webVersion.code_sv && !rejected.includes(sv)) {
+      warnings.push('当前模型的 --sv 兼容性尚未确认，提交前请核对网页');
+    }
+    if (codes.length && rejected.length) {
+      const index = buildCardsSrefIndex(rootDir, { readParamVersion: true });
+      for (const code of codes) {
+        const versions = (index.get(code) || []).map((entry) => String(entry.sref_version));
+        if (!versions.includes(engine) && versions.some((v) => rejected.includes(v))) {
+          errors.push('风格码 ' + code + ' 与模型 ' + engine + ' 不兼容');
+        }
+      }
+    }
+    if (flagSet.has('--oref')) {
+      const omni = r.channels['mj-web'].references.omni;
+      const images = tokens.filter((t) => t.flag === '--oref').flatMap((t) => t.values);
+      if (images.length !== omni.max_images || !body) errors.push('Omni Reference 需要一张图和文字正文');
+      for (const flag of omni.conflicts) {
+        if (flagSet.has(flag)) errors.push('Omni Reference 不兼容 ' + flag);
+      }
+      if (tokens.some((t) => ['--q', '--quality'].includes(t.flag) && omni.blocked_quality.includes(t.values[0]))) {
+        errors.push('Omni Reference 不兼容 --q 4');
+      }
+    }
+  }
 
   // Check :: multi-prompt weights in prompt body (parameter-level --sref weights live in paramSegment and remain allowed).
   // Recognize full parseable HTTP(S) URLs (even when path/query/IPv6 contains ::), while still catching trailing ::weight (#14).
@@ -384,14 +439,17 @@ export function preflightPrompt(
       }
       continue;
     }
-    const spec = r.ranges?.[t.flag];
+    let spec = r.ranges?.[t.flag];
+    if (t.flag === '--iw' && webVersion?.iw_max != null) spec = { ...spec, max: webVersion.iw_max };
+    if (['--q', '--quality'].includes(t.flag) && webVersion?.quality) spec = { ...spec, values: webVersion.quality };
     for (const e of checkValueAgainstSpec(t.flag, t.values, spec, { isHd, verSpec })) {
       errors.push(e);
     }
   }
 
   if (flagSet.has('--sref') && !body) {
-    warnings.push('使用 --sref 时官方建议同时提供文本提示词正文');
+    if (webVersion) errors.push('网页风格参考必须同时提供文本提示词正文');
+    else warnings.push('使用 --sref 时官方建议同时提供文本提示词正文');
   }
 
   for (const c of r.conflicts || []) {
@@ -459,12 +517,14 @@ const DENY_SEGMENT_ALIASES = Object.freeze({
   p: ['--p', '--profile'],
 });
 
-export function buildCardsSrefIndex(cardsOrRootDir = ROOT_DIR) {
+export function buildCardsSrefIndex(cardsOrRootDir = ROOT_DIR, { readParamVersion = false } = {}) {
   const cards = Array.isArray(cardsOrRootDir) ? cardsOrRootDir : loadAllCards(cardsOrRootDir);
   const index = new Map();
   for (const card of cards) {
     if (!card || typeof card !== 'object' || !card.params) continue;
     const tokens = tokenizeParams(String(card.params));
+    // 部分旧卡片只在原始参数中记录 --sv。网页预检要在剥离参数前保留该信息。
+    const paramVersion = readParamVersion ? tokens.find((t) => t.flag === '--sv')?.values[0] : null;
     for (const tok of tokens) {
       if (tok.flag !== '--sref') continue;
       for (const rawVal of tok.values) {
@@ -474,7 +534,7 @@ export function buildCardsSrefIndex(cardsOrRootDir = ROOT_DIR) {
         if (!index.has(code)) index.set(code, []);
         index.get(code).push({
           card_id: card.id,
-          sref_version: card.sref_version ?? null,
+          sref_version: card.sref_version ?? paramVersion ?? null,
         });
       }
     }
@@ -802,7 +862,7 @@ export function preflightForMivo(
 
   // 3. Reuse existing preflightPrompt with resolved version and submit=true
   const promptForBase = explicitVersion ? raw : `${raw} ${selectedEnabledVersion}`;
-  const baseRes = preflightPrompt(promptForBase, { submit: true, rules: r, tips: null });
+  const baseRes = preflightPrompt(promptForBase, { submit: true, channel: 'mivo', rules: r, tips: null });
   for (const e of baseRes.errors) {
     if (!errors.includes(e)) errors.push(e);
   }
