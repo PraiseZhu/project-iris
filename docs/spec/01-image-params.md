@@ -16,7 +16,7 @@
 1. **更长、更准的提示词理解**：支持最长约 V8.2 四倍的提示词，文字渲染更稳（包括较长段落），小物体与精细材质更清晰。
 2. **Thinking 模式（`--thinking`）**：V9 支持在**首次生图**时直接加 `--thinking`（或在 Imagine 栏下方 Image 菜单开启 Thinking），投入更多推理来提升构图、解剖、文字与指令遵循度。
 3. **4K Upscaler**：取代旧版 Subtle / Creative 放大器，对 SD（1024px）放大 4×、对 HD（2048px）放大 2×，均输出 4096px（约 2.5 分钟 GPU 时长）。
-4. **单向无缝平铺**：除常规双向 `--tile` 外，V9 新增 `--tile x`（水平循环）与 `--tile y`（垂直循环）。
+4. **单向无缝平铺**：除常规双向 `--tile` 外，还支持 `--tile x`（水平循环）与 `--tile y`（垂直循环），官方口径兼容 **MJ 8.X 及之后**。
 
 ## 常用参数速查
 
@@ -32,8 +32,8 @@
 | `--hd` / `--sd` | 生成分辨率 | `--sd` 默认、约 1 min GPU；`--hd` 尺寸 2 倍、约 2 min GPU；`--hd` 与 `--sd` 互斥，HD 仅 V8.1+ |
 | `--thinking` | 推理增强 | 首次生成即生效，耗更多 GPU 时长；Draft 提示词点「Thinking」重跑固定出 4 张 SD（不受 Resolution 影响），V8.2 Thinking 重跑按 SD 1.5 min / HD 2 min 计费 |
 | `--draft` | 草图模式 | 每次 24 张小图、约 0.5 min GPU（V7 为 4 张）；V8.X/V9 仅网页端可用 |
-| `--tile` | 无缝平铺 | `--tile`（双向）、`--tile x`（水平，V9）、`--tile y`（垂直，V9）；不兼容 `--edit` |
-| `--seed` | 随机种子 | `0–4294967295`；V9 下约 99% 一致，适合 A/B 对照 |
+| `--tile` | 无缝平铺 | `--tile`（双向）、`--tile x`（水平，MJ 8.X+）、`--tile y`（垂直，MJ 8.X+）；不兼容 `--edit` |
+| `--seed` | 随机种子 | `0–4294967295`；官方新版删掉了「约 99% 一致」的说法，只说 seed 可能不可预期、只算最弱的连续手段，适合 A/B 对照起点 |
 | `--iw` | 垫图整体权重 | V9 为 `0–3`，默认 `1`。只影响 `Use for inspiration` 的图片 |
 | `--sw` | 风格参考整体权重 | `0–1000`，默认 `100`。多种风格的相对占比在 `Styles` 菜单分别调节，见[网页参考图与权重](./07-web-references.md) |
 | `--r` / `--repeat` | 重复提交次数 | Basic 2–4、Standard 2–10、Pro/Mega 2–40；仅 Fast 模式可用（禁与 `--relax` 同用；**agent 代点模式禁止使用**） |
@@ -49,7 +49,7 @@
 - **最佳实践**：
   - 拉丁字母（英文短词或短句）最稳；V9 也更能胜任较长段落。
   - 若字形变形或多余装饰，可加 `--raw`、降低 `--s`（如 `--s 50`），或开启 `--thinking`。
-  - 局部错字可用网页 Editor（Select 局部重绘）修正；Discord 端的 Vary Region 仅作人类用户参考（agent 严禁访问 Discord）。
+  - 局部错字可用网页图片页的 **Select** 局部重绘修正（旧独立 Editor 入口已被 Edit Model 工具集取代）；Discord 端的 Vary Region 仅作人类用户参考（agent 严禁访问 Discord）。
 
 ## 语法铁律
 

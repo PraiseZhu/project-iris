@@ -1,10 +1,10 @@
 # Midjourney 官方用法总览（V9 基准）
 
-- 核对基准：Midjourney 官方文档文字快照 `docs/official/snapshot.json`（2026-12-15 拉取，2 页 / 107 篇）
+- 核对基准：Midjourney 官方文档文字快照 `docs/official/snapshot.json`（2026-12-18 拉取，2 页 / 107 篇）
 - 当前默认模型：**V9**（2026-12-09 起成为默认版本）
 - 二次元模型：**Niji 8**（`--niji 8`，2026-11-24 发布）
 - 视频模型：**Video V1**（图生视频，默认 5 秒，最多延展 4 次至 21 秒）
-- 编辑模型：**V8.2 Edit Model**（对 V9 图片执行编辑时自动使用 V8.2 Edit Model）
+- 编辑模型：**V8.2 Edit Model**（官方 2026-12-15 更新口径：Edit Model 兼容 **8.X 与 9**；对 V9 图片执行编辑时使用 V8.2 Edit Model）
 - 单次任务产出张数（官方文档基准）：
   - **常规出图（关闭 Draft）**：每次提交固定生成 **1 组 4 张图**（`33329261836941-getting-started-guide.md`）。
   - **草图模式（`--draft` 或网页开启 Draft 开关）**：每次产出 **24 张** 小图、约 0.5 分钟 GPU（V8.1 / V8.2 / V9 一致；V7 为 4 张、半价）。**V8.X / V9 的 Discord 端不提供 Draft**，只能在网页端用（`35577175650957-resolution.md`）。
@@ -28,11 +28,11 @@
 
 | 创作需求 | 对应功能 | 支持版本 | 详见位置 |
 |---|---|---|---|
-| 看图反推提示词 / 找风格词 | **Describe**（拖拽至 Imagine 栏或右键 Describe Image，一次返回 4 条建议） | V8.1 / V8.2 / V9（已升级长描述） | [05-editor.md §4](./05-editor.md#4-describe看图反推提示词) |
+| 看图反推提示词 / 找风格词 | **Describe**（拖到**空的** Imagine 栏只写 1 条进栏；右键图片、或在**已有文字的** Imagine 栏上投放，返回 4 条建议） | V8.1 / V8.2 / V9（已升级长描述） | [05-editor.md §4](./05-editor.md#4-describe看图反推提示词) |
 | 微调细节或大幅换构图 | **Variations**（Subtle / Strong）与 **Reframe**（扩图/改画幅） | V9 / V8.2 / V7 / Niji 8 | [05-editor.md §5](./05-editor.md#5-variations微调与强变体) |
-| 在变体基础上改提示词/参数 | **Remix**（点开图片 → Creation Actions 选 **Remix** → 选 Subtle/Strong，看到 Imagine 栏出现 **Remix** 标签后再改词提交；切勿点会立即生成的 Vary；改画幅请用 Reframe 而非 Remix） | 常规成图（Edit Model 结果暂不兼容 Remix） | [05-editor.md §6](./05-editor.md#6-remix带改词重混) |
+| 在变体基础上改提示词/参数 | **Remix**（点开图片 → Creation actions 选 **Remix** → 选 Subtle/Strong，原提示词自动带入 Imagine 栏（原图替代实时预览）后再改词提交；切勿点会立即生成的 Vary；改画幅请用 Edit Model 提示框或 Reframe 而非 Remix） | 常规成图（Edit Model 结果暂不兼容 Remix） | [05-editor.md §6](./05-editor.md#6-remix带改词重混) |
 | 画面中精准渲染文字 / 招牌 / 排版 | **双引号文字渲染**（`"words"`，须用英文双引号） | V6 及以上（V9 显著增强长段文字） | [01-image-params.md §双引号文字渲染](./01-image-params.md#双引号文字渲染text-generation) |
-| 交互式筛选并生成专属 `--sref` 风格码 | **Style Creator**（仅限 `midjourney.com` 网页端） | 预览阶段用 V7 引擎，产出 `--sref` 码可用于 V9 | [02-style-reference.md §4](./02-style-reference.md#4-style-creator自建---sref-风格码) |
+| 交互式筛选并生成专属 `--sref` 风格码 | **Style Creator**（仅限 `midjourney.com` 网页端） | 官方 2026-12-15 口径：兼容 **V7 及之后**；产出的风格码可用于任意提示词（含 V9） | [02-style-reference.md §4](./02-style-reference.md#4-style-creator自建---sref-风格码) |
 | 局部重绘 / 角色一致 / 多图合成 | **V8.2 Edit Model**（Select / Reframe / Add 最多 4 图 / `--edit`，注意不兼容 `--tile`） | V9（自动调用 V8.2 Edit Model）/ V8.2 / Niji 8 专属编辑模型 | [05-editor.md §1–§2](./05-editor.md) |
 
 ## 机器可读校验规则（`preflight.mjs` 唯一规则来源）
@@ -42,7 +42,7 @@
 ```json mj-rules
 {
   "schema_version": 3,
-  "verified_at": "2026-12-15",
+  "verified_at": "2026-12-18",
   "default_version": "9",
   "unknown_version_policy": "error",
   "sref_version_rejects": {

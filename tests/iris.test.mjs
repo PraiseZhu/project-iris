@@ -946,7 +946,7 @@ test('#13 & #14 round-2: Remix docs avoid Vary; all :: multi-prompt weight forms
   // #13 Remix doc assertions
   const editorMd = readFileSync(join(ROOT_DIR, 'docs/spec/05-editor.md'), 'utf8');
   const overviewMd = readFileSync(join(ROOT_DIR, 'docs/spec/00-overview.md'), 'utf8');
-  assert.ok(editorMd.includes('不要点 Vary') && editorMd.includes('"Remix"'));
+  assert.ok(editorMd.includes('不要点 Vary') && editorMd.includes('原提示词会自动带入 Imagine 栏'));
   assert.ok(overviewMd.includes('切勿点会立即生成的 Vary') && overviewMd.includes('Remix'));
 });
 
