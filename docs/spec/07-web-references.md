@@ -48,7 +48,7 @@
 
 ## 5. 官方依据
 
-本卡按 2026-12-18 的官方文字快照整理。网页菜单会更新，操作前以用户当前页面为准。
+本卡按 2026-12-19 的官方文字快照整理。网页菜单会更新，操作前以用户当前页面为准。
 
 - [垫图与图片权重](../official/articles/32040250122381-inspiration-images.md)、[风格图与风格码](../official/articles/32180011136653-style-reference.md)、[情绪板](../official/articles/39193335040013-moodboards.md)
 - [模型版本与 Niji 8](../official/articles/32199405667853-version.md)、[编辑模型](../official/articles/48495453462797-edit-model.md)、[已有图的 Add 和 Change Style](../official/articles/33329329805581-modifying-your-creations.md)

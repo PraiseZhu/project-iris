@@ -1,6 +1,6 @@
 # Midjourney 官方用法总览（V9 基准）
 
-- 核对基准：Midjourney 官方文档文字快照 `docs/official/snapshot.json`（2026-12-18 拉取，2 页 / 107 篇）
+- 核对基准：Midjourney 官方文档文字快照 `docs/official/snapshot.json`（2026-12-19 拉取，2 页 / 107 篇）
 - 当前默认模型：**V9**（2026-12-09 起成为默认版本）
 - 二次元模型：**Niji 8**（`--niji 8`，2026-11-24 发布）
 - 视频模型：**Video V1**（图生视频，默认 5 秒，最多延展 4 次至 21 秒）
@@ -42,7 +42,7 @@
 ```json mj-rules
 {
   "schema_version": 3,
-  "verified_at": "2026-12-18",
+  "verified_at": "2026-12-19",
   "default_version": "9",
   "unknown_version_policy": "error",
   "sref_version_rejects": {

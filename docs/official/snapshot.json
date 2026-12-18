@@ -1,8 +1,8 @@
 {
   "source": "https://docs.midjourney.com/hc/api/v2/en-us/articles.json",
-  "fetched_at": "2026-12-17T22:00:14.286Z",
+  "fetched_at": "2026-12-18T22:00:14.033Z",
   "article_count": 107,
-  "overall_sha256": "6d50a41e0b3b059b28d9d5218c405cb0f54b49d9cd9620f6baa386b570ee6d9e",
+  "overall_sha256": "618043a06f3dcc3d61556f2c5cffdafcd4571209ff7003b085ceda2fcd8aff95",
   "articles": [
     {
       "id": 25384024738573,
@@ -447,10 +447,10 @@
     {
       "id": 32502277092109,
       "title": "Text Generation",
-      "updated_at": "2026-07-27T16:15:27Z",
+      "updated_at": "2026-12-17T22:15:57Z",
       "html_url": "https://docs.midjourney.com/hc/en-us/articles/32502277092109-Text-Generation",
       "file": "articles/32502277092109-text-generation.md",
-      "sha256": "ba5c102ba153ef57e439890c5a86e7cf879e5a89cc45fd5654ce4d4f8ce47016"
+      "sha256": "411b5bc9779bbea70c1528023b30bdb31268bdcb35b35fc63a24497c9aeeabe1"
     },
     {
       "id": 32558957919117,
@@ -495,10 +495,10 @@
     {
       "id": 32634113811853,
       "title": "Raw",
-      "updated_at": "2026-12-16T22:47:17Z",
+      "updated_at": "2026-12-17T22:53:35Z",
       "html_url": "https://docs.midjourney.com/hc/en-us/articles/32634113811853-Raw",
       "file": "articles/32634113811853-raw.md",
-      "sha256": "d0a94489ae5e25ed60323fd5e7f612f5ca257399628423eb0336b2686db02d03"
+      "sha256": "3beb3dd740ad9bb9ca6554a2361ef04c843e41248c110094f35382d3c86bc4be"
     },
     {
       "id": 32635189884557,
@@ -511,10 +511,10 @@
     {
       "id": 32635695384461,
       "title": "Show Command",
-      "updated_at": "2026-03-24T22:14:01Z",
+      "updated_at": "2026-12-18T16:00:41Z",
       "html_url": "https://docs.midjourney.com/hc/en-us/articles/32635695384461-Show-Command",
       "file": "articles/32635695384461-show-command.md",
-      "sha256": "5472abff4b9d72a12e765d24520413c5dce3d8b3a4a66cbcd93db496280d1d59"
+      "sha256": "38e11e46506aa48629e2662cbd1cf18c340b1b677b8ed4da6bab7f2aaa4dbb2d"
     },
     {
       "id": 32637339216013,
@@ -623,10 +623,10 @@
     {
       "id": 32868982949517,
       "title": "Creation Settings in Discord",
-      "updated_at": "2026-12-14T22:34:52Z",
+      "updated_at": "2026-12-18T15:54:02Z",
       "html_url": "https://docs.midjourney.com/hc/en-us/articles/32868982949517-Creation-Settings-in-Discord",
       "file": "articles/32868982949517-creation-settings-in-discord.md",
-      "sha256": "02c5f5e02e909c074ce1c82819c41c374e4d45ea3dc1c74007ec8ce5c2fa1e19"
+      "sha256": "a2337808e16577389ef019057b406a1375a991045f75683c1974558d87a47f1a"
     },
     {
       "id": 32894521590669,
@@ -639,18 +639,18 @@
     {
       "id": 33329261836941,
       "title": "Getting Started Guide",
-      "updated_at": "2026-12-11T00:15:04Z",
+      "updated_at": "2026-12-17T22:45:05Z",
       "html_url": "https://docs.midjourney.com/hc/en-us/articles/33329261836941-Getting-Started-Guide",
       "file": "articles/33329261836941-getting-started-guide.md",
-      "sha256": "25121510d568b18df7a02d7579ee2c81900215ba674f2f60087b51f02c0f6a9a"
+      "sha256": "d385934b274140fd042e823d6b2d6286e7717655b65ac454799d4c0373a2607b"
     },
     {
       "id": 33329300781837,
       "title": "Web vs Discord",
-      "updated_at": "2026-09-01T17:35:13Z",
+      "updated_at": "2026-12-18T15:44:09Z",
       "html_url": "https://docs.midjourney.com/hc/en-us/articles/33329300781837-Web-vs-Discord",
       "file": "articles/33329300781837-web-vs-discord.md",
-      "sha256": "1601d0d8481238c89b8b3d47d50f62639ee311caf854617181ecda4d901cf225"
+      "sha256": "991dcfe9073ce90129d8f3aa76d615bac919239984c496fb1b5e08f1f81810d2"
     },
     {
       "id": 33329329805581,
@@ -735,10 +735,10 @@
     {
       "id": 34580542725645,
       "title": "Using Folders",
-      "updated_at": "2026-12-11T00:56:52Z",
+      "updated_at": "2026-12-18T19:31:56Z",
       "html_url": "https://docs.midjourney.com/hc/en-us/articles/34580542725645-Using-Folders",
       "file": "articles/34580542725645-using-folders.md",
-      "sha256": "e0ee1c2d75b223076574f9c6bf623c39338cdcc2059163056a87ffd768b65386"
+      "sha256": "06b44552c7db75beada8eae076223dc6a99cbe1bb51a1bf81ed0f76c09f9296f"
     },
     {
       "id": 35577175650957,
