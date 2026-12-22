@@ -3,13 +3,15 @@
 > **许可声明：仅自用，按各源许可（9 个开源/CC 许可原文与适用范围见 [docs/licenses/THIRD_PARTY_NOTICES.md](docs/licenses/THIRD_PARTY_NOTICES.md)；其余 10 个未声明开源许可的上游仓仅限私有自用，本仓必须保持私有）。**
 > **合规声明：本库与维护伙伴绝不自动化访问 `midjourney.com` / `cdn.midjourney.com` / Discord MJ；仅允许每日最多 1 次从 `docs.midjourney.com` 拉取纯文字官方规范快照。**
 
-当前基准：**Midjourney V9**（默认） · **Niji 8** · **Video V1** ｜ 资源卡 **11741** 张（V9 原生原文 **81** 张 · 规范与跨模型参考 **102** 张） · 词条 **11069** 条 · 本地缩略图 **2841** 张（145.47 MB） · 上游源 **19** 个（每日跟踪 10 / 一次性收录 9）
+当前基准：**Midjourney V9**（默认） · **Niji 8** · **Video V1** ｜ 资源卡 **11741** 张（V9 原生原文 **81** 张 · 规范与跨模型参考 **102** 张） · 词条 **11069** 条 · 本地缩略图 **2843** 张（145.58 MB） · 上游源 **19** 个（每日跟踪 10 / 一次性收录 9）
 
 ---
 
 ## 1. 我的实测
 
-_暂无已收编实测记录。出图后运行 `node scripts/intake.mjs ...` 写入本机 `inbox/`，维护伙伴会在每日 06:00 经 SSH 自动收取并整理到此区。_
+| 作品 / 风格 | 作品 / 风格 | 作品 / 风格 | 作品 / 风格 |
+| :---: | :---: | :---: | :---: |
+| <a href="media/mine/mine-2026-12-22-m1-max-92104de0.jpg"><img src="media/mine/mine-2026-12-22-m1-max-92104de0.jpg" width="180" alt="雨夜白渡鸦双联头像"></a><br>[**雨夜白渡鸦双联头像**](media/mine/mine-2026-12-22-m1-max-92104de0.jpg)<br>`--no human faces, lettering, borders, smok` · V9 网页实测 | <a href="media/mine/mine-2026-12-22-m1-max-95fc85bf.jpg"><img src="media/mine/mine-2026-12-22-m1-max-95fc85bf.jpg" width="180" alt="悬浮球体与一小块晴天双联头像"></a><br>[**悬浮球体与一小块晴天双联头像**](media/mine/mine-2026-12-22-m1-max-95fc85bf.jpg)<br>`--no lettering, logos, borders, people --a` · V9 网页实测 |  |  |
 
 ## 2. 风格墙
 
@@ -77,7 +79,7 @@ _暂无已收编实测记录。出图后运行 `node scripts/intake.mjs ...` 写
 
 ## 6. 最近更新
 
-- **2026-12-15**：同步 19 个上游仓（11741 张资源卡、V9 原生原文 81 张、11069 条词条），生成 2841 张本地压缩缩略图（145.47 MB），按宽度 512px 规范压缩并完成画廊全覆盖索引。
+- **2026-12-23**：同步 19 个上游仓（11741 张资源卡、V9 原生原文 81 张、11069 条词条），生成 2843 张本地压缩缩略图（145.58 MB），按宽度 512px 规范压缩并完成画廊全覆盖索引。
 - 上游 `nereo-v9-prompts`（`nereo-io/awesome-midjourney-v9-prompts` @ `00faa34`）：cards=38, lexicon=0
 - 上游 `jessemetcalfe-realism`（`jessemetcalfe/midjourney-realism` @ `dff7226`）：cards=31, lexicon=0
 - 上游 `mia-style-atlas`（`mia981028/style-atlas` @ `489ea3d`）：cards=16, lexicon=0
