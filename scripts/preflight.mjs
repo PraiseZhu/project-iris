@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { FORMAL_ID, validateFormalEnvelope, buildFormalCall } from './lib/mivo-v9.mjs';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { ROOT_DIR, SPEC_OVERVIEW_PATH, extractMjRules, loadAllCards } from './lib/common.mjs';
@@ -564,6 +565,11 @@ function unwrapMivoAbility(rawAbility, expectedCapability) {
     return { schema: null, error: '能力文件不是合法 JSON 对象' };
   }
 
+  if (isPlainObject(rawAbility.result) && 'capability' in rawAbility.result) {
+    const error = validateFormalEnvelope(rawAbility);
+    return { schema: error ? null : rawAbility.result.capability, error, formal: true };
+  }
+
   // Shape 1: bare schema ({ id, models, request, ... })
   if ('id' in rawAbility && 'models' in rawAbility) {
     return { schema: rawAbility, error: null };
@@ -613,10 +619,10 @@ function unwrapMivoAbility(rawAbility, expectedCapability) {
 }
 
 function validateMivoAbility(rawAbility, expectedCapability) {
-  const { schema: ability, error: unwrapErr } = unwrapMivoAbility(rawAbility, expectedCapability);
+  const { schema: ability, error: unwrapErr, formal } = unwrapMivoAbility(rawAbility, expectedCapability);
   if (unwrapErr) return { schema: null, error: unwrapErr };
 
-  if (ability.id !== expectedCapability) {
+  if (ability.id !== (formal ? FORMAL_ID : expectedCapability)) {
     return {
       schema: null,
       error: `能力文件 id 不匹配：期望 ${expectedCapability}，实际 ${String(ability.id ?? '(空)')}`,
@@ -639,7 +645,7 @@ function validateMivoAbility(rawAbility, expectedCapability) {
   if (!Array.isArray(ratioEnum) || ratioEnum.length === 0) {
     return { schema: null, error: '能力文件缺少 request.parameters["/payload/imgRatio"].enum' };
   }
-  return { schema: ability, error: null };
+  return { schema: ability, error: null, formal };
 }
 
 function extractMivoCardsEntries(cardsIndex, code) {
@@ -692,7 +698,7 @@ export function preflightForMivo(
   const ratioFlags = new Set((mivoCfg.ratio_flags || ['--ar', '--aspect']).map((f) => f.toLowerCase()));
   const versionFlags = new Set((mivoCfg.version_flags || ['--v', '--version', '--niji']).map((f) => f.toLowerCase()));
 
-  const { schema: ability, error: abilityErr } = validateMivoAbility(rawAbility, expectedCapability);
+  const { schema: ability, error: abilityErr, formal } = validateMivoAbility(rawAbility, expectedCapability);
   if (abilityErr) {
     return {
       ok: false,
@@ -814,7 +820,9 @@ export function preflightForMivo(
     }
     selectedEnabledVersion = matched;
   } else {
-    selectedEnabledVersion = enabledVersions.find((v) => /^--v\s+/i.test(v)) || null;
+    selectedEnabledVersion = formal
+      ? enabledVersions.find(v => v === '--v 9')
+      : enabledVersions.find((v) => /^--v\s+/i.test(v)) || null;
     if (!selectedEnabledVersion) {
       return {
         ok: false,
@@ -843,6 +851,11 @@ export function preflightForMivo(
       hints: [],
       mivo_call: null,
     };
+  }
+
+  if (formal && selectedEnabledVersion !== '--v 9') {
+    return { ok: false, exitCode: 1, target: 'mivo', version: ruleKey,
+      errors: ['正式 Mivo 入口当前只适配 MJ V9 的常规文生图'], warnings, hints: [], mivo_call: null };
   }
 
   // Verify variant exists in ability.request.variants (Hard-stop: never guess defaults)
@@ -1001,6 +1014,9 @@ export function preflightForMivo(
     for (const h of kitRes.hints) hints.push(h);
   }
 
+  const call = formal
+    ? buildFormalCall({ ability, body, ratio, tokens, errors })
+    : { tool: 'aigc_run', args: { capability: expectedCapability, mediaType: 'image', prompt: cleanedPrompt, extra } };
   const out = {
     ok: errors.length === 0,
     exitCode: errors.length === 0 ? 0 : 1,
@@ -1009,17 +1025,7 @@ export function preflightForMivo(
     errors,
     warnings,
     hints,
-    mivo_call: errors.length === 0
-      ? {
-        tool: 'aigc_run',
-        args: {
-          capability: expectedCapability,
-          mediaType: 'image',
-          prompt: cleanedPrompt,
-          extra,
-        },
-      }
-      : null,
+    mivo_call: errors.length === 0 ? call : null,
   };
   if (kit !== null && kit !== undefined) {
     out.kit = kitId;
