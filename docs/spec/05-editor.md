@@ -59,5 +59,5 @@
   1. 在 Create 或 Organize 页点开目标图片，在右侧 **Creation actions** 找到 **Remix**（若未显示，用三点图标勾选 **Remix**）。
   2. 选择强度 **Subtle** 或 **Strong**（注意：**不要点 Vary**，Vary 会立即提交新生成而消耗一次任务）。
   3. 选完后原提示词会自动带入 Imagine 栏，原图会替代实时预览显示；此时修改提示词或兼容参数再提交。
-  4. 想做得更精准（如局部修改），改用 **Edit Model 提示框**（官方不再提供独立 Editor 按钮与 Reset Prompt）。
+  4. 想做得更精准（如局部修改），改用 **Edit Model 提示框**（已取代旧版独立 Editor）。
 - **Discord 参考（仅作人类参考，agent 严禁操作 Discord）**：通过 `/settings` 开启 Remix Mode 或 `/prefer remix` 开关；之后点 `V1–V4` / Vary Region / 刷新 / Pan 会弹出提示词编辑框（`V#` 变体使用设置里的默认 Variation Mode）。

@@ -53,7 +53,7 @@
       "references": {
         "inspiration": { "menu": "Attachments", "control": "Use for inspiration", "weight": "--iw", "blend_min": 2 },
         "style": { "menu": "Styles", "control": "Uploads", "weight": "--sw" },
-        "omni": { "menu": "Imagine", "control": "Omni Reference", "weight": "--ow", "max_images": 1, "conflicts": ["--fast", "--draft"], "blocked_quality": ["3", "4"] },
+        "omni": { "menu": "Attachments", "control": "Use subject", "weight": "--ow", "max_images": 1, "conflicts": ["--fast", "--draft"], "blocked_quality": ["3", "4"] },
         "character": { "menu": "Imagine", "control": "Character Reference", "weight": "--cw" },
         "edit": { "menu": "Attachments", "control": "Edit with prompt", "conflicts": ["--tile"] }
       },
@@ -141,7 +141,8 @@
         "--edit"
       ],
       "supports_multi_prompt_weights": false,
-      "tile_directions": []
+      "tile_directions": ["x", "y"],
+      "tile_directions_by_channel": { "mivo": [] }
     },
     "7": {
       "label": "V7",

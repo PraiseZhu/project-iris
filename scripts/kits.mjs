@@ -118,7 +118,7 @@ export function formatSrefFlag(srefList) {
   return `--sref ${(srefList || []).map(formatSrefEntry).join(' ')}`;
 }
 
-function validateParamValueForKit(flag, values, spec, verSpec) {
+function validateParamValueForKit(flag, values, spec, verSpec, channel) {
   const errs = [];
   if (!spec) return errs;
   const valStr = values.join(' ').trim();
@@ -130,7 +130,7 @@ function validateParamValueForKit(flag, values, spec, verSpec) {
   if (spec.type === 'optional_enum') {
     if (values.length === 0) return errs;
     const allowedValues = flag === '--tile' && Array.isArray(verSpec?.tile_directions)
-      ? verSpec.tile_directions
+      ? verSpec.tile_directions_by_channel?.[channel] ?? verSpec.tile_directions
       : (spec.values || []);
     if (allowedValues.length === 0 || values.length > 1 || !allowedValues.includes(values[0].toLowerCase())) {
       errs.push(`参数 ${flag} 取值「${valStr}」不合法`);
@@ -406,7 +406,7 @@ export function validateKitObject(
                 }
               }
             }
-            for (const ve of validateParamValueForKit(t.flag, t.values, r.ranges?.[t.flag], verSpec)) {
+            for (const ve of validateParamValueForKit(t.flag, t.values, r.ranges?.[t.flag], verSpec, parsedTarget.channel)) {
               errors.push(`${label}：通道「${targetKey}」params ${ve}`);
             }
           }

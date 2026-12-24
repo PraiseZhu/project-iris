@@ -33,7 +33,7 @@
 | `--thinking` | 推理增强 | 首次生成即生效，耗更多 GPU 时长；Draft 提示词点「Thinking」重跑固定出 4 张 SD（不受 Resolution 影响），V8.2 Thinking 重跑按 SD 1.5 min / HD 2 min 计费 |
 | `--draft` | 草图模式 | 每次 24 张小图、约 0.5 min GPU（V7 为 4 张）；V8.X/V9 仅网页端可用 |
 | `--tile` | 无缝平铺 | `--tile`（双向）、`--tile x`（水平，MJ 8.X+）、`--tile y`（垂直，MJ 8.X+）；不兼容 `--edit` |
-| `--seed` | 随机种子 | `0–4294967295`；官方新版删掉了「约 99% 一致」的说法，只说 seed 可能不可预期、只算最弱的连续手段，适合 A/B 对照起点 |
+| `--seed` | 随机种子 | `0–4294967295`；Seeds 专文已删去「约 99% 一致」的说法，Version 对照表仍保留该数字。相同种子适合用作 A/B 对照起点，不保证跨会话复现 |
 | `--iw` | 垫图整体权重 | V9 为 `0–3`，默认 `1`。只影响 `Use for inspiration` 的图片 |
 | `--sw` | 风格参考整体权重 | `0–1000`，默认 `100`。多种风格的相对占比在 `Styles` 菜单分别调节，见[网页参考图与权重](./07-web-references.md) |
 | `--r` / `--repeat` | 重复提交次数 | Basic 2–4、Standard 2–10、Pro/Mega 2–40；仅 Fast 模式可用（禁与 `--relax` 同用；**agent 代点模式禁止使用**） |
