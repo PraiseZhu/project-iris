@@ -1,0 +1,129 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { preflightForMivo } from '../scripts/preflight.mjs';
+
+function response() {
+  const capability = {
+    id: 'image.midjourney', schemaVersion: 2, kind: 'generate', mediaType: 'image', outputMediaType: 'image',
+    execution: { tool: 'mivo_generate', transport: 'message.create' },
+    models: [{ modelType: 'MJ', enabledVersions: ['--v 8.2', '--v 9'] }],
+    request: {
+      bodyTemplate: {
+        modelType: 'MJ', action: 'imagine', messageType: 'image', modelFormat: {v:'9'},
+        role: 'cli', title: '生成图片', chatSessionId: 'omit', payload: {images:['omit'], smarted:true},
+      },
+      parameters: {
+        '/payload/imgRatio': { type: 'string', default: '1:1', enum: ['1:1', '21:9'] },
+        '/payload/smarted': { type: 'boolean' }, '/payload/prompt': { type:'string' },
+        '/modelFormat/v': {type:'string', enum:['9']}, '/modelFormat/sref': {type:'string'},
+        '/modelFormat/sw': {type:'string', minimum:0, maximum:1000},
+      },
+      variants: { '--v 9': { bodyPatch: { modelFormat: { v: '9' } },
+        allow: ['/modelFormat/sref', '/modelFormat/sw'], deny: ['/modelFormat/cref'] } },
+    },
+  };
+  return { ok:true, result:{ok:true, operation:'get', capability} };
+}
+
+function check(prompt, ability = response()) {
+  return preflightForMivo(prompt, {ability, cardsIndex:{}, tips:null});
+}
+
+test('formal imagine uses advertised V9, a single numeric style, and a fresh request', () => {
+  const raw = response();
+  const before = structuredClone(raw);
+  const out = check('cloud chamber --sref 1234 --sw 80 --ar 21:9 --v 9', raw);
+  assert.equal(out.exitCode, 0, JSON.stringify(out.errors));
+  assert.deepEqual(out.mivo_call, {tool:'mivo_generate', args:{
+    abilityId:'image.midjourney',
+    body: { chatSessionId:'', modelType:'MJ', role:'cli', title:'生成图片',
+      action:'imagine', projectName:'', messageType:'image',
+      modelFormat:{v:'9', sref:'1234', sw:'80'},
+      payload:{prompt:'cloud chamber', images:[], imgRatio:'21:9', smarted:false} },
+  }});
+  assert.deepEqual(raw, before);
+  assert.deepEqual(check('cloud chamber').mivo_call.args.body.modelFormat, {v:'9'});
+  assert.equal(check('cloud chamber').mivo_call.args.body.payload.imgRatio, '1:1');
+});
+
+test('reject unsupported requests without returning a runnable call', () => {
+  for (const arg of ['--v 8.2', '--niji 8','--v 9 --v 9','--ar 480:221','--ar 1:1 --aspect 1:1',
+    '--repeat 2', '--video', '--sref random','--sref 11 22','--sref 11 --sref 22',
+    '--sref 11 --sw 1001', '--sw 20', '--sref https://example.com/xx', '--cref 123',
+    '--ar 21:9 garbage', '--q 2', '{a,b}']) {
+    const out = check('cloud chamber ' + arg);
+    assert.equal(out.exitCode, 1, arg);
+    assert.equal(out.mivo_call, null);
+  }
+  const unsupported = response();
+  unsupported.result.capability.models[0].enabledVersions = ['--v 8.2'];
+  assert.equal(check('cloud --v 9', unsupported).exitCode, 1);
+});
+
+test('bad, partial or contradictory formal responses cannot fall through to the legacy tool', () => {
+  for (const mutate of [
+    (c,raw) => {raw.ok=false;}, (c,raw) => {raw.result.ok=false;},
+    (c,raw) => {raw.result.operation='list';}, (c,raw) => {raw.result.id='mivo.image.midjourney';},
+    c=>{c.execution.tool='aigc_run';}, c=>{c.id='image.other';},
+    c=>{c.models[0].modelType='other';}, c=>{c.request.bodyTemplate.action='blend';},
+    c=>{c.request.bodyTemplate.modelFormat.v='8.2';}, c=>{c.request.variants={};},
+    c=>{delete c.request.parameters['/payload/smarted'];}, c=>{c.request.parameters={};},
+  ]) {
+    const raw=response();
+    mutate(raw.result.capability, raw);
+    const out=check('cloud --v 9', raw);
+    assert.equal(out.exitCode, 2, String(mutate));
+    assert.equal(out.mivo_call, null);
+  }
+});
+
+test('formal CLI prints the imagine request summary without --json', t => {
+  mkdirSync('_tmp', { recursive: true });
+  const dir = mkdtempSync('_tmp/mivo-cli-');
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = dir + '/ability.json';
+  writeFileSync(file, JSON.stringify(response()));
+  const run = spawnSync(process.execPath, ['scripts/preflight.mjs', '--target', 'mivo',
+    '--ability', file, 'cloud chamber --sref 1234 --ar 21:9'], { encoding: 'utf8', timeout: 300000 });
+  assert.equal(run.status, 0, run.stderr);
+  assert.doesNotMatch(run.stdout, /undefined/);
+  for (const field of ['abilityId: image.midjourney', 'prompt: cloud chamber', 'imgRatio: 21:9',
+    'modelFormat: {"v":"9","sref":"1234"}', 'smarted: false']) {
+    assert.ok(run.stdout.includes(field), run.stdout);
+  }
+});
+
+test('padded V9 requires the full variant and version parameter', () => {
+  const raw = response();
+  raw.result.capability.models[0].enabledVersions = [' --v 9 '];
+  assert.equal(check('cloud', raw).exitCode, 0);
+  for (const key of ['bodyPatch', 'allow', 'deny', '/modelFormat/v', 'variants']) {
+    const malformed = structuredClone(raw);
+    const req = malformed.result.capability.request;
+    if (key === 'variants') delete req.variants;
+    else if (key === '/modelFormat/v') delete req.parameters[key];
+    else delete req.variants['--v 9'][key];
+    const out = check('cloud --sref 1234', malformed);
+    assert.equal(out.exitCode, 2, key);
+    assert.equal(out.mivo_call, null);
+  }
+});
+
+test('implicit formal V9 distinguishes unavailability from invalid versions', () => {
+  const raw = response();
+  for (const versions of [['--v 8.2'], ['--niji 8']]) {
+    raw.result.capability.models[0].enabledVersions = versions;
+    const out = check('cloud', raw);
+    assert.equal(out.exitCode, 1);
+    assert.match(out.errors[0], /正式 Mivo 当前未开放 --v 9/);
+    assert.equal(out.mivo_call, null);
+  }
+  for (const versions of [[], [' '], ['bad', '--v bad']]) {
+    raw.result.capability.models[0].enabledVersions = versions;
+    const out = check('cloud', raw);
+    assert.equal(out.exitCode, 2);
+    assert.equal(out.mivo_call, null);
+  }
+});
