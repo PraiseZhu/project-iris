@@ -1,6 +1,6 @@
-# Project Iris — Midjourney 私有资源库
+# Project Iris — Midjourney 资源库
 
-> **许可声明：仅自用，按各源许可（9 个开源/CC 许可原文与适用范围见 [docs/licenses/THIRD_PARTY_NOTICES.md](docs/licenses/THIRD_PARTY_NOTICES.md)；其余 10 个未声明开源许可的上游仓仅限私有自用，本仓必须保持私有）。**
+> **许可声明：仅自用，按各源许可。本仓自 2026-12-24 起公开。9 个开源/CC 许可原文与适用范围见 [docs/licenses/THIRD_PARTY_NOTICES.md](docs/licenses/THIRD_PARTY_NOTICES.md)。其余 10 个上游源未声明开源许可，相关内容的版权归原作者，本仓不授予这些内容任何使用许可。**
 > **合规声明：本库与维护伙伴绝不自动化访问 `midjourney.com` / `cdn.midjourney.com` / Discord MJ；仅允许每日最多 1 次从 `docs.midjourney.com` 拉取纯文字官方规范快照。**
 
 当前基准：**Midjourney V9**（默认） · **Niji 8** · **Video V1** ｜ 资源卡 **11741** 张（V9 原生原文 **81** 张 · 规范与跨模型参考 **102** 张） · 词条 **11069** 条 · 本地缩略图 **2843** 张（145.58 MB） · 上游源 **19** 个（每日跟踪 10 / 一次性收录 9）
