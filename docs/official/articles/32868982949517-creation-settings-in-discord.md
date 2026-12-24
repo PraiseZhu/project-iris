@@ -1,9 +1,9 @@
 # Creation Settings in Discord
 
 - id: 32868982949517
-- updated_at: 2026-12-14T22:34:52Z
+- updated_at: 2026-12-18T15:54:02Z
 - html_url: https://docs.midjourney.com/hc/en-us/articles/32868982949517-Creation-Settings-in-Discord
-- sha256: 02c5f5e02e909c074ce1c82819c41c374e4d45ea3dc1c74007ec8ce5c2fa1e19
+- sha256: a2337808e16577389ef019057b406a1375a991045f75683c1974558d87a47f1a
 
 ### Adjust your default Midjourney settings in Discord with the /settings command
 
@@ -31,7 +31,7 @@ Set your default model version using the dropdown menu. This is the version that
 Click RAW Mode to automatically add --raw to all your prompts. Check out our Raw Mode article for more information.
 #### Stylize
 
-The settings panel has four stylize parameter presets that you can use. Stylize med is the default. Stylize Low = 50, Stylize Med = 100, Stylize High = 250, Stylize Very High = 750
+The settings panel has four stylize parameter presets that you can use. Stylize Med is the default. Stylize Low = 50, Stylize Med = 100, Stylize High = 250, Stylize Very High = 750
 #### Personalization
 
 Clicking this button will turn on personalization, and --p will be added automatically to all your prompts.

@@ -85,7 +85,8 @@ test('SC3: loading mj-tips never changes preflight ok/exitCode across representa
     { prompt: '风景::2 森林::1 --v 9', opts: {} },
     { prompt: 'cat --v 8.2 --edit --tile', opts: {} },
     { prompt: 'pattern --v 9 --tile x', opts: {} },
-    { prompt: 'pattern --v 8.2 --tile x', opts: {} },
+    { prompt: 'pattern --v 8.2 --tile x', opts: {}, expected: true },
+    { prompt: 'pattern --v 8.2 --tile y', opts: {}, expected: true },
     { prompt: 'portrait --cref https://example.com/a.jpg --v 9', opts: {} },
     { prompt: 'slow dolly in --motion low --bs 2', opts: { video: true } },
     { prompt: 'slow dolly in --ar 16:9 --motion low', opts: { video: true } },
@@ -101,6 +102,7 @@ test('SC3: loading mj-tips never changes preflight ok/exitCode across representa
       withoutTips.ok,
       `ok changed after loading mj-tips for prompt: ${c.prompt}`,
     );
+    if (c.expected !== undefined) assert.equal(withTips.ok, c.expected, c.prompt);
     assert.deepEqual(withTips.errors, withoutTips.errors);
     assert.ok(Array.isArray(withTips.hints));
   }

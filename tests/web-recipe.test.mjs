@@ -79,7 +79,10 @@ test('Niji 8 图片权重最大 2，V9、V8.2、V7 最大 3，直接预检同样
 test('V7 Omni 限一图，可同时用垫图及风格，禁用不兼容模式', () => {
   const args = ['--version', '7', '--omni', '1'];
   const out = cli([...args, ...text, '--ow', '1000', '--style', '2', '--inspiration', '3']);
-  assert.equal(out.references.find((g) => g.role === 'omni').weight.value, 1000);
+  const omni = out.references.find((g) => g.role === 'omni');
+  assert.equal(omni.menu, 'Attachments');
+  assert.equal(omni.control, 'Use subject');
+  assert.equal(omni.weight.value, 1000);
   assert.equal(out.references.length, 3);
   assert.doesNotMatch(out.prompt, /--oref/);
   for (const extra of ['--fast', '--draft', '--q 4', '--quality 3']) {

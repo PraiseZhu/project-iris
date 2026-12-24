@@ -1,9 +1,9 @@
 # Multi-Prompts & Weights
 
 - id: 32658968492557
-- updated_at: 2026-12-14T19:41:11Z
+- updated_at: 2026-12-17T20:33:16Z
 - html_url: https://docs.midjourney.com/hc/en-us/articles/32658968492557-Multi-Prompts-Weights
-- sha256: 014b419a762d6452e37d7adae496a2477fc02a843ee66637ce8f7586635b3b16
+- sha256: 21a4d115d645e698fe60c32d01bef38fcfeef99e06c3158d879f1c41706d6dd4
 
 ### Highlight important elements in your creations by using multi-prompts and weights!
 
@@ -20,7 +20,7 @@ Multi-prompts work with Midjourney versions 1, 2, 3, 4, Niji 4, 5, Niji 5, 6, Ni
 - Add a double colon :: after each section of your prompt you want to separate in the Imagine bar.
 Important: There should be no space on the left side of your double colon, and a single space on the right side. If you want to use any parameters, those still go at the very end of your prompt.
 
-After your image is generated, hover your mouse over your prompt text to see the individual multi-prompts on their weights.
+After your image is generated, you'll see the individual multi-prompts and their weights in the prompt text.
 
 - Add a double colon :: after each section of your prompt you want to separate in Discord.
 Important: There should be no space on the left side of your double colon, and a single space on the right side. If you want to use any parameters, those still go at the very end of your prompt.

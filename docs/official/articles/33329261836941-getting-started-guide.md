@@ -1,9 +1,9 @@
 # Getting Started Guide
 
 - id: 33329261836941
-- updated_at: 2026-12-11T00:15:04Z
+- updated_at: 2026-12-17T22:45:05Z
 - html_url: https://docs.midjourney.com/hc/en-us/articles/33329261836941-Getting-Started-Guide
-- sha256: 25121510d568b18df7a02d7579ee2c81900215ba674f2f60087b51f02c0f6a9a
+- sha256: d385934b274140fd042e823d6b2d6286e7717655b65ac454799d4c0373a2607b
 
 ### Welcome to Midjourney, your portal to transforming text into amazing images and videos! If you're ready to unleash your creativity, this guide is your first step to crafting stunning creations and exploring endless possibilities.
 
@@ -43,7 +43,7 @@ Make your images come alive by transforming them into videos! Learn how to anima
 ## Customizing Your Settings
 
 You can change your default generation settings at any time by clicking on the Settings and Image menus under the Imagine bar.
-For more information on each setting, check out these articles: Video, Aspect Ratio, Draft, Version, Speed, Raw, Chaos, Weird, and Stealth. 
+For more information on each setting, check out these articles: Video, Aspect Ratio, Resolution, Thinking, Version, Speed, Raw, Chaos, Weird, and Stealth. 
 Note: The Stylize setting is now located in the Personalization menu.
 ## Using Images in Your Prompts
 

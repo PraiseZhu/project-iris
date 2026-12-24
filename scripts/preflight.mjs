@@ -80,7 +80,7 @@ export function resolveVersionKey(tokens, rules) {
   return { key: rules.default_version, explicit: false, known: true, rawVersion: null };
 }
 
-function checkValueAgainstSpec(flag, values, spec, { isHd = false, verSpec = null } = {}) {
+function checkValueAgainstSpec(flag, values, spec, { isHd = false, verSpec = null, channel } = {}) {
   const errs = [];
   if (!spec) return errs;
   const valStr = values.join(' ').trim();
@@ -94,10 +94,10 @@ function checkValueAgainstSpec(flag, values, spec, { isHd = false, verSpec = nul
   if (spec.type === 'optional_enum') {
     if (values.length === 0) return errs;
     const allowedValues = flag === '--tile' && Array.isArray(verSpec?.tile_directions)
-      ? verSpec.tile_directions
+      ? verSpec.tile_directions_by_channel?.[channel] ?? verSpec.tile_directions
       : (spec.values || []);
     if (allowedValues.length === 0) {
-      errs.push(`${verSpec?.label || '当前版本'} 仅支持无参数值的 ${flag}（不支持方向值「${valStr}」，单向 --tile x/y 为 V9 专属）`);
+      errs.push(`${verSpec?.label || '当前版本'} 当前通道仅放行无参数值的 ${flag}（不支持方向值「${valStr}」，单向 --tile x/y 适用于 MJ 8.X 及之后版本，具体以通道规则为准）`);
       return errs;
     }
     if (values.length > 1 || !allowedValues.includes(values[0].toLowerCase())) {
@@ -443,7 +443,7 @@ export function preflightPrompt(
     let spec = r.ranges?.[t.flag];
     if (t.flag === '--iw' && webVersion?.iw_max != null) spec = { ...spec, max: webVersion.iw_max };
     if (['--q', '--quality'].includes(t.flag) && webVersion?.quality) spec = { ...spec, values: webVersion.quality };
-    for (const e of checkValueAgainstSpec(t.flag, t.values, spec, { isHd, verSpec })) {
+    for (const e of checkValueAgainstSpec(t.flag, t.values, spec, { isHd, verSpec, channel })) {
       errors.push(e);
     }
   }

@@ -45,6 +45,19 @@ function countJsonFiles(dir) {
   return readdirSync(dir).filter((name) => name.endsWith('.json')).length;
 }
 
+test('套装单向平铺仅在网页 8.2 放行，Mivo 8.2 保持拒绝', () => {
+  for (const target of ['mj-web-8.2', 'mivo-8.2']) {
+    const kit = readDemoKit();
+    const channel = kit.channels['mivo-8.2'];
+    kit.channels = { [target]: channel };
+    for (const tile of ['--tile', '--tile x', '--tile y']) {
+      channel.params = tile;
+      const result = validateKitObject(kit, { expectedId: kit.id });
+      assert.equal(result.ok, target === 'mj-web-8.2' || tile === '--tile', `${target} ${tile}: ${result.errors}`);
+    }
+  }
+});
+
 test('SC1: query.mjs --kit outputs mivo-8.2 sref codes+weights, --ar 16:9, template in text and json', () => {
   // Valid fixture directory passes kits.mjs validate
   const valRun = runNode(KITS_SCRIPT, ['validate', '--dir', KITS_FIXTURE_DIR]);

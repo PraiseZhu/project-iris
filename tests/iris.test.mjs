@@ -119,9 +119,14 @@ test('#1 & #14 preflight: submit mode blocks multi-job syntax; strict version, U
   assert.equal(editTile.ok, false);
   assert.ok(editTile.errors.some((e) => e.includes('--tile')));
 
-  // #14: --tile x only valid on V9, rejected on V8.2
-  assert.equal(preflightPrompt('pattern --v 9 --tile x', { rules }).ok, true);
-  assert.equal(preflightPrompt('pattern --v 8.2 --tile x', { rules }).ok, false);
+  for (const direction of ['x', 'y']) {
+    for (const version of ['--v 9', '--v 8.2', '--v 7', '--niji 8']) {
+      const prompt = `pattern ${version} --tile ${direction}`;
+      const result = preflightPrompt(prompt, { rules });
+      assert.equal(result.ok, ['--v 9', '--v 8.2'].includes(version), prompt);
+      if (!result.ok) assert.match(result.errors.join(' '), /方向值/);
+    }
+  }
   assert.equal(preflightPrompt('pattern --v 8.2 --tile', { rules }).ok, true);
 
   // Removed V9 params & video whitelist
@@ -946,7 +951,7 @@ test('#13 & #14 round-2: Remix docs avoid Vary; all :: multi-prompt weight forms
   // #13 Remix doc assertions
   const editorMd = readFileSync(join(ROOT_DIR, 'docs/spec/05-editor.md'), 'utf8');
   const overviewMd = readFileSync(join(ROOT_DIR, 'docs/spec/00-overview.md'), 'utf8');
-  assert.ok(editorMd.includes('不要点 Vary') && editorMd.includes('"Remix"'));
+  assert.ok(editorMd.includes('不要点 Vary') && editorMd.includes('原提示词会自动带入 Imagine 栏'));
   assert.ok(overviewMd.includes('切勿点会立即生成的 Vary') && overviewMd.includes('Remix'));
 });
 
@@ -1579,6 +1584,13 @@ test('preflight mivo: sv4 block, 8.2 pass, V9 block, deny params, invalid ratio,
   ]);
 
   // 1. sv4 card rejected with sv4 and card ID
+  assert.equal(preflightForMivo('pattern --tile', { ability, rules, cardsIndex }).ok, true);
+  for (const direction of ['x', 'y']) {
+    const result = preflightForMivo(`pattern --tile ${direction}`, { ability, rules, cardsIndex });
+    assert.equal(result.ok, false);
+    assert.match(result.errors.join(' '), /方向值/);
+  }
+
   const sv4Res = preflightForMivo('portrait --sref 3888887470', { ability, rules, cardsIndex });
   assert.equal(sv4Res.ok, false);
   assert.equal(sv4Res.exitCode, 1);
