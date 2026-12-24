@@ -1,6 +1,6 @@
 # Project Iris
 
-> 创建日期：2026-12-14 | 技术栈：Node.js (ESM, zero-dependency) | 仓库：`PraiseZhu/project-iris`（私有）
+> 创建日期：2026-12-14 | 技术栈：Node.js (ESM, zero-dependency) | 仓库：`PraiseZhu/project-iris`（公开）
 
 ## Agent 入口
 
@@ -8,7 +8,7 @@
 
 ## 项目目标
 
-Midjourney 私有资源库：官方用法规范（`docs/spec/`）、官方文字快照（`docs/official/`）、上游资源卡与词条（`data/`）、风格墙与视频帧墙（`README.md` + `docs/gallery/` + `media/`），供 Cindy 各 agent 调用，由 M4 PRO 工作台同步管家每日 06:00 维护。
+Midjourney 资源库：官方用法规范（`docs/spec/`）、官方文字快照（`docs/official/`）、上游资源卡与词条（`data/`）、风格墙与视频帧墙（`README.md` + `docs/gallery/` + `media/`），供 Cindy 各 agent 调用，由 M4 PRO 工作台同步管家每日 06:00 维护。
 
 ## 校验与测试
 

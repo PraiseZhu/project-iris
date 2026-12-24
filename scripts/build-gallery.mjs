@@ -445,9 +445,9 @@ export function renderGalleryAndReadme({ rootDir = ROOT_DIR } = {}) {
     : '_暂无已收编实测记录。出图后运行 `node scripts/intake.mjs ...` 写入本机 `inbox/`，维护伙伴会在每日 06:00 经 SSH 自动收取并整理到此区。_\n';
 
   const readmeLines = [
-    '# Project Iris — Midjourney 私有资源库',
+    '# Project Iris — Midjourney 资源库',
     '',
-    '> **许可声明：仅自用，按各源许可（9 个开源/CC 许可原文与适用范围见 [docs/licenses/THIRD_PARTY_NOTICES.md](docs/licenses/THIRD_PARTY_NOTICES.md)；其余 10 个未声明开源许可的上游仓仅限私有自用，本仓必须保持私有）。**',
+    '> **许可声明：仅自用，按各源许可。本仓自 2026-12-24 起公开。9 个开源/CC 许可原文与适用范围见 [docs/licenses/THIRD_PARTY_NOTICES.md](docs/licenses/THIRD_PARTY_NOTICES.md)。其余 10 个上游源未声明开源许可，相关内容的版权归原作者，本仓不授予这些内容任何使用许可。**',
     '> **合规声明：本库与维护伙伴绝不自动化访问 `midjourney.com` / `cdn.midjourney.com` / Discord MJ；仅允许每日最多 1 次从 `docs.midjourney.com` 拉取纯文字官方规范快照。**',
     '',
     `当前基准：**Midjourney V9**（默认） · **Niji 8** · **Video V1** ｜ 资源卡 **${allCards.length}** 张（V9 原生原文 **${v9VerbatimCards.length}** 张 · 规范与跨模型参考 **${referenceDocCards.length}** 张） · 词条 **${allLexicon.length}** 条 · 本地缩略图 **${totalMediaCount}** 张（${totalMediaMB} MB） · 上游源 **${manifest.sources.length}** 个（每日跟踪 ${dailySources} / 一次性收录 ${onceSources}）`,

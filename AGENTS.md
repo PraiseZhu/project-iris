@@ -1,10 +1,10 @@
 # Project Iris — Agent 入口指引
 
-本仓库是 Midjourney 私有资源库（`PraiseZhu/project-iris`），面向 Cindy 内所有 agent 提供官方用法规范、机器可读校验规则、风格码与提示词索引、风格墙与视频帧墙。
+本仓库是 Midjourney 资源库（`PraiseZhu/project-iris`），面向 Cindy 内所有 agent 提供官方用法规范、机器可读校验规则、风格码与提示词索引、风格墙与视频帧墙。
 
 **默认按 Midjourney 网页版准备。** 用户未指定版本时选 V9。只查库、准备提示词、调权重时不操作网页、不上传、不出图。只有用户本次明确要求代点才提交。Mivo 仅在用户点名时使用，网页和 Mivo 不自动切换。
 
-> **合规红线**：仅自用，按各上游源许可使用（许可声明见 [docs/licenses/THIRD_PARTY_NOTICES.md](docs/licenses/THIRD_PARTY_NOTICES.md)），本仓必须保持私有。
+> **合规红线**：根据用户决定，本仓自 2026-12-24 起公开。请按各上游源许可使用（许可声明见 [docs/licenses/THIRD_PARTY_NOTICES.md](docs/licenses/THIRD_PARTY_NOTICES.md)）。未声明许可的来源，其内容版权归原作者，不得因本仓公开就主张可自由再使用。不得写入账号、会话、设备编号、内网地址、密钥或私有仓内部细节。
 
 ## 1. 先读规范再写 Prompt
 
