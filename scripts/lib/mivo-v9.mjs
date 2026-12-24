@@ -28,7 +28,7 @@ export function validateFormalEnvelope(raw) {
     return '正式能力缺少可核对的 V9 imagine 模板或画幅、提示词、改写参数';
   }
   const v = req.variants?.['--v 9'];
-  if (c.models[0].enabledVersions.includes('--v 9') &&
+  if (c.models[0].enabledVersions.some(version => version.trim() === '--v 9') &&
       (v?.bodyPatch?.modelFormat?.v !== '9' || !strings(v.allow) || !strings(v.deny) ||
        !strings(params['/modelFormat/v']?.enum) || !params['/modelFormat/v'].enum.includes('9'))) {
     return '正式能力的 V9 版本参数或允许、禁止列表缺失';

@@ -1,3 +1,5 @@
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { preflightForMivo } from '../scripts/preflight.mjs';
@@ -73,6 +75,55 @@ test('bad, partial or contradictory formal responses cannot fall through to the 
     mutate(raw.result.capability, raw);
     const out=check('cloud --v 9', raw);
     assert.equal(out.exitCode, 2, String(mutate));
+    assert.equal(out.mivo_call, null);
+  }
+});
+
+test('formal CLI prints the imagine request summary without --json', t => {
+  mkdirSync('_tmp', { recursive: true });
+  const dir = mkdtempSync('_tmp/mivo-cli-');
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = dir + '/ability.json';
+  writeFileSync(file, JSON.stringify(response()));
+  const run = spawnSync(process.execPath, ['scripts/preflight.mjs', '--target', 'mivo',
+    '--ability', file, 'cloud chamber --sref 1234 --ar 21:9'], { encoding: 'utf8', timeout: 300000 });
+  assert.equal(run.status, 0, run.stderr);
+  assert.doesNotMatch(run.stdout, /undefined/);
+  for (const field of ['abilityId: image.midjourney', 'prompt: cloud chamber', 'imgRatio: 21:9',
+    'modelFormat: {"v":"9","sref":"1234"}', 'smarted: false']) {
+    assert.ok(run.stdout.includes(field), run.stdout);
+  }
+});
+
+test('padded V9 requires the full variant and version parameter', () => {
+  const raw = response();
+  raw.result.capability.models[0].enabledVersions = [' --v 9 '];
+  assert.equal(check('cloud', raw).exitCode, 0);
+  for (const key of ['bodyPatch', 'allow', 'deny', '/modelFormat/v', 'variants']) {
+    const malformed = structuredClone(raw);
+    const req = malformed.result.capability.request;
+    if (key === 'variants') delete req.variants;
+    else if (key === '/modelFormat/v') delete req.parameters[key];
+    else delete req.variants['--v 9'][key];
+    const out = check('cloud --sref 1234', malformed);
+    assert.equal(out.exitCode, 2, key);
+    assert.equal(out.mivo_call, null);
+  }
+});
+
+test('implicit formal V9 distinguishes unavailability from invalid versions', () => {
+  const raw = response();
+  for (const versions of [['--v 8.2'], ['--niji 8']]) {
+    raw.result.capability.models[0].enabledVersions = versions;
+    const out = check('cloud', raw);
+    assert.equal(out.exitCode, 1);
+    assert.match(out.errors[0], /正式 Mivo 当前未开放 --v 9/);
+    assert.equal(out.mivo_call, null);
+  }
+  for (const versions of [[], [' '], ['bad', '--v bad']]) {
+    raw.result.capability.models[0].enabledVersions = versions;
+    const out = check('cloud', raw);
+    assert.equal(out.exitCode, 2);
     assert.equal(out.mivo_call, null);
   }
 });

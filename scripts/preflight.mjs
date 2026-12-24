@@ -823,6 +823,11 @@ export function preflightForMivo(
     selectedEnabledVersion = formal
       ? enabledVersions.find(v => v === '--v 9')
       : enabledVersions.find((v) => /^--v\s+/i.test(v)) || null;
+    if (formal && !selectedEnabledVersion &&
+        enabledVersions.some(v => /^--(?:v|version|niji)\s+\d+(?:\.\d+)?$/i.test(v))) {
+      return { ok: false, exitCode: 1, target: 'mivo', version: '9',
+        errors: ['正式 Mivo 当前未开放 --v 9'], warnings, hints: [], mivo_call: null };
+    }
     if (!selectedEnabledVersion) {
       return {
         ok: false,
@@ -1201,8 +1206,17 @@ function main() {
       console.log(`[preflight] 通过（通道=mivo，版本=MJ ${res.version}${kitSuffix}）`);
       for (const w of res.warnings) console.log(`  ⚠ 提示：${w}`);
       for (const h of res.hints || []) console.log(`  💡 建议 [${h.id}]（${h.status}）：${h.text}`);
-      console.log(`  → prompt: ${res.mivo_call.args.prompt}`);
-      console.log(`  → extra:  ${res.mivo_call.args.extra}`);
+      if (res.mivo_call.tool === 'mivo_generate') {
+        const { abilityId, body } = res.mivo_call.args;
+        console.log(`  → abilityId: ${abilityId}`);
+        console.log(`  → prompt: ${body.payload.prompt}`);
+        console.log(`  → imgRatio: ${body.payload.imgRatio}`);
+        console.log(`  → modelFormat: ${JSON.stringify(body.modelFormat)}`);
+        console.log(`  → smarted: ${body.payload.smarted}`);
+      } else {
+        console.log(`  → prompt: ${res.mivo_call.args.prompt}`);
+        console.log(`  → extra:  ${res.mivo_call.args.extra}`);
+      }
     } else {
       console.error(`[preflight] 未通过（通道=mivo，版本=${res.version || 'unknown'}）：`);
       for (const e of res.errors) console.error(`  ✗ ${e}`);
