@@ -55,7 +55,7 @@ export function compileMediaRecipe(input) {
   if (sref && images.some(i => i.role === 'style')) return stop('目标不允许数字风格码与风格图混用');
   if (target !== undefined) {
     if (ability !== undefined) return stop('合成契约不能覆盖正式能力');
-    const request = { prompt: prompt.trim(), ...settings, images: bindings };
+    const request = { prompt: prompt.trim(), ...settings, images: bindings.map(item => ({ ...item })) };
     result.differences = checkMediaTarget(target, request, bindings, rules);
     if (!result.differences.length) Object.assign(result, { ok: true, request, simulation: true });
     return result;

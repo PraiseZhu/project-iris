@@ -63,6 +63,15 @@ test('SC3 对独立序列化后的请求重新验证，拒绝偷换图槽、开�
   assert.equal(compile({ prompt:'tram', ability:{ id:'legacy', models:[] } }).ok, false);
 });
 
+test('SC3 调整请求图号和份额时不应同时改写原始绑定', () => {
+  const { request, bindings } = compile(intent);
+  request.images[1].image = 55;
+  request.images[2].share = 9;
+  assert.equal(bindings[1].image, 1);
+  assert.equal(bindings[2].share, 2);
+  assert.equal(checkMediaTarget(target, request, bindings).length, 2);
+});
+
 test('SC4 来源核对在写盘前完成，分享按白名单，卡和套装证据都按通道隔离', t => {
   mkdirSync('_tmp', { recursive:true });
   const rootDir = mkdtempSync('_tmp/media-');

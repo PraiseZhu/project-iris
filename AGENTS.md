@@ -122,6 +122,7 @@ node scripts/intake.mjs \
 # 网页代点出图入箱（明确 --channel mj-web）
 node scripts/intake.mjs \
   --confirmed --source-kind native --channel mj-web --engine 9 \
+  --mj-job-url "https://www.midjourney.com/jobs/<uuid>" \
   --prompt "cinematic cyberpunk portrait --sref 123 --ar 2:3 --v 9" \
   --params "--sref 123 --ar 2:3 --v 9" \
   --image "/path/to/selected-output.jpg" \
