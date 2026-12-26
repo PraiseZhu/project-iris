@@ -9,13 +9,14 @@ import { preflightPrompt } from '../scripts/preflight.mjs';
 
 const ALLOW_PHRASE = '或调用方出示按片授权核对通过';
 const OLD_PHRASE = '仅用户当次明确要求代点时';
+const DUAL_CHANNEL_DISTINCTION_RE = /Mivo\s*仅[^。\n]*当次[^。\n]*网页代点另认调用方出示按片授权核对通过/;
 
 const DOC_CONTRACTS = [
   {
     rel: 'AGENTS.md',
     mustInclude: [
       `仅在用户当次明确授权，${ALLOW_PHRASE}时提交，每次提交一单。`,
-      `两个出图通道（用户当次要求出图，${ALLOW_PHRASE}时提交）`,
+      '两个出图通道（Mivo 仅用户当次要求出图时提交；网页代点另认调用方出示按片授权核对通过）',
       `用户当次明确要求代点，${ALLOW_PHRASE}时，才用 \`ego-browser\` 操作已登录的网页。`,
       '一次请求只提交 1 单',
       '不重试刷图',
@@ -25,12 +26,13 @@ const DOC_CONTRACTS = [
       OLD_PHRASE,
       '只允许用户当次明确授权的一次提交',
       '两个出图通道（仅用户当次要求出图时提交）',
+      `两个出图通道（用户当次要求出图，${ALLOW_PHRASE}时提交）`,
     ],
   },
   {
     rel: 'docs/guide/kits.md',
     mustInclude: [
-      `**用户当次明确要求出图，${ALLOW_PHRASE}时才提交出图，严格一次一单**`,
+      '**Mivo 仅在用户当次明确要求出图时提交，网页代点另认调用方出示按片授权核对通过，严格一次一单**',
       `用户当次明确要求网页代点，${ALLOW_PHRASE}，且参数和附件核对通过后才提交，每次提交一单。`,
       '每次提交一单',
       '禁止批量出图、禁止循环试码、禁止自动重试',
@@ -39,6 +41,7 @@ const DOC_CONTRACTS = [
     mustExclude: [
       OLD_PHRASE,
       '仅在用户当次明确要求出图时才提交出图',
+      `用户当次明确要求出图，${ALLOW_PHRASE}时才提交出图`,
       '用户当次明确要求网页代点，且参数和附件核对通过后才提交一单。',
     ],
     nonGateCurrentRunMarkers: ['`已实测`', '实测锁定并走 PR'],
@@ -88,12 +91,25 @@ test('四份网页代点说明均认可按片授权核对通过，且保留每�
     const nonGateMarkers = spec.nonGateCurrentRunMarkers || [];
     for (const [idx, line] of content.split(/\r?\n/).entries()) {
       if (!line.includes('当次')) continue;
-      const allowed = line.includes(ALLOW_PHRASE) || nonGateMarkers.some((m) => line.includes(m));
+      const allowed = line.includes(ALLOW_PHRASE)
+        || DUAL_CHANNEL_DISTINCTION_RE.test(line)
+        || nonGateMarkers.some((m) => line.includes(m));
       assert.ok(
         allowed,
-        `${spec.rel}:${idx + 1} 含「当次」但未附按片授权放行或不属于非提交条件说明：${line}`,
+        `${spec.rel}:${idx + 1} 含「当次」但未附按片授权放行、双通道区分或非提交条件说明：${line}`,
       );
     }
+  }
+});
+
+test('双通道总述严格区分 Mivo 仅认用户当次要求与网页代点另认按片授权', () => {
+  for (const rel of ['AGENTS.md', 'docs/guide/kits.md']) {
+    const content = readFileSync(join(ROOT_DIR, rel), 'utf8');
+    assert.match(
+      content,
+      DUAL_CHANNEL_DISTINCTION_RE,
+      `${rel} 必须明确区分 Mivo 仅认用户当次要求出图、按片授权仅适用网页代点`,
+    );
   }
 });
 

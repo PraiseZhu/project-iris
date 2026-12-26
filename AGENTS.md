@@ -140,7 +140,7 @@ node scripts/intake.mjs \
 1. **禁止自动化访问 MJ 站点**：任何脚本、定时任务、维护伙伴都禁止请求 `midjourney.com`、`www.midjourney.com`、`cdn.midjourney.com`、`*.midjourney.com`、`*.mj.run` 及 Discord MJ 频道；不得抓取或下载 MJ 样图。
    - 唯一例外：`docs.midjourney.com` 公开 Help Center API（`/hc/api/v2/en-us/articles.json`；2026-12-15 起上游分页 `next_page` 迁到 `/api/v2/help_center/en-us/articles.json`，这两条路径同样放行，仍限同一域名与 `per_page`/`page`/`sort_by`/`sort_order` 四个查询键），每天最多拉 1 次纯文字快照。
    - `mj_job_url` 只作文本链接供人点开，任何脚本不得请求。
-2. **两个出图通道（用户当次要求出图，或调用方出示按片授权核对通过时提交）**：
+2. **两个出图通道（Mivo 仅用户当次要求出图时提交；网页代点另认调用方出示按片授权核对通过）**：
    - **明确指定 Mivo 时**，提交前须实时读取对应接口的能力详情（正式版 `mivo_ability_search`，旧版 `aigc_ability`），并通过 `node scripts/preflight.mjs --target mivo --ability <path> --json`。能力缺失时停止。
    - **网页代点**。用户当次明确要求代点，或调用方出示按片授权核对通过时，才用 `ego-browser` 操作已登录的网页。图片以第 3 节完整配方的 `ok=true`、`preflight.ok=true` 与 `preflight.submit=true` 为准。参数有变就重跑原配方命令。视频用 `preflight.mjs --video --submit`。提交前核对模型、附件和张数。常规一单 4 张，Draft 下 V7 出 4 张，V8.X 与 V9 出 24 张。Video V1 默认 4 段，可用 `--bs 1|2` 减少。
    - **双通道统一红线**：两个通道都严格遵守**一次请求只提交 1 单**（不批量、不循环，拦截 `--repeat`/`--r` 与 `{a,b}` 排列组合）、**不重试刷图**；**定时任务与维护伙伴永远不出图**（既不调用 Mivo，也不操作网页）。
