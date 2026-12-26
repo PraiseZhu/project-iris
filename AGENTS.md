@@ -142,7 +142,7 @@ node scripts/intake.mjs \
    - `mj_job_url` 只作文本链接供人点开，任何脚本不得请求。
 2. **两个出图通道（仅用户当次要求出图时提交）**：
    - **明确指定 Mivo 时**，提交前须实时读取对应接口的能力详情（正式版 `mivo_ability_search`，旧版 `aigc_ability`），并通过 `node scripts/preflight.mjs --target mivo --ability <path> --json`。能力缺失时停止。
-   - **网页代点**。仅用户当次明确要求代点时才用 `ego-browser` 操作已登录的网页。图片以第 3 节完整配方的 `ok=true`、`preflight.ok=true` 与 `preflight.submit=true` 为准。参数有变就重跑原配方命令。视频用 `preflight.mjs --video --submit`。提交前核对模型、附件和张数。常规一单 4 张，Draft 下 V7 出 4 张，V8.X 与 V9 出 24 张。Video V1 默认 4 段，可用 `--bs 1|2` 减少。
+   - **网页代点**。用户当次明确要求代点，或调用方出示按片授权核对通过时，才用 `ego-browser` 操作已登录的网页。图片以第 3 节完整配方的 `ok=true`、`preflight.ok=true` 与 `preflight.submit=true` 为准。参数有变就重跑原配方命令。视频用 `preflight.mjs --video --submit`。提交前核对模型、附件和张数。常规一单 4 张，Draft 下 V7 出 4 张，V8.X 与 V9 出 24 张。Video V1 默认 4 段，可用 `--bs 1|2` 减少。
    - **双通道统一红线**：两个通道都严格遵守**一次请求只提交 1 单**（不批量、不循环，拦截 `--repeat`/`--r` 与 `{a,b}` 排列组合）、**不重试刷图**；**定时任务与维护伙伴永远不出图**（既不调用 Mivo，也不操作网页）。
 3. **视频双路线**：
    - 路线 A：Midjourney Video V1（图生视频，`--motion`/`--raw`/`--loop`/`--end`/`--bs`/`--video`）。
