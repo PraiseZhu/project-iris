@@ -67,7 +67,7 @@ node scripts/web-recipe.mjs --inspiration 1 --inspiration 2
 - 选 `--card` 或 `--kit "<编号>" --use "<用途>"` 其中一种。有套装时按模板写正文，命令会补齐当前网页版本的风格码、参数和画幅。缺通道、权重冲突时停止。情绪板用 `--moodboard` 标记，网页上核对所选项。
 - 只有退出码 0、`ok=true` 且 `preflight.ok=true` 才交付配方。命令复用 `preflightPrompt` 的单次提交检查，`preflight.submit=true` 表示已检查多单风险，命令没有发送生成请求。返回非零时读取 `errors` 并纠正，禁止换模型或去掉套装绕过错误。
 - 向用户交付可粘贴的 `prompt` 和 `references` 选图清单。按 `role`、`menu`、`control` 和 `items[].image` 选图。数字码已在提示词中。按 `share` 调左侧相对混合比例，`weight` 表示整组强度。不要把同一参数重复设置。保留 `card.compat`、`preflight.hints`、`settings` 和 `checks`。多图时提示词和网页选图设置需一同使用。
-- 提交前逐项核对网页当前模型、图片缩略图、用途、顺序、画幅、权重、个性化、速度、可见性、Draft 和预计张数。检查上次锁定的图。实机设置与配方不符时停止。只允许用户当次明确授权的一次提交。
+- 提交前逐项核对网页当前模型、图片缩略图、用途、顺序、画幅、权重、个性化、速度、可见性、Draft 和预计张数。检查上次锁定的图。实机设置与配方不符时停止。仅在用户当次明确授权，或调用方出示按片授权核对通过时提交，每次提交一单。
 
 ### 3a. 单独校验文本草稿、视频与指定的 Mivo 请求
 
@@ -140,9 +140,9 @@ node scripts/intake.mjs \
 1. **禁止自动化访问 MJ 站点**：任何脚本、定时任务、维护伙伴都禁止请求 `midjourney.com`、`www.midjourney.com`、`cdn.midjourney.com`、`*.midjourney.com`、`*.mj.run` 及 Discord MJ 频道；不得抓取或下载 MJ 样图。
    - 唯一例外：`docs.midjourney.com` 公开 Help Center API（`/hc/api/v2/en-us/articles.json`；2026-12-15 起上游分页 `next_page` 迁到 `/api/v2/help_center/en-us/articles.json`，这两条路径同样放行，仍限同一域名与 `per_page`/`page`/`sort_by`/`sort_order` 四个查询键），每天最多拉 1 次纯文字快照。
    - `mj_job_url` 只作文本链接供人点开，任何脚本不得请求。
-2. **两个出图通道（仅用户当次要求出图时提交）**：
+2. **两个出图通道（Mivo 仅用户当次要求出图时提交；网页代点另认调用方出示按片授权核对通过）**：
    - **明确指定 Mivo 时**，提交前须实时读取对应接口的能力详情（正式版 `mivo_ability_search`，旧版 `aigc_ability`），并通过 `node scripts/preflight.mjs --target mivo --ability <path> --json`。能力缺失时停止。
-   - **网页代点**。仅用户当次明确要求代点时才用 `ego-browser` 操作已登录的网页。图片以第 3 节完整配方的 `ok=true`、`preflight.ok=true` 与 `preflight.submit=true` 为准。参数有变就重跑原配方命令。视频用 `preflight.mjs --video --submit`。提交前核对模型、附件和张数。常规一单 4 张，Draft 下 V7 出 4 张，V8.X 与 V9 出 24 张。Video V1 默认 4 段，可用 `--bs 1|2` 减少。
+   - **网页代点**。用户当次明确要求代点，或调用方出示按片授权核对通过时，才用 `ego-browser` 操作已登录的网页。图片以第 3 节完整配方的 `ok=true`、`preflight.ok=true` 与 `preflight.submit=true` 为准。参数有变就重跑原配方命令。视频用 `preflight.mjs --video --submit`。提交前核对模型、附件和张数。常规一单 4 张，Draft 下 V7 出 4 张，V8.X 与 V9 出 24 张。Video V1 默认 4 段，可用 `--bs 1|2` 减少。
    - **双通道统一红线**：两个通道都严格遵守**一次请求只提交 1 单**（不批量、不循环，拦截 `--repeat`/`--r` 与 `{a,b}` 排列组合）、**不重试刷图**；**定时任务与维护伙伴永远不出图**（既不调用 Mivo，也不操作网页）。
 3. **视频双路线**：
    - 路线 A：Midjourney Video V1（图生视频，`--motion`/`--raw`/`--loop`/`--end`/`--bs`/`--video`）。
