@@ -172,3 +172,62 @@ test('V9 禁止项匹配最终请求，包括未在参数表列出的固定字�
     assert.equal(plan.web.ok, true);
   }
 });
+
+test('图片字段兼容 string[] 与 limitsByMode.imagine.min，非法类型或下限大于 0 仍拒收', async () => {
+  const { compileMediaRecipe } = await import('../scripts/lib/media-recipe.mjs');
+  const realImagesSchema = {
+    type: 'string[]',
+    default: [],
+    maxItems: 5,
+    limitsByMode: {
+      blend: { min: 2, max: 5 },
+      edit: { min: 1, max: 4 },
+      imagine: { min: 0, max: 1 },
+    },
+  };
+
+  // SC1: string[] + limitsByMode.imagine.min=0 passes with empty images array
+  const raw = response();
+  raw.result.capability.request.parameters['/payload/images'] = structuredClone(realImagesSchema);
+  const out = check('cloud chamber --sref 1234 --sw 80 --v 9', raw);
+  assert.equal(out.exitCode, 0, JSON.stringify(out.errors));
+  assert.deepEqual(out.mivo_call.args.body.payload.images, []);
+
+  // SC3: compileMediaRecipe succeeds with the same real-world /payload/images schema
+  const plan = compileMediaRecipe({ prompt: 'cloud chamber', sref: '1234', sw: 80, version: '9', ability: raw });
+  assert.equal(plan.ok, true, JSON.stringify(plan.differences));
+  assert.equal(plan.submitted, false);
+  assert.equal(plan.request.tool, 'mivo_generate');
+  assert.deepEqual(plan.request.args.body.payload.images, []);
+
+  // Additional passing cases: array/string[] with minItems 0 or omitted, and limitsByMode.imagine.min=0 overriding minItems=1
+  for (const schema of [
+    { type: 'array', minItems: 0 },
+    { type: 'array' },
+    { type: 'string[]' },
+    { type: 'string[]', minItems: 1, limitsByMode: { imagine: { min: 0, max: 1 } } },
+  ]) {
+    const okRaw = response();
+    okRaw.result.capability.request.parameters['/payload/images'] = schema;
+    const okOut = check('cloud chamber --v 9', okRaw);
+    assert.equal(okOut.exitCode, 0, JSON.stringify({ schema, errors: okOut.errors }));
+    assert.deepEqual(okOut.mivo_call.args.body.payload.images, []);
+  }
+
+  // SC2 + edge cases: imagine.min=1, minItems:1, type:'string', fallback minItems:1, non-numeric/negative min all rejected
+  for (const schema of [
+    { type: 'string[]', limitsByMode: { imagine: { min: 1, max: 1 } } },
+    { type: 'array', minItems: 1 },
+    { type: 'string' },
+    { type: 'string[]', minItems: 1, limitsByMode: { blend: { min: 2, max: 5 } } },
+    { type: 'string[]', limitsByMode: { imagine: { min: '1' } } },
+    { type: 'string[]', limitsByMode: { imagine: { min: -1 } } },
+  ]) {
+    const badRaw = response();
+    badRaw.result.capability.request.parameters['/payload/images'] = schema;
+    const badOut = check('cloud chamber --sref 1234 --sw 80 --v 9', badRaw);
+    assert.equal(badOut.exitCode, 1, JSON.stringify(schema));
+    assert.equal(badOut.mivo_call, null, JSON.stringify(schema));
+    assert.ok(badOut.errors.includes('文生图不满足附件要求'), JSON.stringify({ schema, errors: badOut.errors }));
+  }
+});

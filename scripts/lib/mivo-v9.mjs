@@ -101,7 +101,12 @@ export function buildFormalCall({ ability, body, ratio, tokens, errors }) {
     if (param?.enum && (!Array.isArray(param.enum) || !param.enum.includes(values.get(path)))) {
       errors.push('目标不允许请求值 ' + path);
     }
-    if (path === '/payload/images' && (param?.type !== 'array' || param.minItems > 0)) errors.push('文生图不满足附件要求');
+    if (path === '/payload/images') {
+      const minImages = param?.limitsByMode?.imagine?.min ?? param?.minItems ?? 0;
+      if ((param?.type !== 'array' && param?.type !== 'string[]') || !Number.isFinite(minImages) || minImages < 0 || minImages > 0) {
+        errors.push('文生图不满足附件要求');
+      }
+    }
   }
   if (request.attachments != null || variant.attachments != null) errors.push('附件契约未经适配');
   if (errors.length) return null;
