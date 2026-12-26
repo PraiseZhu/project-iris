@@ -1027,6 +1027,8 @@ export function preflightForMivo(
     exitCode: errors.length === 0 ? 0 : 1,
     target: 'mivo',
     version: ruleKey,
+    protocol: formal ? 'formal-v2' : 'legacy',
+    submitted: false,
     errors,
     warnings,
     hints,
@@ -1192,6 +1194,7 @@ function main() {
       ok: res.ok,
       target: res.target,
       version: res.version,
+      protocol: res.protocol, submitted: false,
       errors: res.errors,
       warnings: res.warnings,
       hints: res.hints || [],
@@ -1246,4 +1249,47 @@ function main() {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   main();
+}
+
+// Offline descriptors never grant permission to call a tool.
+export function checkMediaTarget(target, request, bindings, rules = extractMjRules()) {
+  const { fields, versions } = rules.media_recipe;
+  const base = ['prompt', 'version', 'engine', 'mode', 'ratio', 'images'];
+  const list = a => Array.isArray(a) && a.every(x => typeof x === 'string');
+  if (target?.schema !== 'synthetic-mj/v1' || !list(target.fields) || !list(target.required)
+    || !list(target.slots) || !list(target.ratios) || typeof target.shares !== 'boolean'
+    || target.fields.some(k => !fields.includes(k)) || target.required.some(k => !target.fields.includes(k))
+    || !base.every(k => target.required.includes(k)) || !Array.isArray(bindings)
+    || !request || typeof request !== 'object' || !Array.isArray(request.images)) return ['契约、必填字段或附件声明不完整'];
+  const errors = [];
+  for (const k of target.required) if (!Object.hasOwn(request, k)) errors.push('缺少 ' + k);
+  for (const k of Object.keys(request)) if (!target.fields.includes(k)) errors.push('目标不支持 ' + k);
+  const { version, engine, mode, images, ratio, prompt, sref, iw, sw } = request;
+  const model = rules.channels['mj-web'].versions[version];
+  const edits = images.filter(i => i?.role === 'edit').length;
+  const styles = images.some(i => i?.role === 'style');
+  if (typeof version !== 'string' || !Object.hasOwn(versions, version) || !versions[version].includes(mode)
+    || mode !== (edits ? 'edit' : 'imagine') || engine !== (edits ? model?.edit_model : version)
+    || edits > model?.edit_max || target.mode !== mode || target.engine !== engine || target.version !== version) {
+    errors.push('入口版本、实际引擎或编辑主体数不匹配');
+  }
+  if (typeof prompt !== 'string' || !prompt.trim() || /--/.test(prompt) || hasPermutationSyntax(prompt)) errors.push('正文或任务数无效');
+  if (!target.ratios.includes(ratio) || !/^[1-9]\d*:[1-9]\d*$/.test(ratio)) errors.push('画幅未声明');
+  if ('sref' in request && (styles || typeof sref !== 'string' || !/^\d+$/.test(sref))) errors.push('风格图与数字码冲突或格式错误');
+  for (const [key, value, active] of [['iw',iw,images.some(i => i?.role === 'inspiration')], ['sw',sw,styles || !!sref]]) {
+    const range = rules.ranges['--' + key];
+    if (active !== (key in request) || (active && (!Number.isFinite(value) || value < range.min || value > range.max))) errors.push(key + ' 与参考不匹配');
+  }
+  if (target.slots.length !== images.length || bindings.length !== images.length) errors.push('附件数量不匹配');
+  images.forEach((item, i) => {
+    const ref = bindings[i];
+    if (!item || !ref || item.slot !== i || ref.slot !== i || !Number.isSafeInteger(item.image) || item.image < 1
+      || !['edit','style','inspiration'].includes(item.role) || target.slots[i] !== item.role
+      || Object.keys(item).some(k => !['slot','role','image','share'].includes(k))
+      || item.role !== ref.role || item.image !== ref.image || item.share !== ref.share) errors.push('图槽 ' + i + ' 与声明不符');
+    if (item && 'share' in Object(item) && (!target.shares || item.role !== 'style' || !Number.isFinite(item.share) || item.share <= 0)) {
+      errors.push('图槽 ' + i + ' 无法表达份额');
+    }
+  });
+  return errors;
 }

@@ -127,3 +127,48 @@ test('implicit formal V9 distinguishes unavailability from invalid versions', ()
     assert.equal(out.mivo_call, null);
   }
 });
+
+test('正式请求按声明核对必填项、枚举和附件，不沿用模板中的资源', async () => {
+  const { compileMediaRecipe } = await import('../scripts/lib/media-recipe.mjs');
+  const plan = compileMediaRecipe({ prompt:'tram', ability:response(), ratio:'21:9', sref:'42', sw:80 });
+  assert.equal(plan.request.tool, 'mivo_generate');
+  assert.equal(plan.submitted, false);
+  assert.equal(plan.request.args.body.modelFormat.sref, '42');
+  for (const mutate of [
+    r => r.required = ['/payload/unknown'],
+    r => r.parameters['/payload/images'] = { type:'array', minItems:1 },
+    r => r.parameters['/payload/smarted'].enum = [true],
+    r => r.variants['--v 9'].required = ['/modelFormat/sref'],
+    r => r.attachments = { required:true },
+  ]) {
+    const raw = response();
+    mutate(raw.result.capability.request);
+    assert.equal(check('tram', raw).mivo_call, null);
+  }
+});
+
+test('按最终请求核对顶层必填项和枚举，未声明的模板值不会被带入', () => {
+  const raw = response();
+  const request = raw.result.capability.request;
+  request.required = ['/action', '/modelType', '/payload/prompt'];
+  request.parameters['/action'] = { type: 'string', required: true, enum: ['imagine'] };
+  assert.equal(check('tram', raw).ok, true);
+  request.required = [];
+  request.parameters['/action'] = { type: 'string', enum: ['blend'] };
+  assert.equal(check('tram', raw).mivo_call, null);
+});
+
+test('V9 禁止项匹配最终请求，包括未在参数表列出的固定字段和空数组', async () => {
+  const { compileMediaRecipe } = await import('../scripts/lib/media-recipe.mjs');
+  for (const path of ['/action', '/chatSessionId', '/payload', '/payload/images', '/payload/prompt', '/modelFormat/v']) {
+    const ability = response();
+    ability.result.capability.request.variants['--v 9'].deny = [path];
+    const report = check('tram --v 9', ability);
+    assert.equal(report.ok, false, path);
+    assert.equal(report.mivo_call, null);
+    const plan = compileMediaRecipe({ prompt: 'tram', ratio: '1:1', ability });
+    assert.equal(plan.ok, false, path);
+    assert.equal(plan.request, null);
+    assert.equal(plan.web.ok, true);
+  }
+});

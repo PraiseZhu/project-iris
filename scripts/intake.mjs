@@ -8,7 +8,8 @@ import {
   CARD_TYPES, ROOT_DIR, detectModelVersion, extractParamsFromPrompt, loadAllCards, todayShanghai,
 } from './lib/common.mjs';
 import { TIPS_GUIDE_PATH, VALID_TIP_VERDICTS, extractMjTips } from './tips.mjs';
-import { loadKitSafe } from './kits.mjs';
+import { sharedEvidence } from './lib/media-recipe-source.mjs';
+import { loadKitSafe, resolveKitChannel } from './kits.mjs';
 
 const VALID_CHANNELS = new Set(['mivo', 'mj-web']);
 const VALID_TIP_VERDICT_SET = new Set(VALID_TIP_VERDICTS);
@@ -39,7 +40,7 @@ export function createInboxEntry(
     model = null,
     mjJobUrl = null,
     device = null,
-    channel = 'mj-web',
+    channel, confirmed = false, sourceKind = null,
     engine = null,
     mivoTask = null,
     mivoAsset = null,
@@ -119,9 +120,20 @@ export function createInboxEntry(
     if (!kitRes.ok) {
       throw new Error(kitRes.errors[0]);
     }
+    const match = resolveKitChannel(kitRes.kit, { channel: resolvedChannel, versionKey: resolvedEngine });
+    if (!match.ok) throw new Error(match.error);
     resolvedKit = kitRes.kit.id;
   }
 
+  if (confirmed !== true || sourceKind !== 'native') throw new Error('只收已确认的原生成图，请提供 --confirmed --source-kind native');
+  if (!channel || !resolvedEngine || !MIVO_ENGINE_RE.test(resolvedEngine)) throw new Error('须明确实际 --channel 和 --engine');
+  const uuid = '[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}';
+  if (resolvedChannel === 'mivo') {
+    if (mjJobUrl || !new RegExp('^' + uuid + '$', 'i').test(resolvedMivoTask)) throw new Error('请核对 Mivo 任务来源');
+  } else if (resolvedMivoTask || resolvedMivoAsset || typeof mjJobUrl !== 'string'
+    || !new RegExp('^https://www[.]midjourney[.]com/jobs/' + uuid + '$', 'i').test(mjJobUrl)) {
+    throw new Error('请提供本次网页成图的 --mj-job-url');
+  }
   const resolvedType = CARD_TYPES.includes(type) ? type : 'prompt';
   const date = todayShanghai();
   const host = sanitizeSlug(device || hostname().split('.')[0]);
@@ -147,15 +159,13 @@ export function createInboxEntry(
 
     const parsed = extractParamsFromPrompt(prompt);
     const finalParams = params || parsed.params;
-    const modelVersion = model
-      || (resolvedChannel === 'mivo'
-        ? inferModelFromEngine(resolvedEngine, prompt)
-        : detectModelVersion(prompt, 'v9'));
+    const modelVersion = inferModelFromEngine(resolvedEngine, prompt);
+    if (model && model !== modelVersion) throw new Error('--model 与实际 --engine 不符');
     const entry = {
       schema_version: 1,
       id: `mine-${folderName}`,
       created_at: new Date().toISOString(),
-      verified_at: date,
+      verified_at: date, confirmed, source_kind: sourceKind,
       device: host,
       type: resolvedType,
       model_version: modelVersion,
@@ -193,6 +203,8 @@ function parseCli(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--prompt' && argv[i + 1]) opts.prompt = argv[++i];
+    else if (a === '--confirmed') opts.confirmed = true;
+    else if (a === '--source-kind') opts.sourceKind = argv[++i];
     else if (a === '--params' && argv[i + 1]) opts.params = argv[++i];
     else if (a === '--image' && argv[i + 1]) opts.imagePath = argv[++i];
     else if (a === '--note' && argv[i + 1]) opts.note = argv[++i];
@@ -225,7 +237,7 @@ function parseCli(argv) {
       opts.kit = argv[++i];
     } else if (a === '--kits-dir' || a.startsWith('--kits-dir=')) {
       throw new Error('intake 命令行不支持 --kits-dir，--kit 仅接受 data/kits/ 下的套装编号');
-    }
+    } else throw new Error('未知选项或缺少参数');
   }
   return opts;
 }
@@ -234,8 +246,8 @@ function main() {
   try {
     const opts = parseCli(process.argv.slice(2));
     const res = createInboxEntry(opts);
-    console.log(`[intake] 已写入本机 inbox：${res.entryDir}`);
-    console.log(JSON.stringify(res.entry, null, 2));
+    console.log('[intake] 已写入本机 inbox');
+    console.log(JSON.stringify(sharedEvidence(res.entry), null, 2));
   } catch (e) {
     console.error(`[intake] 失败：${e.message}`);
     process.exit(1);

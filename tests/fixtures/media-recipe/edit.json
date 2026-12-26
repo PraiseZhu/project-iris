@@ -1,0 +1,9 @@
+{
+  "schema": "synthetic-mj/v1",
+  "mode": "edit", "version": "9", "engine": "8.2",
+  "fields": ["prompt", "version", "engine", "mode", "ratio", "images", "iw", "sw", "sref"],
+  "required": ["prompt", "version", "engine", "mode", "ratio", "images"],
+  "slots": ["edit", "inspiration", "style", "style"],
+  "shares": true,
+  "ratios": ["3:4"]
+}

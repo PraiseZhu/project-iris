@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { verifiedOn } from './lib/media-recipe-source.mjs';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -781,6 +782,10 @@ export function resolveKitChannel(
   };
 }
 
+function evidenceStatus(rootDir, id, target) {
+  return loadAllCards(rootDir).some(item => item.kit === id && verifiedOn(item, target)) ? '已实测' : '未验证';
+}
+
 export function queryKitRecipe(
   kitRef,
   {
@@ -881,7 +886,8 @@ export function queryKitRecipe(
     name: kit.name,
     project: kit.project,
     description: kit.description,
-    status: kit.status,
+    status: evidenceStatus(rootDir, kit.id, targetKey),
+    kit_status: kit.status,
     target: targetKey,
     use: useName,
     sref,
@@ -1100,7 +1106,7 @@ export function evaluateKitPreflight({
     hints.push({
       id: `kit:${resolvedKit.id}:avoid`,
       text: `套装「${resolvedKit.id}」建议避用词命中：${matchedAvoid.join('、')}`,
-      status: resolvedKit.status,
+      status: evidenceStatus(rootDir, resolvedKit.id, targetKey),
     });
   }
 

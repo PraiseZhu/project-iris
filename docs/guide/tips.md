@@ -2,7 +2,7 @@
 
 > 本文件收录来自创作者经验与团队实测的**选用建议**，与 [官方规范卡（`docs/spec/`）](../spec/00-overview.md) 严格分开。
 > - 官方硬规则在 `docs/spec/00-overview.md` 的 `mj-rules` 块中维护，由 `scripts/preflight.mjs` 强制拦截。
-> - 本文件的 `mj-tips` 块**只作预检提醒，绝不改变预检退出码**；未经实测的条目初始状态为 `待实测`，通过实测入箱（`intake.mjs --tip <编号> --verdict 有效|无效`）与统计命令（`node scripts/tips.mjs report`）积累证据后，再经 PR 更新状态。
+> - 本文件的 `mj-tips` 块**只作预检提醒，绝不改变预检退出码**；未经实测的条目初始状态为 `待实测`，通过实测入箱（在[完整入箱示例](../../AGENTS.md#4-怎么写实测记录inbox)中追加 `--tip <编号> --verdict 有效|无效`）与统计命令（`node scripts/tips.mjs report`）积累证据后，再经 PR 更新状态。
 
 ## 状态说明
 

@@ -275,6 +275,7 @@ test('SC6: intake.mjs records --tip and --verdict together and rejects partial/u
     const ok = createInboxEntry(
       {
         prompt: '"OPEN" neon sign at night --thinking --v 9',
+        confirmed: true, sourceKind: 'native', channel: 'mj-web', engine: '9', mjJobUrl: 'https://www.midjourney.com/jobs/00000000-0000-0000-0000-000000000001',
         tip: 'T3',
         verdict: '有效',
         note: '招牌文字清晰',

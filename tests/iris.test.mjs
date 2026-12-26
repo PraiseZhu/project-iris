@@ -395,7 +395,7 @@ test('#6 & #8 inbox isolation & integrity: injected homeDir never touches untouc
     writeFileSync(sampleImg, Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
     const res = createInboxEntry({
       prompt: 'rainy neon alley --sref 123 --v 9',
-      imagePath: sampleImg,
+      confirmed: true, sourceKind: 'native', channel: 'mj-web', engine: '9', mjJobUrl: 'https://www.midjourney.com/jobs/00000000-0000-0000-0000-000000000001', imagePath: sampleImg,
       rating: 5,
       note: '实测满意',
       tags: ['赛博朋克', 'neon'],
@@ -821,7 +821,7 @@ test('#8 round-2 atomic inbox publish & incomplete item preservation', () => {
     // Atomic createInboxEntry leaves zero staging leftovers (enumerate real inbox entries, not a guess path)
     const img = join(tmp, 'ok.jpg');
     writeFileSync(img, Buffer.from([0xff, 0xd8, 0xff, 0xd9]));
-    const created = createInboxEntry({ prompt: 'clean v9 --v 9', imagePath: img, device: 'm4' }, { rootDir: workRoot });
+    const created = createInboxEntry({ confirmed: true, sourceKind: 'native', channel: 'mj-web', engine: '9', mjJobUrl: 'https://www.midjourney.com/jobs/00000000-0000-0000-0000-000000000001', prompt: 'clean v9 --v 9', imagePath: img, device: 'm4' }, { rootDir: workRoot });
     assert.equal(isCompleteInboxItem(created.entryDir).ok, true);
     const workInboxEntries = readdirSync(join(workRoot, 'inbox'));
     assert.deepEqual(workInboxEntries.filter((n) => n.includes('staging')), []);
@@ -1858,7 +1858,7 @@ test('query target: filters sv4, scores verified and same-version cards, and pre
         id: 'mine-1', title: 'Mine Run', type: 'prompt', text: 'sunset coast', params: '--sref 444',
         model_version: 'v8', tags_zh: [], tags_en: [], use_cases: [],
         source: baseSrc, preview: null, preview_note: null, verified_at: '2026-12-14',
-        channel: 'mivo', engine_version: '8.2', card_id: 'card-verified',
+        channel: 'mivo', engine_version: '8.2', card_id: 'card-verified', confirmed: true, source_kind: 'native',
       },
     ]);
 
@@ -1910,7 +1910,7 @@ test('intake mivo: records mivo metadata fields, infers model_version, and rejec
     const taskUuid = '11111111-2222-3333-4444-555555555555';
     const created = createInboxEntry({
       prompt: 'a lighthouse at dusk --sref 10000 --ar 2:3',
-      imagePath: img,
+      confirmed: true, sourceKind: 'native', imagePath: img,
       rating: 5,
       note: '风格一致',
       tags: ['写实', 'coast'],
@@ -1984,7 +1984,7 @@ test('intake mivo: records mivo metadata fields, infers model_version, and rejec
 
     // Valid niji8 pure version passes
     const nijiEntry = createInboxEntry({
-      prompt: 'anime girl',
+      confirmed: true, sourceKind: 'native', prompt: 'anime girl',
       channel: 'mivo',
       engine: 'niji8',
       mivoTask: taskUuid,
@@ -3093,7 +3093,7 @@ test('P2-4 query parseTarget splits on last hyphen for mj-web and rejects unknow
         id: 'mine-web-1', title: 'Mine Web', type: 'prompt', text: 'coast', params: '--sref 999 --v 9',
         model_version: 'v9', tags_zh: [], tags_en: [], use_cases: [],
         source: baseSrc, preview: null, preview_note: null, verified_at: '2026-12-14',
-        channel: 'mj-web', engine_version: '9', card_id: 'c-web-verified',
+        channel: 'mj-web', engine_version: '9', card_id: 'c-web-verified', confirmed: true, source_kind: 'native',
       },
     ]);
     const res = queryResources('portrait', { type: 'sref', target: 'mj-web-9', rootDir: tmp });

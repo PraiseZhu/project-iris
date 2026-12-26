@@ -196,7 +196,7 @@ test('SC2: preflight.mjs --kit --use 社媒 blocks mismatched sref or ar, passes
   assert.ok(kitHint, `expected kit avoid hint, got ${JSON.stringify(avoidJson.hints)}`);
   assert.match(kitHint.text, /neon/);
   assert.match(kitHint.text, /赛博朋克/);
-  assert.equal(kitHint.status, '已实测');
+  assert.equal(kitHint.status, '未验证');
 
   // Text output renders the same 💡 建议 line format as #10
   const avoidText = runNode(PREFLIGHT_SCRIPT, [
@@ -207,7 +207,7 @@ test('SC2: preflight.mjs --kit --use 社媒 blocks mismatched sref or ar, passes
     'a neon street corner --sref 3912808766::2 3914796842::3.5 --ar 3:4',
   ]);
   assert.equal(avoidText.status, 0);
-  assert.match(avoidText.stdout, /💡 建议 \[kit:demo-editorial:avoid\]（已实测）：/);
+  assert.match(avoidText.stdout, /💡 建议 \[kit:demo-editorial:avoid\]（未验证）：/);
 
   // 6. Also works with --kit <id> + --kits-dir on Mivo channel
   const mivoOk = runNode(PREFLIGHT_SCRIPT, [
@@ -385,6 +385,7 @@ test('SC5: intake.mjs --kit rejects nonexistent kit without writing files and re
     const res = createInboxEntry(
       {
         prompt: 'a quiet bookstore window --sref 3912808766::2 3914796842::3.5 --ar 3:4',
+        confirmed: true, sourceKind: 'native', channel: 'mivo', engine: '8.2', mivoTask: '00000000-0000-0000-0000-000000000001',
         kit: 'demo-editorial',
         rating: 5,
         note: '风格一致',
@@ -397,13 +398,13 @@ test('SC5: intake.mjs --kit rejects nonexistent kit without writing files and re
 
     // Programmatic API still supports { kitsDir } option for unit tests
     const resCustomDir = createInboxEntry(
-      { prompt: 'a cat --v 9', kit: 'demo-editorial' },
+      { confirmed: true, sourceKind: 'native', channel: 'mivo', engine: '8.2', mivoTask: '00000000-0000-0000-0000-000000000001', prompt: 'a cat --v 8.2', kit: 'demo-editorial' },
       { rootDir: dir, kitsDir: KITS_FIXTURE_DIR },
     );
     assert.equal(resCustomDir.entry.kit, 'demo-editorial');
 
     // Without --kit -> entry.json has kit: null
-    const resNoKit = createInboxEntry({ prompt: 'a cat --v 9' }, { rootDir: dir });
+    const resNoKit = createInboxEntry({ confirmed: true, sourceKind: 'native', channel: 'mj-web', engine: '9', mjJobUrl: 'https://www.midjourney.com/jobs/00000000-0000-0000-0000-000000000001', prompt: 'a cat --v 9' }, { rootDir: dir });
     assert.equal(resNoKit.entry.kit, null);
   } finally {
     rmSync(dir, { recursive: true, force: true });

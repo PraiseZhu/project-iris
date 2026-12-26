@@ -6,6 +6,7 @@ export const FORMAL_ID = 'image.midjourney';
 const strings = a => Array.isArray(a) && a.every(v => typeof v === 'string');
 
 export function validateFormalEnvelope(raw) {
+  if (!raw?.result || typeof raw.result !== 'object') return '缺少正式能力详情';
   const r = raw.result;
   const c = r.capability;
   const req = c?.request;
@@ -23,6 +24,7 @@ export function validateFormalEnvelope(raw) {
       typeof template.title !== 'string' || !template.title.trim() || template.modelFormat?.v !== '9' ||
       template.modelFormat.niji != null || params?.['/payload/smarted']?.type !== 'boolean' ||
       params['/payload/prompt']?.type !== 'string' ||
+      params['/payload/imgRatio']?.type !== 'string' ||
       !strings(params['/payload/imgRatio']?.enum) ||
       !params['/payload/imgRatio'].enum.includes(params['/payload/imgRatio'].default)) {
     return '正式能力缺少可核对的 V9 imagine 模板或画幅、提示词、改写参数';
@@ -74,16 +76,37 @@ export function buildFormalCall({ ability, body, ratio, tokens, errors }) {
   }
   if (modelFormat.sw && !modelFormat.sref) errors.push('--sw 需要 --sref 数字风格码');
   if (!body || /:\/\//.test(body)) errors.push('正式 V9 入口需要纯文字描述，不接收媒体链接');
+  const requestBody = {
+    chatSessionId: '', modelType: 'MJ', role: 'cli', title: request.bodyTemplate.title,
+    action: 'imagine', projectName: '', messageType: 'image', modelFormat,
+    payload: { prompt: body, images: [], imgRatio: ratio, smarted: false },
+  };
+  const values = new Map();
+  for (const [name, value] of Object.entries(requestBody)) {
+    values.set('/' + name, value);
+    if (name === 'payload' || name === 'modelFormat') {
+      for (const [key, field] of Object.entries(value)) values.set('/' + name + '/' + key, field);
+    }
+  }
+  for (const spec of [request, variant]) {
+    if ('required' in spec && !strings(spec.required)) errors.push('必填字段声明错误');
+    else for (const path of spec.required ?? []) if (!values.has(path)) errors.push('未满足目标必填字段');
+  }
+  for (const path of variant.deny) {
+    if (values.has(path)) errors.push('目标禁止请求字段 ' + path);
+  }
+  for (const [path, param] of Object.entries(request.parameters)) {
+    if (param?.required && !values.has(path)) errors.push('缺少必填参数');
+    if (!values.has(path)) continue;
+    if (param?.enum && (!Array.isArray(param.enum) || !param.enum.includes(values.get(path)))) {
+      errors.push('目标不允许请求值 ' + path);
+    }
+    if (path === '/payload/images' && (param?.type !== 'array' || param.minItems > 0)) errors.push('文生图不满足附件要求');
+  }
+  if (request.attachments != null || variant.attachments != null) errors.push('附件契约未经适配');
   if (errors.length) return null;
   return {
     tool: 'mivo_generate',
-    args: {
-      abilityId: FORMAL_ID,
-      body: {
-        chatSessionId: '', modelType: 'MJ', role: 'cli', title: request.bodyTemplate.title,
-        action: 'imagine', projectName: '', messageType: 'image', modelFormat,
-        payload: { prompt: body, images: [], imgRatio: ratio, smarted: false },
-      },
-    },
+    args: { abilityId: FORMAL_ID, body: requestBody },
   };
 }

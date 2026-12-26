@@ -42,7 +42,7 @@ test('网页实测按通道和版本区分，卡片正文、网址和旧参数�
   }, {
     id: 'noise', type: 'sref', params: '--sref 456 #分享\n点击链接 https://example.org/ad 345',
   }], [
-    { id: 'mine-test', card_id: card, channel: 'mj-web', engine_version: '9' },
+    { id: 'mine-test', confirmed: true, source_kind: 'native', card_id: card, channel: 'mj-web', engine_version: '9' },
     { id: 'mine-other', card_id: card, channel: 'mivo', engine_version: '7' },
   ]);
   assert.deepEqual(selectWebStyle({ rootDir, target, card }), {

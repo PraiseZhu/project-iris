@@ -2,7 +2,7 @@
 
 本仓库是 Midjourney 资源库（`PraiseZhu/project-iris`），面向 Cindy 内所有 agent 提供官方用法规范、机器可读校验规则、风格码与提示词索引、风格墙与视频帧墙。
 
-**默认按 Midjourney 网页版准备。** 用户未指定版本时选 V9。只查库、准备提示词、调权重时不操作网页、不上传、不出图。只有用户本次明确要求代点才提交。Mivo 仅在用户点名时使用，网页和 Mivo 不自动切换。
+**V9 是默认版本。跨通道计划优先核对 Mivo 正式能力。** 只查库、准备提示词、调权重时仅做本地编译。无法等价表达时保留网页配方和差异，缺图或缺权限就停。实际生成须本次明确授权，网页代点还须确认前单未受理、素材许可、隐私和费用均满足。预检成功不代表已接单。
 
 > **合规红线**：根据用户决定，本仓自 2026-12-24 起公开。请按各上游源许可使用（许可声明见 [docs/licenses/THIRD_PARTY_NOTICES.md](docs/licenses/THIRD_PARTY_NOTICES.md)）。未声明许可的来源，其内容版权归原作者，不得因本仓公开就主张可自由再使用。不得写入账号、会话、设备编号、内网地址、密钥或私有仓内部细节。
 
@@ -97,7 +97,7 @@ node scripts/preflight.mjs --video --submit "slow dolly in through misty alley -
 
 ### 正式版 Mivo 的 V9 入口
 
-用同一实例的 `mivo_ability_search` 查询 `image.midjourney` 的 get 详情，保留完整的 `ok → result → capability` 返回并使用上面的 `--target mivo` 预检。只接受 V9 常规文字生图、所列画幅和一个数字风格码（可选权重）。用 `mivo_generate` 的 `abilityId` 和 `body`，版本和风格码位于 `body.modelFormat`，画幅与关闭改写的选项位于 `body.payload`。旧实例仍使用原协议。预检失败不能提交、修改协议或切换版本。预检脚本只读，不发起生成。
+用同一实例的 `mivo_ability_search` 查询 `image.midjourney` 的 get 详情，保留完整的 `ok → result → capability` 返回并使用上面的 `--target mivo` 预检。只接受 V9 常规文字生图、所列画幅和一个数字风格码（可选权重）。用 `mivo_generate` 的 `abilityId` 和 `body`，版本和风格码位于 `body.modelFormat`，画幅与关闭改写的选项位于 `body.payload`。旧协议只供兼容核对，不作为正式入口。预检失败不能提交、修改协议或切换版本。预检脚本只读，不发起生成。
 
 ## 4. 怎么写实测记录（Inbox）
 
@@ -106,6 +106,7 @@ node scripts/preflight.mjs --video --submit "slow dolly in through misty alley -
 ```bash
 # Mivo 通道出图入箱（--channel mivo 时 --engine 与 --mivo-task 必填）
 node scripts/intake.mjs \
+  --confirmed --source-kind native \
   --channel mivo \
   --engine 8.2 \
   --mivo-task "<task_uuid>" \
@@ -118,9 +119,10 @@ node scripts/intake.mjs \
   --note "光影干净，与样图一致，无他方签名" \
   --tags "写实,风景"
 
-# 网页代点出图入箱（默认 --channel mj-web）
+# 网页代点出图入箱（明确 --channel mj-web）
 node scripts/intake.mjs \
-  --channel mj-web --engine 9 \
+  --confirmed --source-kind native --channel mj-web --engine 9 \
+  --mj-job-url "https://www.midjourney.com/jobs/<uuid>" \
   --prompt "cinematic cyberpunk portrait --sref 123 --ar 2:3 --v 9" \
   --params "--sref 123 --ar 2:3 --v 9" \
   --image "/path/to/selected-output.jpg" \
@@ -129,7 +131,7 @@ node scripts/intake.mjs \
   --tags "赛博朋克,人像"
 ```
 
-可选参数：`--channel mivo|mj-web`（默认 `mj-web`）、`--engine <版本>`、`--mivo-task <uuid>`、`--mivo-asset <ast_...>`、`--card <卡片ID>`（须为资源库内已存在卡片 ID）、`--kit <编号>`（须为 `data/kits/` 下已存在套装编号，入箱记录写入 `kit` 字段）、`--tip <编号>` 与 `--verdict 有效|无效`（记录选用建议实测结论，两个必须同时提供且编号须存在于 `docs/guide/tips.md` 的 `mj-tips` 中；可用 `node scripts/tips.mjs report` 汇总统计）、`--mj-job-url "https://www.midjourney.com/jobs/<uuid>"`（仅作文本链接，绝不抓取）、`--model v9`、`--type prompt`。
+须明确 `--confirmed --source-kind native`、真实来源（网页任务链接或 Mivo 任务号）、`--channel mivo|mj-web`、`--engine <版本>`。其他参数按需填写，包括`--mivo-task <uuid>`、`--mivo-asset <ast_...>`、`--card <卡片ID>`（须为资源库内已存在卡片 ID）、`--kit <编号>`（须为 `data/kits/` 下已存在套装编号，入箱记录写入 `kit` 字段）、`--tip <编号>` 与 `--verdict 有效|无效`（记录选用建议实测结论，两个必须同时提供且编号须存在于 `docs/guide/tips.md` 的 `mj-tips` 中；可用 `node scripts/tips.mjs report` 汇总统计）、`--mj-job-url "https://www.midjourney.com/jobs/<uuid>"`（仅作文本链接，绝不抓取）、`--model v9`、`--type prompt`。
 
 > **实测件入仓隔离规则**：`data/mine/` 与 `media/mine/` **不在每日自动推送白名单内**。维护伙伴将 `inbox/` 实测件整理到 `data/mine/` 与 `media/mine/` 后，须在独立分支/工作区提交审核或按授权单独推送，严禁滞留在每日自动同步克隆的 `main` 工作区中（以免阻塞次日机械日更）。
 
