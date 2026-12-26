@@ -97,6 +97,11 @@ test('SC4 来源核对在写盘前完成，分享按白名单，卡和套装证�
     const expected = channel === 'mivo' ? '已实测' : '未验证';
     const recipe = queryKitRecipe(kit.id, opts);
     assert.equal(recipe.status, expected, JSON.stringify(recipe.errors));
-    assert.equal(queryResources('tram', { ...opts, type:'sref' }).results[0].compat, expected);
+    const query = target => queryResources('tram', { rootDir, target, type:'sref' }).results[0];
+    const exact = query(opts.target);
+    assert.equal(exact.compat, expected);
+    for (const target of [' ' + opts.target + ' ', channel + '- 8.2']) {
+      assert.deepEqual(query(target), exact);
+    }
   }
 });

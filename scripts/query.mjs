@@ -117,8 +117,9 @@ export function queryResources(
     const specPath = join(rootDir, 'docs/spec/00-overview.md');
     const r = rules || extractMjRules(existsSync(specPath) ? specPath : SPEC_OVERVIEW_PATH);
     rejectedSrefVersions = new Set((r.sref_version_rejects?.[parsedTarget.version] || []).map(String));
+    const targetKey = parsedTarget.channel + '-' + parsedTarget.version;
     for (const item of items) {
-      if (item.card_id && verifiedOn(item, target)) verifiedCardIds.add(item.card_id);
+      if (item.card_id && verifiedOn(item, targetKey)) verifiedCardIds.add(item.card_id);
     }
   }
 

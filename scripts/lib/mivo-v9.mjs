@@ -76,16 +76,26 @@ export function buildFormalCall({ ability, body, ratio, tokens, errors }) {
   }
   if (modelFormat.sw && !modelFormat.sref) errors.push('--sw 需要 --sref 数字风格码');
   if (!body || /:\/\//.test(body)) errors.push('正式 V9 入口需要纯文字描述，不接收媒体链接');
-  const values = { '/payload/prompt': body, '/payload/imgRatio': ratio, '/payload/images': [], '/payload/smarted': false };
-  for (const [name, value] of Object.entries(modelFormat)) values['/modelFormat/' + name] = value;
+  const requestBody = {
+    chatSessionId: '', modelType: 'MJ', role: 'cli', title: request.bodyTemplate.title,
+    action: 'imagine', projectName: '', messageType: 'image', modelFormat,
+    payload: { prompt: body, images: [], imgRatio: ratio, smarted: false },
+  };
+  const values = new Map();
+  for (const [name, value] of Object.entries(requestBody)) {
+    values.set('/' + name, value);
+    if (name === 'payload' || name === 'modelFormat') {
+      for (const [key, field] of Object.entries(value)) values.set('/' + name + '/' + key, field);
+    }
+  }
   for (const spec of [request, variant]) {
     if ('required' in spec && !strings(spec.required)) errors.push('必填字段声明错误');
-    else for (const path of spec.required ?? []) if (!Object.hasOwn(values, path)) errors.push('未满足目标必填字段');
+    else for (const path of spec.required ?? []) if (!values.has(path)) errors.push('未满足目标必填字段');
   }
   for (const [path, param] of Object.entries(request.parameters)) {
-    if (param?.required && !Object.hasOwn(values, path)) errors.push('缺少必填参数');
-    if (!Object.hasOwn(values, path)) continue;
-    if (variant.deny.includes(path) || (param?.enum && (!Array.isArray(param.enum) || !param.enum.includes(values[path])))) {
+    if (param?.required && !values.has(path)) errors.push('缺少必填参数');
+    if (!values.has(path)) continue;
+    if (variant.deny.includes(path) || (param?.enum && (!Array.isArray(param.enum) || !param.enum.includes(values.get(path))))) {
       errors.push('目标不允许请求值 ' + path);
     }
     if (path === '/payload/images' && (param?.type !== 'array' || param.minItems > 0)) errors.push('文生图不满足附件要求');
@@ -94,13 +104,6 @@ export function buildFormalCall({ ability, body, ratio, tokens, errors }) {
   if (errors.length) return null;
   return {
     tool: 'mivo_generate',
-    args: {
-      abilityId: FORMAL_ID,
-      body: {
-        chatSessionId: '', modelType: 'MJ', role: 'cli', title: request.bodyTemplate.title,
-        action: 'imagine', projectName: '', messageType: 'image', modelFormat,
-        payload: { prompt: body, images: [], imgRatio: ratio, smarted: false },
-      },
-    },
+    args: { abilityId: FORMAL_ID, body: requestBody },
   };
 }

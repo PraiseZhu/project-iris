@@ -146,3 +146,14 @@ test('正式请求按声明核对必填项、枚举和附件，不沿用模板�
     assert.equal(check('tram', raw).mivo_call, null);
   }
 });
+
+test('按最终请求核对顶层必填项和枚举，未声明的模板值不会被带入', () => {
+  const raw = response();
+  const request = raw.result.capability.request;
+  request.required = ['/action', '/modelType', '/payload/prompt'];
+  request.parameters['/action'] = { type: 'string', required: true, enum: ['imagine'] };
+  assert.equal(check('tram', raw).ok, true);
+  request.required = [];
+  request.parameters['/action'] = { type: 'string', enum: ['blend'] };
+  assert.equal(check('tram', raw).mivo_call, null);
+});
