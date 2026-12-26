@@ -104,6 +104,8 @@ node scripts/web-recipe.mjs --kit "<编号>" --use 首屏 --prompt "A harbor in 
 node scripts/preflight.mjs --kit "<编号>" --use 社媒 "<包含套装权重的 mj-web-9 提示词>"
 node scripts/preflight.mjs --target mivo --ability _tmp/mivo-ability.json --kit "<编号>" --use 社媒 --json "<mivo-8.2 提示词>"
 
-# 出图实测入箱并关联套装（仅接受 data/kits/ 下已存在编号）
-node scripts/intake.mjs --channel mj-web --engine 9 --kit "<编号>" --prompt "<prompt>" --rating "<用户评分>" --note "<评语>"
+# 出图实测入箱并关联套装（选用 data/kits/ 下已配置 mj-web-9 的套装，替换为实际任务链接）
+node scripts/intake.mjs --confirmed --source-kind native --channel mj-web --engine 9 \
+  --mj-job-url "https://www.midjourney.com/jobs/<uuid>" \
+  --kit "<编号>" --prompt "<prompt>" --rating "<用户评分>" --note "<评语>"
 ```
