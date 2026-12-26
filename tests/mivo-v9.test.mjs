@@ -127,3 +127,22 @@ test('implicit formal V9 distinguishes unavailability from invalid versions', ()
     assert.equal(out.mivo_call, null);
   }
 });
+
+test('正式请求按声明核对必填项、枚举和附件，不沿用模板中的资源', async () => {
+  const { compileMediaRecipe } = await import('../scripts/lib/media-recipe.mjs');
+  const plan = compileMediaRecipe({ prompt:'tram', ability:response(), ratio:'21:9', sref:'42', sw:80 });
+  assert.equal(plan.request.tool, 'mivo_generate');
+  assert.equal(plan.submitted, false);
+  assert.equal(plan.request.args.body.modelFormat.sref, '42');
+  for (const mutate of [
+    r => r.required = ['/payload/unknown'],
+    r => r.parameters['/payload/images'] = { type:'array', minItems:1 },
+    r => r.parameters['/payload/smarted'].enum = [true],
+    r => r.variants['--v 9'].required = ['/modelFormat/sref'],
+    r => r.attachments = { required:true },
+  ]) {
+    const raw = response();
+    mutate(raw.result.capability.request);
+    assert.equal(check('tram', raw).mivo_call, null);
+  }
+});

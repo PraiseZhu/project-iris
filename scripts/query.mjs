@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { verifiedOn } from './lib/media-recipe-source.mjs';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -117,15 +118,7 @@ export function queryResources(
     const r = rules || extractMjRules(existsSync(specPath) ? specPath : SPEC_OVERVIEW_PATH);
     rejectedSrefVersions = new Set((r.sref_version_rejects?.[parsedTarget.version] || []).map(String));
     for (const item of items) {
-      if (/(?:^|\/)data\/mine\//.test(String(item._file || '').replace(/\\/g, '/'))) {
-        if (
-          item.card_id
-          && item.channel === parsedTarget.channel
-          && String(item.engine_version || '') === parsedTarget.version
-        ) {
-          verifiedCardIds.add(item.card_id);
-        }
-      }
+      if (item.card_id && verifiedOn(item, target)) verifiedCardIds.add(item.card_id);
     }
   }
 
@@ -203,8 +196,8 @@ export function queryResources(
     total_matched: scored.length,
     results: scored.slice(0, limit).map((x) => ({
       score: Number(x.score.toFixed(2)),
-      ...(x.compat ? { compat: x.compat } : {}),
       ...x.item,
+      ...(x.compat ? { compat: x.compat } : {}),
     })),
   };
 }

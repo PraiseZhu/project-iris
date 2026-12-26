@@ -44,6 +44,10 @@
   "schema_version": 3,
   "verified_at": "2026-12-19",
   "default_version": "9",
+  "media_recipe": {
+    "versions": { "9": ["imagine", "edit"], "8.2": ["edit"] },
+    "fields": ["prompt", "version", "engine", "mode", "ratio", "images", "iw", "sw", "sref"]
+  },
   "unknown_version_policy": "error",
   "sref_version_rejects": {
     "8.2": ["4"]

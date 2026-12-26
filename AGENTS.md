@@ -106,6 +106,7 @@ node scripts/preflight.mjs --video --submit "slow dolly in through misty alley -
 ```bash
 # Mivo 通道出图入箱（--channel mivo 时 --engine 与 --mivo-task 必填）
 node scripts/intake.mjs \
+  --confirmed --source-kind native \
   --channel mivo \
   --engine 8.2 \
   --mivo-task "<task_uuid>" \
@@ -118,9 +119,9 @@ node scripts/intake.mjs \
   --note "光影干净，与样图一致，无他方签名" \
   --tags "写实,风景"
 
-# 网页代点出图入箱（默认 --channel mj-web）
+# 网页代点出图入箱（明确 --channel mj-web）
 node scripts/intake.mjs \
-  --channel mj-web --engine 9 \
+  --confirmed --source-kind native --channel mj-web --engine 9 \
   --prompt "cinematic cyberpunk portrait --sref 123 --ar 2:3 --v 9" \
   --params "--sref 123 --ar 2:3 --v 9" \
   --image "/path/to/selected-output.jpg" \
@@ -129,7 +130,7 @@ node scripts/intake.mjs \
   --tags "赛博朋克,人像"
 ```
 
-可选参数：`--channel mivo|mj-web`（默认 `mj-web`）、`--engine <版本>`、`--mivo-task <uuid>`、`--mivo-asset <ast_...>`、`--card <卡片ID>`（须为资源库内已存在卡片 ID）、`--kit <编号>`（须为 `data/kits/` 下已存在套装编号，入箱记录写入 `kit` 字段）、`--tip <编号>` 与 `--verdict 有效|无效`（记录选用建议实测结论，两个必须同时提供且编号须存在于 `docs/guide/tips.md` 的 `mj-tips` 中；可用 `node scripts/tips.mjs report` 汇总统计）、`--mj-job-url "https://www.midjourney.com/jobs/<uuid>"`（仅作文本链接，绝不抓取）、`--model v9`、`--type prompt`。
+须明确 `--confirmed --source-kind native`、真实来源（网页任务链接或 Mivo 任务号）、`--channel mivo|mj-web`、`--engine <版本>`。其他参数按需填写，包括`--mivo-task <uuid>`、`--mivo-asset <ast_...>`、`--card <卡片ID>`（须为资源库内已存在卡片 ID）、`--kit <编号>`（须为 `data/kits/` 下已存在套装编号，入箱记录写入 `kit` 字段）、`--tip <编号>` 与 `--verdict 有效|无效`（记录选用建议实测结论，两个必须同时提供且编号须存在于 `docs/guide/tips.md` 的 `mj-tips` 中；可用 `node scripts/tips.mjs report` 汇总统计）、`--mj-job-url "https://www.midjourney.com/jobs/<uuid>"`（仅作文本链接，绝不抓取）、`--model v9`、`--type prompt`。
 
 > **实测件入仓隔离规则**：`data/mine/` 与 `media/mine/` **不在每日自动推送白名单内**。维护伙伴将 `inbox/` 实测件整理到 `data/mine/` 与 `media/mine/` 后，须在独立分支/工作区提交审核或按授权单独推送，严禁滞留在每日自动同步克隆的 `main` 工作区中（以免阻塞次日机械日更）。
 

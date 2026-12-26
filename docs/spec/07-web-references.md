@@ -53,3 +53,15 @@
 - [垫图与图片权重](../official/articles/32040250122381-inspiration-images.md)、[风格图与风格码](../official/articles/32180011136653-style-reference.md)、[情绪板](../official/articles/39193335040013-moodboards.md)
 - [模型版本与 Niji 8](../official/articles/32199405667853-version.md)、[编辑模型](../official/articles/48495453462797-edit-model.md)、[已有图的 Add 和 Change Style](../official/articles/33329329805581-modifying-your-creations.md)
 - [Omni 及其限制](../official/articles/36285124473997-omni-reference.md)、[V7 质量档](../official/articles/32176522101773-quality.md)、[旧版角色与垫图权重](../official/articles/33329788681101-legacy-features.md)
+
+## 离线跨通道计划
+
+从 `scripts/lib/media-recipe.mjs` 导入 `compileMediaRecipe`。输入示例如下，另传同一实例的完整 `ability` 查询响应。正文只写描述，图号从 1 起，数字风格码用字符串 `sref`。
+
+```json
+{"prompt":"tram","version":"9","ratio":"3:4","iw":1.5,"sw":180,"images":[{"role":"edit","image":4},{"role":"inspiration","image":1},{"role":"style","image":3,"share":2},{"role":"style","image":2,"share":1}]}
+```
+
+返回 `media-recipe/v1`。按 `bindings` 的零起始槽位保留原顺序，第一张编辑图为底图，占四个编辑名额之一。构图与风格独立计数。按 `settings.engine` 核对实际引擎，V9 入口的编辑结果记在 8.2。每项份额用网页滑杆设置，组权重只设一次。缺声明时看 `differences`，不可改为混图。仅当 `web.ok` 成立才可交付网页配方，仍须人工核对与授权。
+
+`ok` 只表示目标校验结果。正式入口只生成支持的文生图请求描述。离线测试可单独传 `target`（见 `tests/fixtures/media-recipe/edit.json`），逐一声明字段、必填项、有序角色、画幅和份额支持，返回的模拟请求禁止执行。两者都不发单。入箱仅收确认选用且有任务来源的原生结果，分享时使用 `sharedEvidence` 白名单，禁止公开本机记录。
