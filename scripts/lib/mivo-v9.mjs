@@ -92,10 +92,13 @@ export function buildFormalCall({ ability, body, ratio, tokens, errors }) {
     if ('required' in spec && !strings(spec.required)) errors.push('必填字段声明错误');
     else for (const path of spec.required ?? []) if (!values.has(path)) errors.push('未满足目标必填字段');
   }
+  for (const path of variant.deny) {
+    if (values.has(path)) errors.push('目标禁止请求字段 ' + path);
+  }
   for (const [path, param] of Object.entries(request.parameters)) {
     if (param?.required && !values.has(path)) errors.push('缺少必填参数');
     if (!values.has(path)) continue;
-    if (variant.deny.includes(path) || (param?.enum && (!Array.isArray(param.enum) || !param.enum.includes(values.get(path))))) {
+    if (param?.enum && (!Array.isArray(param.enum) || !param.enum.includes(values.get(path)))) {
       errors.push('目标不允许请求值 ' + path);
     }
     if (path === '/payload/images' && (param?.type !== 'array' || param.minItems > 0)) errors.push('文生图不满足附件要求');

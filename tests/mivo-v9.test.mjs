@@ -157,3 +157,18 @@ test('按最终请求核对顶层必填项和枚举，未声明的模板值不�
   request.parameters['/action'] = { type: 'string', enum: ['blend'] };
   assert.equal(check('tram', raw).mivo_call, null);
 });
+
+test('V9 禁止项匹配最终请求，包括未在参数表列出的固定字段和空数组', async () => {
+  const { compileMediaRecipe } = await import('../scripts/lib/media-recipe.mjs');
+  for (const path of ['/action', '/chatSessionId', '/payload', '/payload/images', '/payload/prompt', '/modelFormat/v']) {
+    const ability = response();
+    ability.result.capability.request.variants['--v 9'].deny = [path];
+    const report = check('tram --v 9', ability);
+    assert.equal(report.ok, false, path);
+    assert.equal(report.mivo_call, null);
+    const plan = compileMediaRecipe({ prompt: 'tram', ratio: '1:1', ability });
+    assert.equal(plan.ok, false, path);
+    assert.equal(plan.request, null);
+    assert.equal(plan.web.ok, true);
+  }
+});
