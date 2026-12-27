@@ -54,12 +54,14 @@ const DOC_CONTRACTS = [
   {
     rel: 'docs/spec/00-overview.md',
     mustInclude: [
-      `用户当次明确要求代点，${ALLOW_PHRASE}时才操作网页。`,
+      `仅在用户当次明确要求代点，${ALLOW_PHRASE}时，才可在网页出图或编辑图片。`,
+      '按片授权仅适用于出图和网页图片编辑。生成视频（包括图生视频）仍须用户当次明确授权。',
       'Mivo 仅在用户明确指定时按实时能力处理，两个通道不自动切换。',
     ],
     mustExclude: [
       OLD_PHRASE,
       '只有用户当次明确要求代点时才操作网页',
+      `用户当次明确要求代点，${ALLOW_PHRASE}时才操作网页。`,
     ],
   },
   {
