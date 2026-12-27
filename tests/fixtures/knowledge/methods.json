@@ -16,8 +16,8 @@
         "满版图案"
       ]
     },
-    "action": "压低窗格反差",
-    "check": "窗框"
+    "action": "压低框内背景反差",
+    "check": "标题笔画"
   },
   {
     "id": "reference-roles",
@@ -36,8 +36,8 @@
         "等权混图"
       ]
     },
-    "action": "标出消失点",
-    "check": "物件"
+    "action": "提取透视线",
+    "check": "主体轮廓"
   },
   {
     "id": "series-anchor",
@@ -57,7 +57,7 @@
       ]
     },
     "action": "等高剪影",
-    "check": "肩带"
+    "check": "左右翻转"
   },
   {
     "id": "light-axis",
@@ -76,8 +76,8 @@
         "换光转场"
       ]
     },
-    "action": "重算鼻影",
-    "check": "鼻影"
+    "action": "重画投影方向",
+    "check": "同一光源"
   },
   {
     "id": "micro-acting",
@@ -105,18 +105,18 @@
       "query": "维持跟随 跑者从拐角进入窄巷",
       "stage": "board",
       "facts": [
-        "跑者移动"
+        "主体移动"
       ]
     },
     "negative": {
       "query": "维持跟随 跑者从拐角进入窄巷，约束为固定机位",
       "stage": "board",
       "facts": [
-        "跑者移动",
+        "主体移动",
         "固定机位"
       ]
     },
-    "action": "沿切线追平",
+    "action": "取景锚点",
     "check": "视差"
   },
   {
@@ -136,8 +136,8 @@
         "反向播放"
       ]
     },
-    "action": "绳结继续下坠",
-    "check": "反向"
+    "action": "逐次缩短摆幅",
+    "check": "第一次反向"
   },
   {
     "id": "sound-cue",
@@ -176,8 +176,8 @@
         "跳切省时"
       ]
     },
-    "action": "托盘高度",
-    "check": "门框"
+    "action": "共同地标",
+    "check": "连续轨迹"
   },
   {
     "id": "impact",
@@ -196,8 +196,8 @@
         "轻柔接触"
       ]
     },
-    "action": "压扁泥面",
-    "check": "泥面"
+    "action": "接触帧压缩",
+    "check": "变形"
   },
   {
     "id": "prompt-density",
@@ -237,6 +237,6 @@
       ]
     },
     "action": "窄蒙版",
-    "check": "杯柄"
+    "check": "蒙版外"
   }
 ]
