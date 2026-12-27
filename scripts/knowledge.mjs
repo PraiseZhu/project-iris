@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
+import { maintenance } from './lib/knowledge/maintenance.mjs';
 import { build, verify } from './lib/knowledge/build.mjs';
 import { search, read, useLegacy, empty } from './lib/knowledge/read.mjs';
 import { io, location, inspect, collection, requireValid, stamp } from './lib/knowledge/sources.mjs';
@@ -119,6 +120,7 @@ function main([command, ...args]) {
     limit: values.limit === undefined ? undefined : Number(values.limit),
   };
   switch (command) {
+    case 'maintenance': return maintenance(values.stdin ? input : {});
     case 'build': return build(values.stdin ? { benchmark: input } : {});
     case 'verify': return verify();
     case 'search': return search(input);
