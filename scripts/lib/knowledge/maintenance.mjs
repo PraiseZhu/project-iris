@@ -26,9 +26,9 @@ function privateStatus(counts) {
 export function summarize({ observations = {}, privateCounts, previous = {}, now = new Date().toISOString() }) {
   const items = {};
   for (const [key, next] of Object.entries(steps)) {
-    let status = key === 'private_health' ? privateStatus(privateCounts) : observations[key];
+    let status = key === 'private_health' ? privateStatus(privateCounts) : observations?.[key];
     if (!['ok', 'unchanged', 'pending', 'failed', 'unavailable'].includes(status)) status = 'unavailable';
-    const prior = previous[key]?.last_success_at;
+    const prior = previous?.[key]?.last_success_at;
     const last = typeof prior === 'string' && Number.isFinite(Date.parse(prior))
       ? new Date(prior).toISOString() : null;
     items[key] = {
@@ -68,13 +68,15 @@ export function inspectCopy(root, remote) {
 
 // knowledge maintenance --stdin --json：copies 为角色到本地根目录的映射。
 // cycle 只消费预检的脱敏观测，不以调度退出码或推送命令成功代替回读。
-export function maintenance({ copies = {}, cycle = {}, privateCounts, previous, cache } = {}) {
+export function maintenance(input) {
+  const { copies, privateCounts, previous, cache } = input ?? {};
+  const cycle = input?.cycle ?? {};
   const roles = ['writer', 'query', 'review'];
   const checked = {};
   const roots = new Set();
   for (const role of roles) {
     try {
-      const root = realpathSync(copies[role]);
+      const root = realpathSync(copies?.[role]);
       roots.add(root);
       checked[role] = inspectCopy(root, cycle.remote);
     } catch {

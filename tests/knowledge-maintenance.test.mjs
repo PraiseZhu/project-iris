@@ -271,3 +271,32 @@ test('干净写端授权失败时不访问来源，回读期间新增本地差�
   assert.equal(changed.report.maintenance.items.writer_ready.status, 'pending');
   assert.equal(readFileSync(join(copies.writer, 'local'), 'utf8'), 'preserve');
 });
+
+test('干净 main 上空格、缺值和重复角色参数不能回退到写端', async t => {
+  const { dir, copies: { writer } } = await fixture(t);
+  cpSync('scripts', join(writer, 'scripts'), { recursive: true });
+  put(writer, 'upstream/manifest.json', { sources: [] });
+  git(writer, 'add', 'scripts', 'upstream/manifest.json');
+  git(writer, '-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid',
+    '-c', 'commit.gpgsign=false', 'commit', '-qm', 'isolated cli');
+  const reportPath = join(dir, 'report.json');
+  for (const role of [['--role', 'review'], ['--role'], ['--role=writer', '--role=query'], ['--role=other']]) {
+    put(dir, 'report.json', { status: 'SILENT_OK' });
+    execFileSync(process.execPath, ['scripts/precheck.mjs', '--skip-pull', '--skip-push',
+      '--skip-remote-inbox', '--report', reportPath, ...role], { cwd: writer, env: { ...process.env, HOME: dir } });
+    const report = JSON.parse(readFileSync(reportPath));
+    assert.equal(report.status, 'WAKE');
+    assert.equal(report.maintenance.items.writer_ready.status, 'pending');
+    assert.equal(report.maintenance.items.official_docs.status, 'unavailable');
+  }
+});
+
+test('首次自检允许空历史和空周期，保留八项及未知时间', () => {
+  for (const input of [{ previous: null }, { cycle: null, copies: null }, null]) {
+    const report = JSON.parse(execFileSync(process.execPath, ['scripts/knowledge.mjs', 'maintenance', '--stdin', '--json'],
+      { input: JSON.stringify(input), encoding: 'utf8' }));
+    assert.equal(Object.keys(report.items).length, 8);
+    assert.equal(report.items.upstream_batch.last_success_at, null);
+    assert.equal(report.retain_previous, true);
+  }
+});

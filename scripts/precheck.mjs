@@ -1141,7 +1141,12 @@ async function main() {
   const skipPull = args.includes('--skip-pull');
   const skipRemoteInbox = args.includes('--skip-remote-inbox');
   const skipPush = args.includes('--skip-push');
-  const writerRole = args.find(arg => arg.startsWith('--role='))?.slice(7) ?? 'writer';
+  // 只有完全省略角色才沿用原写端入口。缺值、重复和非法角色都不能写。
+  const roles = args.flatMap((arg, i) => {
+    if (arg === '--role') return [args[i + 1] ?? ''];
+    return arg.startsWith('--role=') ? [arg.slice(7)] : [];
+  });
+  const writerRole = roles.length === 0 ? 'writer' : roles.length === 1 ? roles[0] : '';
   const rpIdx = args.indexOf('--report');
   const reportPath = rpIdx >= 0 ? args[rpIdx + 1] : null;
 
