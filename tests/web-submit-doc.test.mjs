@@ -9,14 +9,16 @@ import { preflightPrompt } from '../scripts/preflight.mjs';
 
 const ALLOW_PHRASE = '或调用方出示按片授权核对通过';
 const OLD_PHRASE = '仅用户当次明确要求代点时';
-const DUAL_CHANNEL_DISTINCTION_RE = /Mivo\s*仅[^。\n]*当次[^。\n]*网页代点另认调用方出示按片授权核对通过/;
+const OLD_MIVO_ONLY_RE = /Mivo\s*仅(?:在)?用户当次(?:明确)?要求出图时提交/;
+const DUAL_CHANNEL_STANDING_AUTH_RE = /两个(?:出图)?通道[^。\n]*当次[^。\n]*或调用方出示按片授权核对通过/;
 
 const DOC_CONTRACTS = [
   {
     rel: 'AGENTS.md',
     mustInclude: [
       `仅在用户当次明确授权，${ALLOW_PHRASE}时提交，每次提交一单。`,
-      '两个出图通道（Mivo 仅用户当次要求出图时提交；网页代点另认调用方出示按片授权核对通过）',
+      `两个出图通道（用户当次要求出图，${ALLOW_PHRASE}时提交）`,
+      '明确指定 Mivo 时**，提交前须实时读取对应接口的能力详情（正式版 `mivo_ability_search`，旧版 `aigc_ability`），并通过 `node scripts/preflight.mjs --target mivo --ability <path> --json`',
       `用户当次明确要求代点，${ALLOW_PHRASE}时，才用 \`ego-browser\` 操作已登录的网页。`,
       '一次请求只提交 1 单',
       '不重试刷图',
@@ -26,14 +28,16 @@ const DOC_CONTRACTS = [
       OLD_PHRASE,
       '只允许用户当次明确授权的一次提交',
       '两个出图通道（仅用户当次要求出图时提交）',
-      `两个出图通道（用户当次要求出图，${ALLOW_PHRASE}时提交）`,
+      '两个出图通道（Mivo 仅用户当次要求出图时提交；网页代点另认调用方出示按片授权核对通过）',
+      'Mivo 仅用户当次要求出图时提交',
     ],
   },
   {
     rel: 'docs/guide/kits.md',
     mustInclude: [
-      '**Mivo 仅在用户当次明确要求出图时提交，网页代点另认调用方出示按片授权核对通过，严格一次一单**',
+      `**两个通道均仅在用户当次明确要求出图，${ALLOW_PHRASE}时提交，严格一次一单**`,
       `用户当次明确要求网页代点，${ALLOW_PHRASE}，且参数和附件核对通过后才提交，每次提交一单。`,
+      '严格一次一单',
       '每次提交一单',
       '禁止批量出图、禁止循环试码、禁止自动重试',
       '定时任务与维护伙伴永远不出图',
@@ -41,10 +45,24 @@ const DOC_CONTRACTS = [
     mustExclude: [
       OLD_PHRASE,
       '仅在用户当次明确要求出图时才提交出图',
-      `用户当次明确要求出图，${ALLOW_PHRASE}时才提交出图`,
+      'Mivo 仅在用户当次明确要求出图时提交',
+      '网页代点另认调用方出示按片授权核对通过',
       '用户当次明确要求网页代点，且参数和附件核对通过后才提交一单。',
     ],
     nonGateCurrentRunMarkers: ['`已实测`', '实测锁定并走 PR'],
+  },
+  {
+    rel: 'docs/spec/00-overview.md',
+    mustInclude: [
+      `仅在用户当次明确要求代点，${ALLOW_PHRASE}时，才可在网页出图或编辑图片。`,
+      '按片授权仅适用于出图和网页图片编辑。生成视频（包括图生视频）仍须用户当次明确授权。',
+      'Mivo 仅在用户明确指定时按实时能力处理，两个通道不自动切换。',
+    ],
+    mustExclude: [
+      OLD_PHRASE,
+      '只有用户当次明确要求代点时才操作网页',
+      `用户当次明确要求代点，${ALLOW_PHRASE}时才操作网页。`,
+    ],
   },
   {
     rel: 'docs/spec/01-image-params.md',
@@ -75,7 +93,7 @@ const DOC_CONTRACTS = [
   },
 ];
 
-test('四份网页代点说明均认可按片授权核对通过，且保留每次一单与结果不明不重试约束', () => {
+test('五份说明均认可按片授权核对通过，且保留一次一单、不重试、Mivo 能力校验与定时任务/伙伴不出图约束', () => {
   for (const spec of DOC_CONTRACTS) {
     const content = readFileSync(join(ROOT_DIR, spec.rel), 'utf8');
     assert.ok(
@@ -92,23 +110,30 @@ test('四份网页代点说明均认可按片授权核对通过，且保留每�
     for (const [idx, line] of content.split(/\r?\n/).entries()) {
       if (!line.includes('当次')) continue;
       const allowed = line.includes(ALLOW_PHRASE)
-        || DUAL_CHANNEL_DISTINCTION_RE.test(line)
         || nonGateMarkers.some((m) => line.includes(m));
       assert.ok(
         allowed,
-        `${spec.rel}:${idx + 1} 含「当次」但未附按片授权放行、双通道区分或非提交条件说明：${line}`,
+        `${spec.rel}:${idx + 1} 含「当次」但未附按片授权放行或非提交条件说明：${line}`,
       );
     }
   }
 });
 
-test('双通道总述严格区分 Mivo 仅认用户当次要求与网页代点另认按片授权', () => {
+test('双通道总述均认可按片授权核对通过，不再限定 Mivo 仅认用户当次要求', () => {
+  for (const rel of ['AGENTS.md', 'docs/guide/kits.md', 'docs/spec/00-overview.md']) {
+    const content = readFileSync(join(ROOT_DIR, rel), 'utf8');
+    assert.doesNotMatch(
+      content,
+      OLD_MIVO_ONLY_RE,
+      `${rel} 不应再保留 Mivo 仅认用户当次要求出图的旧口径`,
+    );
+  }
   for (const rel of ['AGENTS.md', 'docs/guide/kits.md']) {
     const content = readFileSync(join(ROOT_DIR, rel), 'utf8');
     assert.match(
       content,
-      DUAL_CHANNEL_DISTINCTION_RE,
-      `${rel} 必须明确区分 Mivo 仅认用户当次要求出图、按片授权仅适用网页代点`,
+      DUAL_CHANNEL_STANDING_AUTH_RE,
+      `${rel} 必须在双通道总述中明确两个通道都认可按片授权核对通过`,
     );
   }
 });
