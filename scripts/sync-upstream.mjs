@@ -3,11 +3,13 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  DEFAULT_MANIFEST_SHARD_LIMIT, ROOT_DIR, curlText, detectModelVersion, extractParamsFromPrompt,
+  DEFAULT_MANIFEST_SHARD_LIMIT, ROOT_DIR, curlText, detectModelVersion, extractMjRules, extractParamsFromPrompt,
   fetchTextSafeAsync, ghApiJson, githubRawUrl, isAllowedAssetUrl,
   isBlockedMjHost, listJsonlFiles, loadManifest, loadPreviewQueue, loadState, readJsonl,
   saveState, todayShanghai, writePreviewQueue, writeShardedJsonl,
 } from './lib/common.mjs';
+
+import { preflightPrompt } from './preflight.mjs';
 
 const VIDEO_PARAM_FLAGS = new Set(['--motion', '--raw', '--loop', '--end', '--bs', '--video']);
 
@@ -145,14 +147,25 @@ function versionPreviewLabel(ver) {
 
 // ---------- Per-source parsers ----------
 
-async function parseNereo(source, sha, verifiedAt, manifest) {
-  const raw = curlText(githubRawUrl(source.repo, sha, 'data/cases.json'), { manifest, sourceId: source.id });
-  const data = JSON.parse(raw);
+export async function parseNereo(source, sha, verifiedAt, manifest, { rawJson = null } = {}) {
+  const data = rawJson ?? JSON.parse(curlText(githubRawUrl(source.repo, sha, 'data/cases.json'), {
+    manifest, sourceId: source.id,
+  }));
+  const rules = extractMjRules();
+  const rejected = [];
   const cards = [];
   const mediaQueue = [];
   for (const c of data.cases || []) {
     const id = `nereo-${c.id}`;
     const { body, params } = extractParamsFromPrompt(c.prompt || '');
+    const text = body || c.prompt || '';
+    const result = preflightPrompt(`${text} ${params || ''}`.trim(), { rules });
+    if (!result.ok) {
+      const reason = result.errors[0];
+      rejected.push({ id, reason });
+      console.warn(`  [Nereo] 隔离 ${id}：${reason}`);
+      continue;
+    }
     const titleZh = c.i18n?.['zh-CN']?.title || '';
     const { tags_zh, tags_en } = splitBilingualTags([c.category, ...(c.tags || []), titleZh ? 'V9原生' : '']);
     cards.push({
@@ -160,7 +173,7 @@ async function parseNereo(source, sha, verifiedAt, manifest) {
       title: c.title || c.id,
       title_zh: titleZh || undefined,
       type: 'prompt',
-      text: body || c.prompt || '',
+      text,
       params,
       model_version: 'v9',
       prompt_provenance: 'verbatim',
@@ -186,7 +199,7 @@ async function parseNereo(source, sha, verifiedAt, manifest) {
       });
     }
   }
-  return { cards, lexicon: [], mediaQueue };
+  return { cards, lexicon: [], mediaQueue, rejected };
 }
 
 async function parseJessemetcalfe(source, sha, verifiedAt, manifest, { ghEnv = process.env } = {}) {
@@ -1577,14 +1590,14 @@ export async function syncUpstreams({
       }
 
       console.log(`[sync] 解析 ${source.id} (${source.repo}@${sha.slice(0, 7)})...`);
-      const { cards, lexicon, mediaQueue } = await parser(source, sha, verifiedAt, manifest, { ghEnv });
+      const { cards, lexicon, mediaQueue, rejected } = await parser(source, sha, verifiedAt, manifest, { ghEnv });
       if (cards.length === 0 && lexicon.length === 0) {
         throw new Error('解析结果为空（上游结构可能已变更）');
       }
 
       stagedUpdates.push({ source, sha, cards, lexicon, mediaQueue });
       console.log(`  ✓ ${source.id}: cards=${cards.length}, lexicon=${lexicon.length}, media=${mediaQueue.length}`);
-      summary.push({ id: source.id, sha, status: dryRun ? 'dry-run' : 'staged', cards: cards.length, lexicon: lexicon.length, media: mediaQueue.length });
+      summary.push({ id: source.id, sha, status: dryRun ? 'dry-run' : 'staged', cards: cards.length, lexicon: lexicon.length, media: mediaQueue.length, ...(rejected?.length ? { rejected } : {}) });
     } catch (e) {
       console.error(`  ✗ ${source.id}: ${e.message}`);
       errors.push(`${source.id}: ${e.message}`);
