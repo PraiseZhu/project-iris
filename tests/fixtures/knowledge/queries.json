@@ -1,0 +1,74 @@
+[
+  {
+    "query": "冷色",
+    "type": "sref",
+    "total": 1340,
+    "order": "0abe66abc594bf3f775bf69304efdc2e613e4329462352718abd37386516db1f"
+  },
+  {
+    "query": "转场",
+    "type": "keyframe",
+    "total": 25,
+    "order": "a607a0d6b6659d097bd00ffd1be0298c73af1cf7b0162dd6a7877b30a72d72ac"
+  },
+  {
+    "query": "液态金属",
+    "type": "lexicon",
+    "total": 2,
+    "order": "f4a4f0bafaf32d8d3d5f1a2c60d16873c44fbca42b6c79672ced54cbf2b99b42"
+  },
+  {
+    "query": "声音驱动",
+    "type": "keyframe",
+    "total": 0,
+    "order": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  },
+  {
+    "query": "",
+    "type": "ai_prompt",
+    "total": 49,
+    "order": "27f628c0458b1c96e7f4a77e30a297537017cf591a5d3fd460c49321734f525c"
+  },
+  {
+    "query": "",
+    "type": "prompt",
+    "target": "mivo-8.2",
+    "total": 174,
+    "order": "d89d041a2362a228dd51e5d66e1af7a40ea83ca01950fc1adf5d826d5220a9d0"
+  },
+  {
+    "query": "",
+    "type": "sref",
+    "target": "mivo-8.2",
+    "total": 6838,
+    "order": "cc963ba03ff63a7c02b288ed92ef9d339d4ba2fea0999475ccb91335eb25f6f0"
+  },
+  {
+    "query": "",
+    "type": "profile",
+    "target": "mivo-8.2",
+    "total": 39,
+    "order": "c12acd7150f89941f8de23afa86db6d29103aaffd0505f6c4e0ab2962a232c6b"
+  },
+  {
+    "query": "",
+    "type": "combo",
+    "target": "mivo-8.2",
+    "total": 244,
+    "order": "7e64fc33c38e0cdd0f15d107365b2a7d6226aeb59a477fa48b1e2f49178bd8cf"
+  },
+  {
+    "query": "",
+    "type": "video_prompt",
+    "target": "mivo-8.2",
+    "total": 45,
+    "order": "42ec4ebe6299a03d029f0654238954084240c8dc19594249b7d6b09308ff7a65"
+  },
+  {
+    "query": "",
+    "type": "keyframe",
+    "target": "mivo-8.2",
+    "total": 25,
+    "order": "61be36302cf465ea59da79e3dec7dd044bbc87a6258e2f0a0f9e4978b14c2797"
+  }
+]
