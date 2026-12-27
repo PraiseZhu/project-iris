@@ -1,0 +1,242 @@
+[
+  {
+    "id": "negative-space",
+    "positive": {
+      "query": "标题可读 海报需在窗边人像左侧放标题",
+      "stage": "design",
+      "facts": [
+        "海报排字"
+      ]
+    },
+    "negative": {
+      "query": "标题可读 海报需在窗边人像左侧放标题，约束为满版图案",
+      "stage": "design",
+      "facts": [
+        "海报排字",
+        "满版图案"
+      ]
+    },
+    "action": "压低框内背景反差",
+    "check": "标题笔画"
+  },
+  {
+    "id": "reference-roles",
+    "positive": {
+      "query": "拆分参考 船坞构图与粉彩纸纹来自不同参考图",
+      "stage": "image",
+      "facts": [
+        "多张参考"
+      ]
+    },
+    "negative": {
+      "query": "拆分参考 船坞构图与粉彩纸纹来自不同参考图，约束为等权混图",
+      "stage": "image",
+      "facts": [
+        "多张参考",
+        "等权混图"
+      ]
+    },
+    "action": "提取透视线",
+    "check": "主体轮廓"
+  },
+  {
+    "id": "series-anchor",
+    "positive": {
+      "query": "保持识别 同一信使穿越四季",
+      "stage": "image",
+      "facts": [
+        "系列角色"
+      ]
+    },
+    "negative": {
+      "query": "保持识别 同一信使穿越四季，约束为造型演变",
+      "stage": "image",
+      "facts": [
+        "系列角色",
+        "造型演变"
+      ]
+    },
+    "action": "等高剪影",
+    "check": "左右翻转"
+  },
+  {
+    "id": "light-axis",
+    "positive": {
+      "query": "衔接反打 码头单灯照着两人对谈",
+      "stage": "board",
+      "facts": [
+        "同场反打"
+      ]
+    },
+    "negative": {
+      "query": "衔接反打 码头单灯照着两人对谈，约束为换光转场",
+      "stage": "board",
+      "facts": [
+        "同场反打",
+        "换光转场"
+      ]
+    },
+    "action": "重画投影方向",
+    "check": "同一光源"
+  },
+  {
+    "id": "micro-acting",
+    "positive": {
+      "query": "传递迟疑 近景中店员认出了旧顾客",
+      "stage": "board",
+      "facts": [
+        "面部可见"
+      ]
+    },
+    "negative": {
+      "query": "传递迟疑 近景中店员认出了旧顾客，约束为远景剪影",
+      "stage": "board",
+      "facts": [
+        "面部可见",
+        "远景剪影"
+      ]
+    },
+    "action": "呼吸短暂停顿",
+    "check": "静音"
+  },
+  {
+    "id": "tracking",
+    "positive": {
+      "query": "维持跟随 跑者从拐角进入窄巷",
+      "stage": "board",
+      "facts": [
+        "主体移动"
+      ]
+    },
+    "negative": {
+      "query": "维持跟随 跑者从拐角进入窄巷，约束为固定机位",
+      "stage": "board",
+      "facts": [
+        "主体移动",
+        "固定机位"
+      ]
+    },
+    "action": "取景锚点",
+    "check": "视差"
+  },
+  {
+    "id": "aftershock",
+    "positive": {
+      "query": "表现惯性 重箱落地带动松绳",
+      "stage": "board",
+      "facts": [
+        "碰撞传力"
+      ]
+    },
+    "negative": {
+      "query": "表现惯性 重箱落地带动松绳，约束为反向播放",
+      "stage": "board",
+      "facts": [
+        "碰撞传力",
+        "反向播放"
+      ]
+    },
+    "action": "逐次缩短摆幅",
+    "check": "第一次反向"
+  },
+  {
+    "id": "sound-cue",
+    "positive": {
+      "query": "声画同步 钥匙落盘发出脆响",
+      "stage": "board",
+      "facts": [
+        "声画事件"
+      ]
+    },
+    "negative": {
+      "query": "声画同步 钥匙落盘发出脆响，约束为刻意错位",
+      "stage": "board",
+      "facts": [
+        "声画事件",
+        "刻意错位"
+      ]
+    },
+    "action": "还原变速映射",
+    "check": "起音"
+  },
+  {
+    "id": "long-take",
+    "positive": {
+      "query": "连贯调度 镜头从厨房跟到餐桌",
+      "stage": "board",
+      "facts": [
+        "跨区调度"
+      ]
+    },
+    "negative": {
+      "query": "连贯调度 镜头从厨房跟到餐桌，约束为跳切省时",
+      "stage": "board",
+      "facts": [
+        "跨区调度",
+        "跳切省时"
+      ]
+    },
+    "action": "共同地标",
+    "check": "连续轨迹"
+  },
+  {
+    "id": "impact",
+    "positive": {
+      "query": "强化打击 锤子砸进软泥",
+      "stage": "board",
+      "facts": [
+        "动作接触"
+      ]
+    },
+    "negative": {
+      "query": "强化打击 锤子砸进软泥，约束为轻柔接触",
+      "stage": "board",
+      "facts": [
+        "动作接触",
+        "轻柔接触"
+      ]
+    },
+    "action": "接触帧压缩",
+    "check": "变形"
+  },
+  {
+    "id": "prompt-density",
+    "positive": {
+      "query": "消除冲突 同一段描述同时要求正视和俯视",
+      "stage": "image",
+      "facts": [
+        "描述冲突"
+      ]
+    },
+    "negative": {
+      "query": "消除冲突 同一段描述同时要求正视和俯视，约束为锁定原文",
+      "stage": "image",
+      "facts": [
+        "描述冲突",
+        "锁定原文"
+      ]
+    },
+    "action": "删去互斥机位",
+    "check": "方向"
+  },
+  {
+    "id": "local-repair",
+    "positive": {
+      "query": "保留未改区域 只需修复杯口缺口",
+      "stage": "image",
+      "facts": [
+        "局部瑕疵"
+      ]
+    },
+    "negative": {
+      "query": "保留未改区域 只需修复杯口缺口，约束为整体透视错误",
+      "stage": "image",
+      "facts": [
+        "局部瑕疵",
+        "整体透视错误"
+      ]
+    },
+    "action": "窄蒙版",
+    "check": "蒙版外"
+  }
+]
