@@ -45,16 +45,12 @@ function scan({ source, root, rules }, type) {
   return active(rows);
 }
 
-// sref 的宽泛同义词会命中大部分分片，冷启动 p95 超过回退线。
-// 用提交校验过的公开原文执行旧过滤；仍由索引按引用展开，不加载个人集合。
-export function useLegacy({ type, query = '' }) {
-  // 空词 AI 查询要读全表，逐行寻址的进程内 p95 也超过回退线。
-  return type === 'sref' || (type === 'ai_prompt' && !query.trim());
+export function useLegacy({ type, query = '' }, fallback = []) {
+  return fallback.some(g => g.type === type && g.query.trim().toLowerCase() === query.trim().toLowerCase());
 }
+
 function legacy(ctx, type) {
-  const { root, source, cache } = ctx;
-  const manifest = current(cache);
-  requireValid(manifest.generation === source.generation);
+  const { root, source } = ctx;
   const rows = [];
   for (const file of source.files) {
     if (!file.name.startsWith(collection(type) + '/')) continue;
@@ -62,7 +58,9 @@ function legacy(ctx, type) {
     for (const line of data.toString().split('\n')) {
       if (!line.trim()) continue;
       const item = JSON.parse(line);
-      if (type === 'ai_prompt' || item.type === type) rows.push({ item, revision: file.blob });
+      if (type === 'ai_prompt' || type === 'lexicon' || item.type === type) {
+        rows.push({ item, revision: item.revision ?? file.blob });
+      }
     }
   }
   return rows;
@@ -72,9 +70,16 @@ function select(ctx, opts, ref) {
   requireValid(types.includes(opts.type));
   if (!ctx.scan) {
     try {
-      if (!ref && useLegacy(opts) && !ctx.probeIndex) return legacy(ctx, opts.type);
+      const manifest = ctx.manifest ??= current(ctx.cache);
+      requireValid(manifest.generation === ctx.source.generation);
+      if (!ref && opts.type !== 'method' && !ctx.probeIndex && useLegacy(opts, manifest.fallback)) {
+        return legacy(ctx, opts.type);
+      }
       return indexed(ctx, opts, ref);
-    } catch { /* 同一公开范围内复核原始文件 */ }
+    } catch (err) {
+      if (ctx.probeIndex) throw err;
+      // 同一公开范围内复核原始文件。
+    }
   }
   return scan(ctx, opts.type);
 }

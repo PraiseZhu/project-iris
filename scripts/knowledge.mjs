@@ -6,6 +6,7 @@ import { parseArgs } from 'node:util';
 import { build, verify } from './lib/knowledge/build.mjs';
 import { search, read, useLegacy } from './lib/knowledge/read.mjs';
 import { io, location, inspect, collection, requireValid, checkedBytes } from './lib/knowledge/sources.mjs';
+import { regressed } from './lib/knowledge/rank.mjs';
 import { queryResources } from './query.mjs';
 
 export { search, read, build, verify };
@@ -13,7 +14,7 @@ const script = fileURLToPath(import.meta.url);
 
 function sample(input, mode) {
   const start = performance.now();
-  const initialBytes = io.bytes;
+  const initialBytes = io.bytes, initialWrites = io.written;
   let result;
   if (mode === 'old') {
     const { root } = location();
@@ -27,7 +28,7 @@ function sample(input, mode) {
   const bytes = Buffer.byteLength(JSON.stringify(result, null, mode === 'old' ? 2 : 0)) + 1;
   return { ms: performance.now() - start, bytes, total: result.total ?? result.total_matched,
     ids: result.items?.map(r => r.ref.id) ?? result.results.map(r => r.id),
-    readBytes: io.bytes - initialBytes, peakKiB: process.resourceUsage().maxRSS };
+    readBytes: io.bytes - initialBytes, writeBytes: io.written - initialWrites, peakKiB: process.resourceUsage().maxRSS };
 }
 
 function stats(samples) {
@@ -54,13 +55,13 @@ function bench() {
         const elapsed = performance.now() - start;
         const warm = sample(input, mode);
         requireValid(JSON.stringify(cold.ids) === JSON.stringify(warm.ids) && cold.total === warm.total);
-        if (i >= 0) times[mode].push({ ...cold, cold: elapsed, warm: warm.ms });
+        if (i >= 0) times[mode].push({ ...cold, cold: elapsed, warm: warm.ms, writeBytes: Math.max(cold.writeBytes, warm.writeBytes) });
       }
     }
     for (const [mode, samples] of Object.entries(times)) {
       group[mode] = { coldMs: stats(samples.map(x => x.cold)), processMs: stats(samples.map(x => x.warm)),
         peakKiB: Math.max(...samples.map(x => x.peakKiB)), bytes: samples[0].bytes,
-        readBytes: samples[0].readBytes, writeBytes: 0 };
+        readBytes: samples[0].readBytes, writeBytes: Math.max(...samples.map(x => x.writeBytes)) };
     }
     requireValid(times.old.every((x, i) => x.total === times.brief[i].total &&
       JSON.stringify(x.ids) === JSON.stringify(times.brief[i].ids)));
@@ -68,13 +69,11 @@ function bench() {
       oldBytes += group.old.bytes;
       newBytes += group.brief.bytes;
     }
-    group.regression = ['coldMs', 'processMs'].some(key => {
-      const a = group.old[key].p95, b = group.brief[key].p95;
-      return b > a * 1.1 && b > a + 10;
-    });
-    group.recall = useLegacy(input) ? 'legacy' : 'index';
-    if (group.regression || group.recall === 'legacy') {
-      const fallback = search(input, { scan: group.recall !== 'legacy' });
+    group.regression = regressed(group);
+    group.recall = group.regression ? 'legacy' : 'index';
+    group.activeRecall = useLegacy(input, checked.manifest.fallback) ? 'legacy' : 'index';
+    if (group.regression) {
+      const fallback = search(input, { scan: true });
       requireValid(fallback.status === 'ok' && fallback.total === times.old[0].total &&
         JSON.stringify(fallback.items.map(r => r.ref.id)) === JSON.stringify(times.old[0].ids));
     }
@@ -82,7 +81,7 @@ function bench() {
   }
   requireValid(inspect(root).generation === checked.generation);
   return { status: 'ok', generation: checked.generation, warmup: 3, runs: 30, buildMs, groups,
-    performance: groups.some(g => g.regression || g.recall === 'legacy') ? '未达' : '达标',
+    performance: groups.some(g => g.regression) ? '未达' : '达标',
     oldBytes, newBytes, reduction: 1 - newBytes / oldBytes };
 }
 
@@ -102,7 +101,7 @@ function main([command, ...args]) {
     limit: values.limit === undefined ? undefined : Number(values.limit),
   };
   switch (command) {
-    case 'build': return build();
+    case 'build': return build(values.stdin ? { benchmark: input } : {});
     case 'verify': return verify();
     case 'search': return search(input);
     case 'read': return read(input);

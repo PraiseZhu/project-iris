@@ -106,3 +106,22 @@ export function fit(generation, items, { compare, budget, limit } = {}, expand =
   }
   return result;
 }
+
+export function regressed(group) {
+  return ['coldMs', 'processMs'].map(key => {
+    const old = group.old[key].p95;
+    const measured = group.brief[key].p95;
+    requireValid([old, measured].every(n => Number.isFinite(n) && n >= 0));
+    return measured > old * 1.1 && measured - old > 10;
+  }).some(Boolean);
+}
+
+// 只返回召回选择，不接受外部路径、授权条件或预先填好的结论。
+export function fallbackGroups(report, generation, expected) {
+  requireValid(report.status === 'ok' && report.generation === generation &&
+    report.warmup === 3 && report.runs === 30 && Array.isArray(report.groups) && report.groups.length === 5);
+  for (const [i, group] of report.groups.entries()) {
+    requireValid(group.type === expected[i].type && group.query === expected[i].query);
+  }
+  return report.groups.filter(regressed).map(({ type, query }) => ({ type, query }));
+}

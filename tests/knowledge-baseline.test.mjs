@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { queryResources } from '../scripts/query.mjs';
-import { build } from '../scripts/knowledge.mjs';
+import { build, verify } from '../scripts/knowledge.mjs';
+import { regressed } from '../scripts/lib/knowledge/rank.mjs';
 import { lookup, useLegacy } from '../scripts/lib/knowledge/read.mjs';
 import { hash, inspect, location } from '../scripts/lib/knowledge/sources.mjs';
 
@@ -40,7 +41,35 @@ test('隔离公开源逐项比较五组输入及六类通道，个人卡只在�
   assert.deepEqual(lookup({ type: 'prompt', query: 'mine-test-only' }, options).results, []);
 });
 
-test('超过耗时阈值的两类输入保留摘要并使用旧召回', () => {
-  assert.deepEqual(cases.slice(0, 5).map(useLegacy), [true, false, false, false, true]);
-  assert.equal(useLegacy({ type: 'ai_prompt', query: 'writing' }), false);
+function timing(cold, warm) {
+  return { coldMs: { p95: cold }, processMs: { p95: warm } };
+}
+
+test('冷启动和进程内分别应用严格双阈值，显式构建才更新同代策略', t => {
+  mkdirSync('_tmp', { recursive: true });
+  const cache = mkdtempSync(resolve('_tmp/policy-'));
+  t.after(() => rmSync(cache, { recursive: true, force: true }));
+  const { generation } = build({ cache });
+  const groups = cases.slice(0, 5).map(({ type, query }) => ({
+    type, query, old: timing(200, 50), brief: timing(220, 60), recall: 'legacy', regression: true,
+  }));
+  assert.ok(groups.every(g => !regressed(g)));
+  groups[1].brief = timing(221, 60);
+  groups[4].brief = timing(200, 61);
+  const benchmark = { status: 'ok', generation, warmup: 3, runs: 30, groups };
+  assert.equal(build({ cache, benchmark: { ...benchmark, generation: 'other' } }).status, 'unavailable');
+  const altered = structuredClone(benchmark);
+  altered.groups[0].query = 'unlisted';
+  assert.equal(build({ cache, benchmark: altered }).status, 'unavailable');
+  assert.deepEqual(verify({ cache }).manifest.fallback, []);
+  const applied = build({ cache, benchmark });
+  assert.equal(applied.status, 'ok');
+  const { fallback } = verify({ cache }).manifest;
+  assert.deepEqual(groups.map(g => useLegacy(g, fallback)), [false, true, false, false, true]);
+  for (const g of fallback) {
+    const normal = lookup(g, { cache });
+    assert.equal(signature(normal.results), signature(lookup(g, { cache, probeIndex: true }).results));
+  }
+  for (const g of groups) g.brief = timing(200, 50);
+  assert.deepEqual(build({ cache, benchmark }).fallback, []);
 });

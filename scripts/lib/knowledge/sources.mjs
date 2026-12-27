@@ -8,7 +8,7 @@ import { validateCardRecord, validateLexiconRecord, validateAiPromptRecord } fro
 import { validateMethods } from './schema.mjs';
 
 export const hash = data => createHash('sha256').update(data).digest('hex');
-export const io = { bytes: 0 };
+export const io = { bytes: 0, written: 0 };
 export function load(path) {
   const bytes = readFileSync(path);
   io.bytes += bytes.length;

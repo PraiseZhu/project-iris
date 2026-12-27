@@ -1,13 +1,14 @@
 import { join } from 'node:path';
-import { closeSync, fsyncSync, mkdirSync, openSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, fsyncSync, mkdirSync, openSync, readdirSync, renameSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
-import { load, active, checkedBytes, hash, inspect, location, parseFile, requireValid, rulesFor, stamp } from './sources.mjs';
-import { grams, searchable } from './rank.mjs';
+import { io, load, active, checkedBytes, hash, inspect, location, parseFile, requireValid, rulesFor, stamp } from './sources.mjs';
+import { fallbackGroups, grams, searchable } from './rank.mjs';
 
 function persist(path, data) {
   const fd = openSync(path, 'wx', 0o600);
   try {
     writeFileSync(fd, data);
+    io.written += Buffer.byteLength(data);
     fsyncSync(fd);
   } finally {
     closeSync(fd);
@@ -135,14 +136,18 @@ export function verify(options) {
   }
 }
 
-function publish(root, cache, { beforeSwitch, replace = renameSync }) {
+function publish(root, cache, { beforeSwitch, replace = renameSync, benchmark }) {
   const started = performance.now();
   const source = inspect(root);
   const rules = rulesFor(root, source);
   let previous;
   try { previous = current(cache); } catch { /* 首建或修复 */ }
   const reuse = previous?.builder === source.builder && previous.rules === source.rules;
-  const manifest = { ...source, files: [], counts: {} };
+  const fallback = benchmark === undefined
+    ? (previous?.generation === source.generation ? previous.fallback ?? [] : [])
+    : fallbackGroups(benchmark, source.generation,
+      JSON.parse(load(new URL('../../../tests/fixtures/knowledge/queries.json', import.meta.url))));
+  const manifest = { ...source, files: [], counts: {}, fallback };
   let reused = 0;
   const methods = [];
   for (const file of source.files) {
@@ -190,19 +195,48 @@ function publish(root, cache, { beforeSwitch, replace = renameSync }) {
   } finally {
     rmSync(temp, { force: true });
   }
-  return { status: 'ok', generation: source.generation, reused, counts: manifest.counts };
+  return { status: 'ok', generation: source.generation, reused, counts: manifest.counts, fallback };
+}
+
+function alive(pid) {
+  if (!Number.isSafeInteger(pid) || pid <= 0) return true;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error.code !== 'ESRCH';
+  }
+}
+
+// 先以唯一文件名声明，再查其他写者。并发竞争可都返回 busy，但不会同时发布。
+// 回收时只删除该次声明，不会误删新写者刚取得的同名锁。
+function competingWriter(cache, own) {
+  for (const name of readdirSync(cache)) {
+    if (name === own) continue;
+    const path = join(cache, name);
+    if (name === 'build.lock') {
+      // 兼容旧版 PID 锁。旧锁不在此处删除，避免与旧版释放后重建竞争。
+      stamp(path);
+      if (alive(Number(load(path).toString()))) return true;
+      continue;
+    }
+    const match = /^build[.](\d+)[.][a-f0-9-]{36}[.]lock$/.exec(name);
+    if (!match) continue;
+    if (alive(Number(match[1]))) return true;
+    rmSync(path, { force: true });
+  }
+  return false;
 }
 
 export function build(options = {}) {
   const { root, cache } = location(options);
   mkdirSync(cache, { recursive: true, mode: 0o700 });
-  const lock = join(cache, 'build.lock');
+  const own = 'build.' + process.pid + '.' + randomUUID() + '.lock';
+  const lock = join(cache, own);
+  const fd = openSync(lock, 'wx', 0o600);
   try {
-    persist(lock, String(process.pid));
-  } catch (err) {
-    return { status: err.code === 'EEXIST' ? 'busy' : 'unavailable' };
-  }
-  try {
+    closeSync(fd);
+    if (competingWriter(cache, own)) return { status: 'busy' };
     return publish(root, cache, options);
   } catch (err) {
     return { status: 'unavailable', reason: err.code ?? 'invalid_source' };

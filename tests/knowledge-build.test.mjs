@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { build, verify, read, search } from '../scripts/knowledge.mjs';
@@ -129,4 +129,19 @@ test('损坏回源并修复，缺源、越界、坏 JSON 均拒绝发布', t => 
   assert.equal(build(opts).status, 'unavailable');
   assert.equal(search(input, opts).status, 'unavailable');
   assert.equal(current(cache).generation, old.generation);
+});
+
+test('子进程在发布前直接退出，旧代可读且下一位写者可以恢复', t => {
+  const opts = fixture(t);
+  const first = build(opts);
+  assert.equal(first.status, 'ok');
+  const crash = spawnSync(process.execPath, ['--input-type=module', '-e', `
+    import { build } from './scripts/knowledge.mjs';
+    build({ ...JSON.parse(process.argv[1]), beforeSwitch() { process.exit(72); } });
+  `, JSON.stringify(opts)]);
+  assert.equal(crash.status, 72);
+  assert.equal(verify(opts).generation, first.generation);
+  assert.equal(search(input, opts).items.length, 1);
+  assert.equal(build(opts).status, 'ok');
+  assert.equal(verify(opts).generation, first.generation);
 });
