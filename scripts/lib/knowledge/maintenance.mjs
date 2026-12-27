@@ -83,9 +83,15 @@ export function maintenance({ copies = {}, cycle = {}, privateCounts, previous, 
   }
   const writer = checked.writer;
   const bound = sha(cycle.commit) && cycle.commit === writer.head;
-  const observations = bound ? { ...cycle.observations } : {};
+  const observations = { ...cycle.observations };
+  if (!bound) {
+    observations.upstream_batch = 'unavailable';
+    observations.gallery = 'unavailable';
+  }
   observations.writer_ready = roots.size === roles.length ? writer.status : 'failed';
-  if (!bound || !sha(cycle.remote)) observations.push_readback = 'unavailable';
+  if (!bound || !sha(cycle.remote)) {
+    if (observations.push_readback !== 'failed') observations.push_readback = 'unavailable';
+  }
   else if (cycle.remote !== cycle.commit) observations.push_readback = 'failed';
   const complete = ['writer_ready', 'upstream_batch', 'gallery', 'push_readback']
     .every(key => success(observations[key]));
@@ -94,7 +100,11 @@ export function maintenance({ copies = {}, cycle = {}, privateCounts, previous, 
   if (complete && checked.query.status === 'ok') {
     const index = verify({ root: copies.query, cache });
     observations.public_index = index.status;
-    if (index.status === 'ok') generation = index.generation;
+    if (index.status === 'ok') {
+      const current = inspectCopy(copies.query, cycle.remote);
+      if (current.status === 'ok' && current.head === checked.query.head) generation = index.generation;
+      else observations.public_index = 'failed';
+    }
   }
   return { ...summarize({ observations, privateCounts, previous }), copies: checked, generation,
     retain_previous: !generation };

@@ -9,6 +9,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   MEDIA_MANIFEST_SHARD_RE, PREVIEW_QUEUE_SHARD_RE, ROOT_DIR, buildGhAuthEnv, buildGitAuthEnv,
+  isOwnManifestTmpFile, isOwnPreviewQueueTmpFile,
   cleanupShardGarbage, getIrisAppToken, ghApiJson, loadManifest, loadState, matchIncludeGlob,
   readPrimaryShardSet, saveState, sha256File, walkFiles,
 } from './lib/common.mjs';
@@ -361,7 +362,7 @@ export function checkDailyUpstreamChanges({
       const prevSha = state.sources?.[s.id]?.sha || null;
       const ref = apiFetcher(`repos/${s.repo}/git/ref/heads/${branch}`, { env: ghEnv });
       const headSha = ref?.object?.sha || null;
-      if (!headSha) throw new Error('缺少来源提交');
+      if (!/^[a-f0-9]{40}$/.test(headSha)) throw new Error('缺少来源提交');
       if (headSha === prevSha) continue;
 
       const patterns = (s.include || []).filter(Boolean);
@@ -386,6 +387,7 @@ export function checkDailyUpstreamChanges({
           touched = names.some((f) => patterns.some((pat) => matchIncludeGlob(f, pat)));
         }
       } catch {
+        errors.push(`检查上游 ${s.id} 差异失败，保留旧批次`);
         touched = true;
       }
 
@@ -871,12 +873,12 @@ export async function runPrecheck({
   }
 
   // 非写端直接返回，不执行收件、清理、拉取或写报告。
-  const initial = runGit(['status', '--porcelain'], { cwd: rootDir });
+  const initial = runGit(['status', '--porcelain', '-z', '-uall'], { cwd: rootDir });
   const branch = runGit(['branch', '--show-current'], { cwd: rootDir });
   // Mint PraiseBuild App token once in memory; if mint fails, STOP all GitHub operations immediately (#3)
   let appToken = null;
   let githubDisabled = networkBlockedByCompliance;
-  const needGithub = writerRole === 'writer' &&  (!skipPull || !skipPush) && !networkBlockedByCompliance;
+  const needGithub = writerRole === 'writer' && (!skipPull || !skipPush) && !networkBlockedByCompliance;
   if (needGithub) {
     try {
       appToken = tokenProvider();
@@ -886,8 +888,12 @@ export async function runPrecheck({
     }
   }
 
+  // 显式跳过拉取时保留原有画廊断点恢复入口，其他本地修改仍须保全。
+  const resumeOnly = skipPull && parsePorcelainEntriesZ(initial.stdout, rootDir).every(({ path }) =>
+    isMechanicalAllowedPath(path) || isOwnManifestTmpFile(path) || isOwnPreviewQueueTmpFile(path)
+      || MEDIA_MANIFEST_SHARD_RE.test(path) || PREVIEW_QUEUE_SHARD_RE.test(path));
   if (writerRole !== 'writer' || branch.status !== 0 || branch.stdout.trim() !== 'main' ||
-      initial.status !== 0 || (initial.stdout && !skipPull)) {
+      initial.status !== 0 || (initial.stdout && !resumeOnly)) {
     observations.writer_ready = 'pending';
     return { exitCode: 0, report: { schema_version: 2, status: 'WAKE', started_at: startedAt,
       finished_at: new Date().toISOString(), actions, wake_reasons: [...wakeReasons, '写入副本未就绪，保留现场待核对'],
@@ -978,7 +984,8 @@ export async function runPrecheck({
       const result = await syncBatch({ onlyDaily: true, rootDir, ghEnv: ghAuthEnv });
       const daily = loadManifest(join(rootDir, 'upstream/manifest.json')).sources.filter(s => s.sync === 'daily');
       const state = loadState(statePath);
-      const complete = !result.errors.length && result.summary.length === daily.length && daily.every(({ id }) =>
+      const complete = upstreamCheck.changed.every(({ id, latestSha }) => state.sources?.[id]?.sha === latestSha)
+        && !result.errors.length && result.summary.length === daily.length && daily.every(({ id }) =>
         result.summary.some(row => row.id === id && ['unchanged', 'updated'].includes(row.status) &&
           row.sha && row.sha === state.sources?.[id]?.sha));
       if (!complete) throw new Error(result.errors.join('；') || '来源清单与落盘版本不一致');
@@ -1082,6 +1089,7 @@ export async function runPrecheck({
     // Even if skipPush, check whether unpushed commits remain so we never falsely report SILENT_OK
     const safety = verifyMechanicalPushSafe(rootDir);
     if (!safety.ok) {
+      observations.writer_ready = 'failed';
       wakeReasons.push(safety.reason);
     } else if (safety.ahead > 0 && !skipPush) {
       wakeReasons.push(`存在 ${safety.ahead} 个未推送到 origin/main 的本地提交`);
@@ -1089,7 +1097,7 @@ export async function runPrecheck({
   }
 
   cycle.commit ??= runGit(['rev-parse', 'HEAD'], { cwd: rootDir }).stdout.trim();
-  observations.public_index = 'pending';
+  observations.public_index = observations.push_readback ? 'pending' : 'unavailable';
   const maintenance = summarize({ observations, privateCounts, previous });
   if (['pending', 'failed'].includes(maintenance.items.private_health.status)) wakeReasons.push('私有项目有待核事项');
   const status = wakeReasons.length > 0 ? 'WAKE' : 'SILENT_OK';
@@ -1123,10 +1131,12 @@ async function main() {
   const skipPull = args.includes('--skip-pull');
   const skipRemoteInbox = args.includes('--skip-remote-inbox');
   const skipPush = args.includes('--skip-push');
+  const writerRole = args.find(arg => arg.startsWith('--role='))?.slice(7) ?? 'writer';
   const rpIdx = args.indexOf('--report');
   const reportPath = rpIdx >= 0 ? args[rpIdx + 1] : null;
 
   const { exitCode, report } = await runPrecheck({
+    writerRole,
     skipPull,
     skipRemoteInbox,
     skipPush,
