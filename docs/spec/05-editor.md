@@ -28,6 +28,9 @@
 ## 3. 可见性与合规提醒
 
 - 上传前核对用户授权和网页可见性设置。旧 Editor 对外部上传图有专门的可见性说明，不要据此判断所有新版编辑结果都公开或都私密。
+- **编辑器与 `Select` 可见性实测与出图后核对**（2026-12-27 实测；起因：一次网页编辑出图出现公开图）：
+  - **输入框对 `--stealth` 的实测结论**：新版 Edit Model / `Select` 局部重绘输入框接受末尾带 `--stealth` 提交（不报错，成图详情页会将其从正文中解析移除，与 Imagine 栏一致；原图右侧编辑历史预览行仍原样显示输入文字）。因编辑页无独立设置开关，且实测仅在全局 `Stealth: On` 下验证、未关闭私密做反向覆盖测试，**每单提交前仍须先在 Create 页 Settings 核对 `Stealth` 为 `On`**。
+  - **出图后逐张核对**：编辑器和 `Select` 出图同样须在出图后逐张打开 `More options` 读回可见性（私密应显示 `Make public`），并在 Organize 按 `Published`（当前网页筛选器 `Filters → More filters → Visibility → Public`）筛一次；发现非预期公开图立即改回私密、停止提交并上报。
 - 编辑外部上传人物图时，须遵守官方 External Image Guidelines，禁止未授权或贬损性伪造。
 
 ## 4. Describe（看图反推提示词）

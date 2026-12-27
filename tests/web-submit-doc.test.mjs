@@ -169,3 +169,31 @@ test('preflight.mjs --submit 仍拦截 --repeat 2、--r 2 与排列组合，且�
   const singleRes = preflightPrompt('a lighthouse at dusk --ar 16:9 --v 9', { submit: true });
   assert.equal(singleRes.ok, true);
 });
+
+function extractSection(content, startHeading, nextHeadingRe) {
+  const start = content.indexOf(startHeading);
+  assert.notEqual(start, -1, `缺少章节：${startHeading}`);
+  const rest = content.slice(start + startHeading.length);
+  const next = nextHeadingRe.exec(rest);
+  return next ? rest.slice(0, next.index) : rest;
+}
+
+test('AGENTS.md 第 3 节、07-web-references.md 第 4 节、05-editor.md 第 3 节均写明出图后可见性核对与编辑器 --stealth 实测结论', () => {
+  const agents = readFileSync(join(ROOT_DIR, 'AGENTS.md'), 'utf8');
+  const agentsSec3 = extractSection(agents, '## 3. 为网页版准备图片配方', /\n### 3a\./);
+  for (const kw of ['--stealth', '--public', '逐张读回可见性', 'Organize', 'Published', '改回私密', '停止', '上报']) {
+    assert.ok(agentsSec3.includes(kw), `AGENTS.md 第 3 节缺少出图后可见性核对关键词：${kw}`);
+  }
+
+  const webRef = readFileSync(join(ROOT_DIR, 'docs/spec/07-web-references.md'), 'utf8');
+  const webRefSec4 = extractSection(webRef, '## 4. 提交前核对', /\n## 5\./);
+  for (const kw of ['出图后核对', '编辑器', '逐张', '读回可见性', 'Organize', 'Published', '改私密', '停止', '上报']) {
+    assert.ok(webRefSec4.includes(kw), `docs/spec/07-web-references.md 第 4 节缺少出图后核对关键词：${kw}`);
+  }
+
+  const editor = readFileSync(join(ROOT_DIR, 'docs/spec/05-editor.md'), 'utf8');
+  const editorSec3 = extractSection(editor, '## 3. 可见性与合规提醒', /\n## 4\./);
+  for (const kw of ['编辑器', 'Select', '--stealth', '实测结论', 'Stealth', 'On', '出图后逐张核对', '读回可见性', 'Organize', 'Published', '改回私密', '停止', '上报']) {
+    assert.ok(editorSec3.includes(kw), `docs/spec/05-editor.md 第 3 节缺少实测结论或出图后核对关键词：${kw}`);
+  }
+});

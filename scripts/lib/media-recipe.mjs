@@ -67,7 +67,14 @@ export function compileMediaRecipe(input) {
     return result;
   }
   if (!ability?.result?.capability) return stop('缺少正式 get 能力详情');
-  const report = preflightForMivo(web.prompt, { ability });
+  const mivoPrompt = [
+    prompt.trim(),
+    sref && '--sref ' + sref,
+    sw !== undefined && '--sw ' + sw,
+    ratio && '--ar ' + ratio,
+    version.startsWith('niji') ? '--niji ' + version.slice(4) : '--v ' + version,
+  ].filter(Boolean).join(' ');
+  const report = preflightForMivo(mivoPrompt, { ability });
   if (!report.ok || report.mivo_call?.tool !== 'mivo_generate') return stop(report.errors.join('；') || '旧协议');
   settings.ratio = report.mivo_call.args.body.payload.imgRatio;
   return { ...result, ok: true, manual: false, request: report.mivo_call };

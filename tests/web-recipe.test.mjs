@@ -31,7 +31,7 @@ test('V9 默认用附图编号区分垫图与风格，整组强度与各项贡�
   const out = cli([...text, '--inspiration', '1', '--style', '2:2', '--style', '3:1',
     '--sw', '180', '--iw', '1.5', '--ratio', '16:9']);
   assert.equal(out.target, 'mj-web-9');
-  assert.equal(out.prompt, 'morning at a harbor --ar 16:9 --iw 1.5 --sw 180 --v 9');
+  assert.equal(out.prompt, 'morning at a harbor --ar 16:9 --iw 1.5 --sw 180 --v 9 --stealth');
   assert.equal(out.settings.images_per_job, 4);
   const [inspiration, styles] = out.references;
   assert.equal(inspiration.control, 'Use for inspiration');
@@ -44,7 +44,7 @@ test('V9 默认用附图编号区分垫图与风格，整组强度与各项贡�
 
 test('数字风格码保留原始顺序，单项权重在网页里用滑杆表示', () => {
   const out = cli(['--prompt', 'coast --sref 123::2 456::0.5', '--style', '1']);
-  assert.equal(out.prompt, 'coast --sref 123 456 --v 9');
+  assert.equal(out.prompt, 'coast --sref 123 456 --v 9 --stealth');
   assert.deepEqual(out.references[0].items, [{ image: 1, share: 1 }, { code: '123', share: 2 }, { code: '456', share: 0.5 }]);
   assert.equal(out.references[0].weight.value, 100);
   const card = cli([...text, '--card', 'sue-mj-v9-sref-3958461332']);
@@ -60,7 +60,7 @@ test('单图需要正文，两张垫图可直接混图，保留顺序和零值',
   const out = cli(['--inspiration', '2', '--inspiration', '1', '--iw', '0']);
   assert.deepEqual(out.references[0].items, [{ image: 2 }, { image: 1 }]);
   assert.equal(out.references[0].weight.value, 0);
-  assert.equal(out.prompt, '--iw 0 --v 9');
+  assert.equal(out.prompt, '--iw 0 --v 9 --stealth');
 });
 
 test('Niji 8 图片权重最大 2，V9、V8.2、V7 最大 3，直接预检同样检查版本', () => {
@@ -206,7 +206,7 @@ test('按网页套装预检相对权重、风格强度与用途画幅，绝不�
   const out = cli(args);
   assert.equal(out.settings.ratio, '3:4');
   assert.equal(out.preflight.kit_channel, 'mj-web-9');
-  assert.equal(out.prompt, 'morning at a harbor --sref 123 456 --sw 180 --s 300 --ar 3:4 --v 9');
+  assert.equal(out.prompt, 'morning at a harbor --sref 123 456 --sw 180 --s 300 --ar 3:4 --v 9 --stealth');
   assert.deepEqual(out.references[0].items, [{ code: '123', share: 2 }, { code: '456', share: 1 }]);
   cli([...args, '--sw', '40'], false);
   cli([...args, '--ratio', '1:1'], false);
@@ -224,4 +224,45 @@ test('按网页套装预检相对权重、风格强度与用途画幅，绝不�
   writeFileSync(path, JSON.stringify(kit));
   assert.equal(cli(args).target, 'mj-web-9');
   assert.match(cli([...args, '--edit', '1'], false).errors.join(' '), /999999999999.*8\.2/);
+});
+
+test('SC1 默认末尾补一次 --stealth，输入已带 --stealth 时不重复补', () => {
+  for (const args of [
+    [...text],
+    [...text, '--version', '8.2'],
+    [...text, '--version', '7'],
+    [...text, '--version', 'niji8'],
+    ['--prompt', 'morning at a harbor --stealth'],
+    ['--prompt', 'morning at a harbor --v 9 --stealth'],
+    ['--prompt', 'morning at a harbor --stealth --ar 16:9'],
+    ['--inspiration', '1', '--inspiration', '2'],
+  ]) {
+    const out = cli(args);
+    assert.match(out.prompt, / --stealth$/, args.join(' '));
+    assert.equal((out.prompt.match(/--stealth\b/g) || []).length, 1, out.prompt);
+    assert.doesNotMatch(out.prompt, /--public\b/);
+    assert.equal(out.checks.some((c) => c.includes('本单会公开')), false);
+  }
+  cli(['--prompt', 'morning at a harbor --stealth --stealth'], false);
+  cli(['--prompt', 'morning at a harbor --stealth --public'], false);
+  cli(['--prompt', 'morning at a harbor --stealth extra'], false);
+});
+
+test('SC2 输入已带 --public 时保留 --public、不补 --stealth，并提示本单会公开', () => {
+  const out = cli(['--prompt', 'morning at a harbor --public', '--ratio', '16:9']);
+  assert.match(out.prompt, /--public\b/);
+  assert.doesNotMatch(out.prompt, /--stealth\b/);
+  assert.ok(out.checks.some((c) => c.includes('--public') && c.includes('本单会公开')));
+});
+
+test('SC3 输出核对项包含出图后逐张读回可见性与 Organize 按 Published 筛选', () => {
+  for (const args of [[...text], [...text, '--edit', '1'], ['--prompt', 'morning at a harbor --public']]) {
+    const out = cli(args);
+    const postCheck = out.checks.find((c) => c.includes('出图后') && c.includes('逐张读回可见性'));
+    assert.ok(postCheck, '缺少出图后可见性核对项');
+    assert.match(postCheck, /Organize/);
+    assert.match(postCheck, /Published/);
+    assert.match(postCheck, /改私密/);
+    assert.match(postCheck, /停止提交/);
+  }
 });
