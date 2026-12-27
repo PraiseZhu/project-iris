@@ -9,6 +9,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   MEDIA_MANIFEST_SHARD_RE, PREVIEW_QUEUE_SHARD_RE, ROOT_DIR, buildGhAuthEnv, buildGitAuthEnv,
+  isOwnManifestTmpFile, isOwnPreviewQueueTmpFile,
   cleanupShardGarbage, getIrisAppToken, ghApiJson, loadManifest, loadState, matchIncludeGlob,
   readPrimaryShardSet, saveState, sha256File, walkFiles,
 } from './lib/common.mjs';
@@ -18,6 +19,7 @@ import { buildGallery, findPendingGalleryItems, verifyGalleryConsistency } from 
 import { checkNoMjViolations } from './check-no-mj.mjs';
 import { checkReadmeAndMedia } from './check-readme.mjs';
 import { validateManifestObject } from './validate-manifest.mjs';
+import { summarize } from './lib/knowledge/maintenance.mjs';
 import { validateDataDir } from './validate-cards.mjs';
 
 const REMOTE_HOSTS = ['m1-max', 'm2-air', 'm3max'];
@@ -360,7 +362,8 @@ export function checkDailyUpstreamChanges({
       const prevSha = state.sources?.[s.id]?.sha || null;
       const ref = apiFetcher(`repos/${s.repo}/git/ref/heads/${branch}`, { env: ghEnv });
       const headSha = ref?.object?.sha || null;
-      if (!headSha || headSha === prevSha) continue;
+      if (!/^[a-f0-9]{40}$/.test(headSha)) throw new Error('缺少来源提交');
+      if (headSha === prevSha) continue;
 
       const patterns = (s.include || []).filter(Boolean);
       if (!prevSha || patterns.length === 0) {
@@ -384,6 +387,7 @@ export function checkDailyUpstreamChanges({
           touched = names.some((f) => patterns.some((pat) => matchIncludeGlob(f, pat)));
         }
       } catch {
+        errors.push(`检查上游 ${s.id} 差异失败，保留旧批次`);
         touched = true;
       }
 
@@ -537,8 +541,12 @@ function safeCopyAndVerifyLocal(src, dst) {
     if (!manifestsEqual(srcManifest, srcManifestAfter)) {
       throw new Error(`复制期间源目录发生变更，已保留原件待下轮收取：${src}`);
     }
-    rmSync(dst, { recursive: true, force: true });
-    renameSync(staging, dst);
+    if (existsSync(dst)) {
+      if (!manifestsEqual(srcManifest, buildDirManifest(dst))) throw new Error('既有收件回执摘要不一致');
+      rmSync(staging, { recursive: true, force: true });
+    } else {
+      renameSync(staging, dst);
+    }
     return srcManifest.size;
   } catch (e) {
     rmSync(staging, { recursive: true, force: true });
@@ -700,8 +708,11 @@ export function collectInboxes({
           }
 
           // Step D: promote to destInbox, then delete remote source ONLY if remote manifest digest is unchanged (#8)
-          rmSync(dst, { recursive: true, force: true });
-          renameSync(stagedItem, dst);
+          if (existsSync(dst)) {
+            if (!manifestsEqual(remoteManifest, buildDirManifest(dst))) throw new Error('既有收件回执摘要不一致');
+          } else {
+            renameSync(stagedItem, dst);
+          }
 
           const expectedDigest = computeManifestDigest(remoteManifest);
           const safeRemoteRmCmd = buildRemoteSafeRmCommand(REMOTE_INBOX_REL, item, expectedDigest);
@@ -838,12 +849,20 @@ export async function runPrecheck({
   tokenProvider = () => getIrisAppToken({ owner: 'PraiseZhu', repo: 'project-iris' }),
   docsFetcher = undefined,
   galleryBuilder = buildGallery,
+  apiFetcher, syncBatch = syncUpstreams, privateCounts, previous,
+  writerRole = 'writer',
+  readRemote = (cwd, env) => {
+    const result = runGit(['ls-remote', '--exit-code', 'origin', 'refs/heads/main'], { cwd, env });
+    if (result.status !== 0) return null;
+    return result.stdout.match(/^([a-f0-9]{40})\s+refs\/heads\/main\s*$/)?.[1] ?? null;
+  },
   testRunner = (cwd) => spawnSync('npm', ['test'], { cwd, encoding: 'utf8', timeout: 120_000 }),
 } = {}) {
   const startedAt = new Date().toISOString();
   const wakeReasons = [];
   const actions = [];
-
+  const observations = {};
+  const cycle = { observations };
   // 0a. Run MJ compliance gate BEFORE any network fetch/download/sync (#22)
   // Allow pending queued media from an interrupted prior write to self-heal in Step 5; Step 6 re-runs strict check!
   let networkBlockedByCompliance = false;
@@ -852,6 +871,24 @@ export async function runPrecheck({
     networkBlockedByCompliance = true;
     wakeReasons.push(`下载前 MJ 条款门禁失败，已中止全部联网同步：${preMjRes.errors[0]}`);
   }
+
+  // 非写端只回报状态，不执行收件、清理、拉取或领取授权。
+  const initial = runGit(['status', '--porcelain', '-z', '-uall'], { cwd: rootDir });
+  const branch = runGit(['branch', '--show-current'], { cwd: rootDir });
+  // 默认日更也要续跑上轮留下的机械改动，混入其他本地修改则保全待审。
+  const resumeOnly = parsePorcelainEntriesZ(initial.stdout, rootDir).every(({ path }) =>
+    isMechanicalAllowedPath(path) || isOwnManifestTmpFile(path) || isOwnPreviewQueueTmpFile(path)
+      || MEDIA_MANIFEST_SHARD_RE.test(path) || PREVIEW_QUEUE_SHARD_RE.test(path));
+  if (writerRole !== 'writer' || branch.status !== 0 || branch.stdout.trim() !== 'main' ||
+      initial.status !== 0 || (initial.stdout && !resumeOnly)) {
+    observations.writer_ready = 'pending';
+    return finishPrecheck({ schema_version: 2, status: 'WAKE', started_at: startedAt,
+      finished_at: new Date().toISOString(), actions, wake_reasons: [...wakeReasons, '写入副本未就绪，已停止全部 GitHub 操作，保留现场待核对'],
+      upstream_changed: [], docs_changed: false, inbox_collected: [], inbox_pending: [],
+      inbox_hosts: [], inbox_warnings: [], gallery_failures: [], push: { pushed: false, sha: null, ahead: 0 },
+      cycle, maintenance: summarize({ observations, privateCounts, previous }) }, reportPath);
+  }
+  observations.writer_ready = initial.stdout ? 'pending' : 'ok';
 
   // Mint PraiseBuild App token once in memory; if mint fails, STOP all GitHub operations immediately (#3)
   let appToken = null;
@@ -883,6 +920,7 @@ export async function runPrecheck({
   if (!skipPull && !githubDisabled && appToken) {
     const pull = runGit(['pull', '--ff-only', 'origin', 'main'], { cwd: rootDir, env: gitAuthEnv });
     if (pull.status !== 0) {
+      githubDisabled = true;
       wakeReasons.push(`git pull --ff-only 失败：${(pull.stderr || '').trim().slice(0, 160)}`);
     } else {
       actions.push('ff-only pull 正常');
@@ -891,8 +929,10 @@ export async function runPrecheck({
 
   // 2. Check daily upstream changes (only when GitHub is available)
   let upstreamCheck = { changed: [], errors: [] };
+  if (githubDisabled) observations.writer_ready = 'failed';
   if (!githubDisabled) {
-    upstreamCheck = checkDailyUpstreamChanges({ rootDir, ghEnv: ghAuthEnv });
+    upstreamCheck = checkDailyUpstreamChanges({ rootDir, ghEnv: ghAuthEnv, apiFetcher });
+    observations.upstream_batch = upstreamCheck.errors.length ? 'failed' : 'unchanged';
     for (const err of upstreamCheck.errors) wakeReasons.push(err);
   }
 
@@ -901,6 +941,8 @@ export async function runPrecheck({
   if (!networkBlockedByCompliance) {
     try {
       docsResult = fetchOfficialDocsSnapshot({ rootDir, ...(docsFetcher ? { fetcher: docsFetcher } : {}) });
+      observations.official_docs = docsResult.failed_earlier_today ? 'failed'
+        : docsResult.changed ? 'pending' : docsResult.failed_earlier_today === false ? 'unavailable' : 'unchanged';
       if (docsResult.failed_earlier_today) {
         wakeReasons.push(docsResult.reason);
       } else if (docsResult.changed) {
@@ -908,6 +950,7 @@ export async function runPrecheck({
         wakeReasons.push(`官方文档变更（${docsResult.changed_articles.length} 篇：${titles}），请在独立工作区评估更新 docs/spec 并开 PR`);
       }
     } catch (e) {
+      observations.official_docs = 'failed';
       wakeReasons.push(`官方文档快照拉取失败：${e.message.slice(0, 160)}`);
     }
   }
@@ -919,6 +962,8 @@ export async function runPrecheck({
     homeDir,
     localInboxDir,
   });
+  observations.confirmed_inbox = inboxResult.warnings.length ? 'failed'
+    : inboxResult.pending.length ? 'pending' : 'unchanged';
   for (const w of inboxResult.warnings) wakeReasons.push(w);
   if (inboxResult.pending.length > 0) {
     wakeReasons.push(`inbox 有 ${inboxResult.pending.length} 条待整理实测件（${inboxResult.pending.slice(0, 5).join(', ')}），需打标、写评语并决定是否上「我的实测」`);
@@ -930,14 +975,24 @@ export async function runPrecheck({
   const prevStateSnapshot = loadState(statePath);
   let syncSucceeded = false;
 
-  if (!githubDisabled && upstreamCheck.changed.length > 0) {
+  let galleryStatus = 'unchanged';
+  if (!githubDisabled && !upstreamCheck.errors.length && upstreamCheck.changed.length > 0) {
     const ids = upstreamCheck.changed.map((c) => c.id);
     actions.push(`检测到 ${ids.length} 个日常上游变更：${ids.join(', ')}`);
-    const syncRes = await syncUpstreams({ onlyDaily: true, rootDir, ghEnv: ghAuthEnv });
-    if (syncRes.errors.length > 0) {
-      wakeReasons.push(`上游解析失败（整批未推进来源版本，结构可能变化）：${syncRes.errors.join('；')}`);
-    } else {
+    observations.upstream_batch = 'failed';
+    try {
+      const result = await syncBatch({ onlyDaily: true, rootDir, ghEnv: ghAuthEnv });
+      const daily = loadManifest(join(rootDir, 'upstream/manifest.json')).sources.filter(s => s.sync === 'daily');
+      const state = loadState(statePath);
+      const complete = upstreamCheck.changed.every(({ id, latestSha }) => state.sources?.[id]?.sha === latestSha)
+        && !result.errors.length && result.summary.length === daily.length && daily.every(({ id }) =>
+        result.summary.some(row => row.id === id && ['unchanged', 'updated'].includes(row.status) &&
+          row.sha && row.sha === state.sources?.[id]?.sha));
+      if (!complete) throw new Error(result.errors.join('；') || '来源清单与落盘版本不一致');
       syncSucceeded = true;
+      observations.upstream_batch = 'ok';
+    } catch (error) {
+      wakeReasons.push(`上游解析失败（整批未通过核验）：${error.message.slice(0, 160)}`);
     }
   }
 
@@ -958,6 +1013,7 @@ export async function runPrecheck({
     try {
       const galRes = await galleryBuilder({ rootDir });
       actions.push(`画廊刷新完成：新增下载 ${galRes.downloaded} 张，总计 ${galRes.totalMediaCount} 张（${galRes.totalMediaMB} MB）`);
+      galleryStatus = galRes.failed > 0 ? 'failed' : 'ok';
       if (galRes.failed > 0) {
         galleryFailures = galRes.failures || [];
         // Roll back state SHA for sources that had media failures so next run retries them (#10)
@@ -978,6 +1034,7 @@ export async function runPrecheck({
         wakeReasons.push(`画廊媒体有 ${galRes.failed} 项下载/压缩失败（已回退对应源版本并保留待重试）：${galleryFailures.slice(0, 3).join('；')}`);
       }
     } catch (e) {
+      galleryStatus = 'failed';
       wakeReasons.push(`画廊重建异常中断（已停写保留现场）：${String(e?.message || e).slice(0, 200)}`);
     }
   }
@@ -995,6 +1052,8 @@ export async function runPrecheck({
   const rdRes = checkReadmeAndMedia(rootDir);
   const galConsistency = verifyGalleryConsistency(rootDir, { checkHashes: true });
 
+  observations.gallery = !galConsistency.ok || rdRes.errors.length ? 'failed' : galleryStatus;
+  if (mErrs.length || cRes.errors.length || mjRes.errors.length) observations.upstream_batch = 'failed';
   if (mErrs.length > 0) wakeReasons.push(`清单校验失败：${mErrs[0]}`);
   if (cRes.errors.length > 0) wakeReasons.push(`资源卡校验失败：${cRes.errors[0]}`);
   if (mjRes.errors.length > 0 && !networkBlockedByCompliance) wakeReasons.push(`MJ 条款门禁失败：${mjRes.errors[0]}`);
@@ -1016,23 +1075,40 @@ export async function runPrecheck({
         token: appToken,
         tokenProvider,
       });
+      cycle.commit = pushResult.fullSha || runGit(['rev-parse', 'HEAD'], { cwd: rootDir }).stdout.trim();
+      cycle.remote = readRemote(rootDir, gitAuthEnv);
+      observations.push_readback = !cycle.remote ? 'unavailable' : cycle.commit !== cycle.remote ? 'failed'
+        : pushResult.pushed ? 'ok' : 'unchanged';
+      if (!cycle.remote || cycle.commit !== cycle.remote) wakeReasons.push('远端 main 回读不可用或提交不一致');
       if (pushResult.pushed) actions.push(`已用 PraiseBuild App 推送 main (${pushResult.sha})`);
     } catch (e) {
+      observations.push_readback = 'failed';
       wakeReasons.push(e.message);
     }
   } else if (wakeReasons.length === 0 && !githubDisabled) {
     // Even if skipPush, check whether unpushed commits remain so we never falsely report SILENT_OK
     const safety = verifyMechanicalPushSafe(rootDir);
     if (!safety.ok) {
+      observations.writer_ready = 'failed';
       wakeReasons.push(safety.reason);
     } else if (safety.ahead > 0 && !skipPush) {
       wakeReasons.push(`存在 ${safety.ahead} 个未推送到 origin/main 的本地提交`);
     }
   }
 
+  cycle.commit ??= runGit(['rev-parse', 'HEAD'], { cwd: rootDir }).stdout.trim();
+  if (cycle.remote && cycle.remote === cycle.commit) {
+    const final = verifyMechanicalPushSafe(rootDir);
+    const aligned = final.ok && !final.dirtyFiles.length && final.headSha === cycle.remote;
+    observations.writer_ready = aligned ? 'ok' : 'pending';
+    if (!aligned) wakeReasons.push('回读期间写入副本发生变化，保留现场待核对');
+  }
+  observations.public_index = observations.push_readback ? 'pending' : 'unavailable';
+  const maintenance = summarize({ observations, privateCounts, previous });
+  if (['pending', 'failed'].includes(maintenance.items.private_health.status)) wakeReasons.push('私有项目有待核事项');
   const status = wakeReasons.length > 0 ? 'WAKE' : 'SILENT_OK';
   const report = {
-    schema_version: 2,
+    schema_version: 2, cycle, maintenance,
     status,
     started_at: startedAt,
     finished_at: new Date().toISOString(),
@@ -1048,12 +1124,16 @@ export async function runPrecheck({
     wake_reasons: wakeReasons,
   };
 
+  return finishPrecheck(report, reportPath);
+}
+
+function finishPrecheck(report, reportPath) {
   if (reportPath) {
     mkdirSync(join(reportPath, '..'), { recursive: true });
     writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
   }
 
-  return { exitCode: wakeReasons.length > 0 ? 0 : 2, report };
+  return { exitCode: report.status === 'WAKE' ? 0 : 2, report };
 }
 
 async function main() {
@@ -1061,10 +1141,17 @@ async function main() {
   const skipPull = args.includes('--skip-pull');
   const skipRemoteInbox = args.includes('--skip-remote-inbox');
   const skipPush = args.includes('--skip-push');
+  // 只有完全省略角色才沿用原写端入口。缺值、重复和非法角色都不能写。
+  const roles = args.flatMap((arg, i) => {
+    if (arg === '--role') return [args[i + 1] ?? ''];
+    return arg.startsWith('--role=') ? [arg.slice(7)] : [];
+  });
+  const writerRole = roles.length === 0 ? 'writer' : roles.length === 1 ? roles[0] : '';
   const rpIdx = args.indexOf('--report');
   const reportPath = rpIdx >= 0 ? args[rpIdx + 1] : null;
 
   const { exitCode, report } = await runPrecheck({
+    writerRole,
     skipPull,
     skipRemoteInbox,
     skipPush,
