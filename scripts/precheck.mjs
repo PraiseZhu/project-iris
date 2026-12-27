@@ -872,13 +872,28 @@ export async function runPrecheck({
     wakeReasons.push(`下载前 MJ 条款门禁失败，已中止全部联网同步：${preMjRes.errors[0]}`);
   }
 
-  // 非写端直接返回，不执行收件、清理、拉取或写报告。
+  // 非写端只回报状态，不执行收件、清理、拉取或领取授权。
   const initial = runGit(['status', '--porcelain', '-z', '-uall'], { cwd: rootDir });
   const branch = runGit(['branch', '--show-current'], { cwd: rootDir });
+  // 显式跳过拉取时保留原有画廊断点恢复入口，其他本地修改仍须保全。
+  const resumeOnly = skipPull && parsePorcelainEntriesZ(initial.stdout, rootDir).every(({ path }) =>
+    isMechanicalAllowedPath(path) || isOwnManifestTmpFile(path) || isOwnPreviewQueueTmpFile(path)
+      || MEDIA_MANIFEST_SHARD_RE.test(path) || PREVIEW_QUEUE_SHARD_RE.test(path));
+  if (writerRole !== 'writer' || branch.status !== 0 || branch.stdout.trim() !== 'main' ||
+      initial.status !== 0 || (initial.stdout && !resumeOnly)) {
+    observations.writer_ready = 'pending';
+    return finishPrecheck({ schema_version: 2, status: 'WAKE', started_at: startedAt,
+      finished_at: new Date().toISOString(), actions, wake_reasons: [...wakeReasons, '写入副本未就绪，已停止全部 GitHub 操作，保留现场待核对'],
+      upstream_changed: [], docs_changed: false, inbox_collected: [], inbox_pending: [],
+      inbox_hosts: [], inbox_warnings: [], gallery_failures: [], push: { pushed: false, sha: null, ahead: 0 },
+      cycle, maintenance: summarize({ observations, privateCounts, previous }) }, reportPath);
+  }
+  observations.writer_ready = initial.stdout ? 'pending' : 'ok';
+
   // Mint PraiseBuild App token once in memory; if mint fails, STOP all GitHub operations immediately (#3)
   let appToken = null;
   let githubDisabled = networkBlockedByCompliance;
-  const needGithub = writerRole === 'writer' && (!skipPull || !skipPush) && !networkBlockedByCompliance;
+  const needGithub = (!skipPull || !skipPush) && !networkBlockedByCompliance;
   if (needGithub) {
     try {
       appToken = tokenProvider();
@@ -887,21 +902,6 @@ export async function runPrecheck({
       wakeReasons.push(`PraiseBuild App 令牌获取失败，已停止全部 GitHub 操作：${e.message.slice(0, 160)}`);
     }
   }
-
-  // 显式跳过拉取时保留原有画廊断点恢复入口，其他本地修改仍须保全。
-  const resumeOnly = skipPull && parsePorcelainEntriesZ(initial.stdout, rootDir).every(({ path }) =>
-    isMechanicalAllowedPath(path) || isOwnManifestTmpFile(path) || isOwnPreviewQueueTmpFile(path)
-      || MEDIA_MANIFEST_SHARD_RE.test(path) || PREVIEW_QUEUE_SHARD_RE.test(path));
-  if (writerRole !== 'writer' || branch.status !== 0 || branch.stdout.trim() !== 'main' ||
-      initial.status !== 0 || (initial.stdout && !resumeOnly)) {
-    observations.writer_ready = 'pending';
-    return { exitCode: 0, report: { schema_version: 2, status: 'WAKE', started_at: startedAt,
-      finished_at: new Date().toISOString(), actions, wake_reasons: [...wakeReasons, '写入副本未就绪，保留现场待核对'],
-      upstream_changed: [], docs_changed: false, inbox_collected: [], inbox_pending: [],
-      inbox_hosts: [], inbox_warnings: [], gallery_failures: [], push: { pushed: false, sha: null, ahead: 0 },
-      cycle, maintenance: summarize({ observations, privateCounts, previous }) } };
-  }
-  observations.writer_ready = initial.stdout ? 'pending' : 'ok';
 
   const gitAuthEnv = appToken ? buildGitAuthEnv(appToken) : process.env;
   const ghAuthEnv = appToken ? buildGhAuthEnv(appToken) : process.env;
@@ -1097,6 +1097,12 @@ export async function runPrecheck({
   }
 
   cycle.commit ??= runGit(['rev-parse', 'HEAD'], { cwd: rootDir }).stdout.trim();
+  if (cycle.remote && cycle.remote === cycle.commit) {
+    const final = verifyMechanicalPushSafe(rootDir);
+    const aligned = final.ok && !final.dirtyFiles.length && final.headSha === cycle.remote;
+    observations.writer_ready = aligned ? 'ok' : 'pending';
+    if (!aligned) wakeReasons.push('回读期间写入副本发生变化，保留现场待核对');
+  }
   observations.public_index = observations.push_readback ? 'pending' : 'unavailable';
   const maintenance = summarize({ observations, privateCounts, previous });
   if (['pending', 'failed'].includes(maintenance.items.private_health.status)) wakeReasons.push('私有项目有待核事项');
@@ -1118,12 +1124,16 @@ export async function runPrecheck({
     wake_reasons: wakeReasons,
   };
 
+  return finishPrecheck(report, reportPath);
+}
+
+function finishPrecheck(report, reportPath) {
   if (reportPath) {
     mkdirSync(join(reportPath, '..'), { recursive: true });
     writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
   }
 
-  return { exitCode: wakeReasons.length > 0 ? 0 : 2, report };
+  return { exitCode: report.status === 'WAKE' ? 0 : 2, report };
 }
 
 async function main() {

@@ -96,6 +96,13 @@ test('503 与另一源变更同轮：不启动半批，收件独立，恢复后�
   assert.equal(replay.report.inbox_pending.length, 1);
   assert.equal(replay.report.maintenance.items.upstream_batch.status, 'unchanged');
   assert.equal(git(copies.writer, 'rev-parse', 'HEAD'), head);
+  // 模拟已获准的独立整理结束，移走测试件，不触碰真实收件。
+  rmSync(join(copies.writer, 'inbox/one'), { recursive: true });
+  const restored = await run();
+  const health = maintenance({ copies, cache, cycle: restored.report.cycle });
+  for (const role of ['writer', 'query', 'review']) assert.equal(health.copies[role].relation, 'equal');
+  assert.equal(health.generation, first.generation);
+  assert.deepEqual(readFileSync(pointer), before);
 });
 
 test('实际预检到 CLI 回读，远端缺失、拒推、画廊失败和索引中断均不晋级', async t => {
@@ -201,6 +208,12 @@ test('缺摘要的同步结果不能推进，整批恢复必须匹配探测版�
   const partial = await run({ apiFetcher, syncBatch: async () => ({ summary: [], errors: [] }) });
   assert.equal(partial.report.maintenance.items.upstream_batch.status, 'failed');
   assert.equal(partial.report.push.pushed, false);
+  // 同步包与本地落盘彼此相符，但仍是探测前的旧版。
+  const stale = await run({ apiFetcher, syncBatch: async () => ({
+    summary: sources.map(({ id }) => ({ id, sha: 'a'.repeat(40), status: 'unchanged' })), errors: [],
+  }) });
+  assert.equal(stale.report.maintenance.items.upstream_batch.status, 'failed');
+  assert.equal(stale.report.push.pushed, false);
   const recovered = await run({ apiFetcher, syncBatch: async () => {
     put(copies.writer, 'upstream/state.json', { sources: Object.fromEntries(sources.map(s => [s.id, { sha }])) });
     return { summary: sources.map(({ id }) => ({ id, sha, status: 'updated' })), errors: [] };
@@ -212,4 +225,49 @@ test('缺摘要的同步结果不能推进，整批恢复必须匹配探测版�
   const replay = await run({ apiFetcher });
   assert.equal(replay.report.maintenance.items.upstream_batch.status, 'unchanged');
   assert.equal(replay.report.cycle.remote, recovered.report.cycle.remote);
+});
+
+test('机械文件恢复成功后按最终写端状态回报', async t => {
+  const { copies, run } = await fixture(t);
+  const path = 'upstream/state.json';
+  put(copies.writer, path, readFileSync(join(copies.writer, path), 'utf8') + '\n');
+  const { report, exitCode } = await run({ skipPull: true });
+  assert.equal(exitCode, 2);
+  assert.equal(report.push.pushed, true);
+  assert.equal(report.cycle.remote, git(copies.writer, 'rev-parse', 'HEAD'));
+  assert.equal(git(copies.writer, 'status', '--porcelain'), '');
+  assert.equal(report.maintenance.items.writer_ready.status, 'ok');
+});
+
+test('非写端及脏树提前退出仍写指定回执，不领取授权', async t => {
+  const { dir, run, copies } = await fixture(t);
+  const reportPath = join(dir, 'reports/precheck.json');
+  const args = ['scripts/precheck.mjs', '--role=review', '--skip-pull', '--skip-push', '--report', reportPath];
+  execFileSync(process.execPath, args);
+  const read = () => JSON.parse(readFileSync(reportPath));
+  assert.equal(read().maintenance.items.writer_ready.status, 'pending');
+  put(copies.writer, 'local', 'preserve');
+  let calls = 0;
+  const { report } = await run({ reportPath, tokenProvider() { calls++; } });
+  assert.equal(calls, 0);
+  assert.deepEqual(read(), report);
+  assert.equal(readFileSync(join(copies.writer, 'local'), 'utf8'), 'preserve');
+});
+
+test('干净写端授权失败时不访问来源，回读期间新增本地差异不能报就绪', async t => {
+  const { run, copies, head } = await fixture(t);
+  let calls = 0;
+  const blocked = await run({
+    tokenProvider() { calls++; throw new Error('denied'); },
+    apiFetcher() { calls++; },
+  });
+  assert.equal(calls, 1);
+  assert.equal(blocked.report.maintenance.items.writer_ready.status, 'failed');
+  const changed = await run({ readRemote() {
+    put(copies.writer, 'local', 'preserve');
+    return head;
+  } });
+  assert.equal(changed.exitCode, 0);
+  assert.equal(changed.report.maintenance.items.writer_ready.status, 'pending');
+  assert.equal(readFileSync(join(copies.writer, 'local'), 'utf8'), 'preserve');
 });
