@@ -31,7 +31,7 @@ import {
   verifyCardsAndGallerySync, verifyGalleryConsistency,
 } from '../scripts/build-gallery.mjs';
 import { fetchOfficialDocsSnapshot, htmlToPlainText } from '../scripts/fetch-official-docs.mjs';
-import { parseJokerfree, syncUpstreams } from '../scripts/sync-upstream.mjs';
+import { parseJokerfree, parseNereo, syncUpstreams } from '../scripts/sync-upstream.mjs';
 import {
   buildDirManifest, buildRemoteSafeRmCommand, checkDailyUpstreamChanges, classifySshFailure,
   collectInboxes, computeManifestDigest, isCompleteInboxItem, isMechanicalAllowedPath,
@@ -3126,4 +3126,43 @@ test('r3 P2: verifyCardsAndGallerySync(rootDir) 1-arg call passes on sharded rep
   const realSync = verifyCardsAndGallerySync(ROOT_DIR);
   assert.equal(realSync.ok, true, `1-arg verifyCardsAndGallerySync(ROOT_DIR) failed: ${realSync.errors.join('; ')}`);
   assert.deepEqual(realSync.errors, []);
+});
+
+test('#33 Nereo isolates invalid verbatim prompts before queuing media and restores corrected cases', async () => {
+  const rootDir = makeTempDir();
+  const source = { id: 'nereo-v9-prompts', repo: 'demo/nereo', sync: 'daily' };
+  const bad = { id: '055', prompt: 'A harbor --v 9\nStep 2: animate the waves', media_local: 'assets/55.jpg' };
+  const good = { id: '059', prompt: 'A mountain --v 9', media_local: 'assets/59.jpg' };
+  const run = (revision, cases, sourceId = source.id) => syncUpstreams({
+    rootDir, sourceId, shaProvider: () => revision.repeat(40),
+    parsers: {
+      [source.id]: (src, sha, date, manifest) => parseNereo(src, sha, date, manifest, { rawJson: { cases } }),
+      other: () => { throw new Error('other failed'); },
+    },
+  });
+  const checkIds = (ids) => {
+    assert.deepEqual(loadAllCards(rootDir).map(c => c.id), ids);
+    assert.deepEqual(loadPreviewQueue(rootDir).items.map(m => m.card_id), ids);
+  };
+  try {
+    mkdirSync(join(rootDir, 'upstream'));
+    writeFileSync(join(rootDir, 'upstream/manifest.json'), JSON.stringify({ sources: [source, { id: 'other', repo: 'demo/other' }] }));
+    const mixed = await run('a', [bad, good]);
+    assert.deepEqual(mixed.errors, []);
+    checkIds(['nereo-059']);
+    assert.equal(mixed.summary[0].rejected[0].id, 'nereo-055');
+    assert.match(mixed.summary[0].rejected[0].reason, /--v/);
+    const fixed = { ...bad, prompt: 'A harbor --v 9' };
+    const aborted = await run('b', [fixed, good], null);
+    assert.deepEqual(aborted.errors, ['other: other failed']);
+    checkIds(['nereo-059']);
+    assert.deepEqual((await run('b', [fixed, good])).errors, []);
+    checkIds(['nereo-055', 'nereo-059']);
+    assert.equal((await run('c', [bad])).errors.length, 1);
+    checkIds(['nereo-055', 'nereo-059']);
+    assert.deepEqual((await run('d', [bad, good])).errors, []);
+    checkIds(['nereo-059']);
+  } finally {
+    rmSync(rootDir, { recursive: true, force: true });
+  }
 });
