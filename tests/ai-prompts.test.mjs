@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import test from 'node:test';
 import { ROOT_DIR, writeJsonl } from '../scripts/lib/common.mjs';
+import { renderGalleryAndReadme } from '../scripts/build-gallery.mjs';
 import { isMechanicalAllowedPath } from '../scripts/precheck.mjs';
 import { queryResources } from '../scripts/query.mjs';
 import { parseXAiPrompts, syncUpstreams } from '../scripts/sync-upstream.mjs';
@@ -79,4 +80,37 @@ test('分类、结论、正文、重复 id、分差和报告链接错误均阻�
 test('机械推送只扩展 AI 提示词目录', () => {
   assert.equal(isMechanicalAllowedPath('data/ai-prompts/x-ai-prompts.jsonl'), true);
   for (const file of ['data/kits/a.json', 'docs/guide/a.md', 'scripts/a.mjs']) assert.equal(isMechanicalAllowedPath(file), false);
+});
+
+test('重建画廊后 README 保留两处入口并按清单统计许可', (t) => {
+  const { sources } = JSON.parse(readFileSync(join(ROOT_DIR, 'upstream/manifest.json'), 'utf8'));
+  const rootDir = setup(t, sources);
+  renderGalleryAndReadme({ rootDir });
+  const md = readFileSync(join(rootDir, 'README.md'), 'utf8');
+  assert.match(md, /^# Project Iris .*X 实战 AI 提示词/);
+  for (const section of ['4. 按需求找', '5. 给 AI 的入口']) {
+    const part = md.split('## ' + section)[1].split('\n## ')[0];
+    assert.ok(part.includes('[查 X 实战 AI 提示词](AGENTS.md#查-x-实战-ai-提示词)'));
+  }
+  const count = sources.filter((s) => s.license === null).length;
+  assert.ok(md.includes('其余 ' + count + ' 个上游源未声明开源许可'));
+});
+
+test('未知状态和非法 slug 不覆盖已有记录或推进同步版本', async (t) => {
+  const rootDir = setup(t);
+  const opts = { rootDir, shaProvider: () => sha, parsers: { [source.id]: () => parse() } };
+  assert.deepEqual((await syncUpstreams(opts)).errors, []);
+  const snapshot = () => ['upstream/state.json', 'data/ai-prompts/x-ai-prompts.jsonl']
+    .map((path) => readFileSync(join(rootDir, path), 'utf8'));
+  const before = snapshot();
+  for (const patch of [{ status: 'unknown' }, { status: null }, { slug: ' ' }, { slug: 123 }]) {
+    const seen = JSON.parse(read('state/seen.json'));
+    Object.assign(seen.entries[0], patch);
+    const { summary } = await syncUpstreams({
+      rootDir, shaProvider: () => 'b'.repeat(40),
+      parsers: { [source.id]: () => parse((path) => path === 'state/seen.json' ? JSON.stringify(seen) : read(path)) },
+    });
+    assert.equal(summary[0].status, 'error');
+    assert.deepEqual(snapshot(), before);
+  }
 });

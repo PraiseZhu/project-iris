@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  AI_PROMPT_CATEGORIES, DEFAULT_MANIFEST_SHARD_LIMIT, ROOT_DIR, curlText, detectModelVersion, extractMjRules, extractParamsFromPrompt,
+  AI_PROMPT_CATEGORIES, AI_PROMPT_STATUSES, DEFAULT_MANIFEST_SHARD_LIMIT, ROOT_DIR, curlText, detectModelVersion, extractMjRules, extractParamsFromPrompt,
   fetchTextSafeAsync, ghApiJson, githubRawUrl, isAllowedAssetUrl,
   isBlockedMjHost, listJsonlFiles, loadManifest, loadPreviewQueue, loadState, readJsonl,
   saveState, todayShanghai, writePreviewQueue, writeJsonl, writeShardedJsonl,
@@ -1565,7 +1565,11 @@ export async function parseXAiPrompts(source, sha, verifiedAt, manifest, {
   for (const [key, status] of [['entries', null], ['rejectedEntries', 'rejected'], ['watchlistEntries', 'watchlist']]) {
     if (!Array.isArray(seen?.[key])) throw new Error('seen.json 缺少列表 ' + key);
     for (const item of seen[key]) {
-      if (!item?.slug || !AI_PROMPT_CATEGORIES.includes(item.category)) throw new Error('seen.json 条目缺少 slug 或分类无效');
+      if (typeof item?.slug !== 'string' || !item.slug.trim() || !AI_PROMPT_CATEGORIES.includes(item.category)) {
+        throw new Error('seen.json 条目缺少 slug 或分类无效');
+      }
+      const resolvedStatus = status ?? item.status;
+      if (!AI_PROMPT_STATUSES.includes(resolvedStatus)) throw new Error('seen.json 条目状态无效：' + item.slug);
       const prev = entries.get(item.slug);
       const benchmark = status ? item : item.benchmark;
       const reportPath = benchmark?.reportPath;
@@ -1574,7 +1578,7 @@ export async function parseXAiPrompts(source, sha, verifiedAt, manifest, {
       }
       entries.set(item.slug, {
         id: source.id + '-' + item.slug, type: 'ai_prompt', title: item.title, category: item.category,
-        status: status ?? item.status, text: null, benchmark: { delta: benchmark.delta },
+        status: resolvedStatus, text: null, benchmark: { delta: benchmark.delta },
         short_summary: benchmark.shortSummary ?? prev?.short_summary ?? benchmark.reason ?? null,
         source_url: item.sourceUrl ?? prev?.source_url ?? null,
         report_url: 'https://github.com/' + source.repo + '/blob/' + sha + '/' + reportPath,
