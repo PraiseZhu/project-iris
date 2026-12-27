@@ -58,7 +58,13 @@ export function inspectCopy(root, remote) {
     const info = { head, dirty, main: branch === 'main' };
     if (dirty || !info.main) return { ...info, status: 'pending' };
     if (!sha(remote)) return { ...info, status: 'unavailable' };
-    const base = git(root, 'merge-base', head, remote);
+    let base;
+    try {
+      base = git(root, 'merge-base', head, remote);
+    } catch {
+      // 独立副本可能尚未拉取远端提交，仍保留已核实的本地状态。
+      return { ...info, status: 'unavailable' };
+    }
     const relation = head === remote ? 'equal' : base === head ? 'behind' : base === remote ? 'ahead' : 'diverged';
     return { ...info, relation, status: relation === 'equal' ? 'ok' : 'pending' };
   } catch {

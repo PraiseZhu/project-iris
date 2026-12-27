@@ -356,3 +356,34 @@ test('审核副本必须是独立的 Git 顶层目录，子目录和非仓库不
     assert.equal(result.retain_previous, true);
   }
 });
+
+test('审核副本未拉取新提交不阻塞新代，查询副本未拉齐时仍保留旧代', async t => {
+  const { copies, cache, run, head } = await fixture(t);
+  const options = { root: copies.query, cache };
+  const previous = build(options);
+  assert.equal(previous.status, 'ok');
+  const path = 'data/lexicon/rockbenben-lexicon-p01.jsonl';
+  const row = JSON.parse(readFileSync(join(copies.writer, path), 'utf8'));
+  put(copies.writer, path, JSON.stringify({ ...row, id: 'updated-entry' }) + '\n');
+  const { report } = await run();
+  assert.equal(report.push.pushed, true, report.wake_reasons.join(','));
+  const { cycle } = report;
+  assert.notEqual(cycle.remote, head);
+  const stale = maintenance({ copies, cache, cycle });
+  assert.equal(stale.copies.query.status, 'unavailable');
+  assert.equal(stale.generation, null);
+  assert.equal(stale.retain_previous, true);
+
+  git(copies.query, 'pull', '-q', '--ff-only', 'origin', 'main');
+  const current = build(options);
+  assert.equal(current.status, 'ok');
+  assert.notEqual(current.generation, previous.generation);
+  assert.equal(git(copies.review, 'rev-parse', 'HEAD'), head);
+  assert.throws(() => git(copies.review, 'cat-file', '-e', cycle.remote));
+  const result = maintenance({ copies, cache, cycle });
+  assert.equal(result.items.writer_ready.status, 'ok');
+  assert.deepEqual(result.copies.review, { head, dirty: false, main: true, status: 'unavailable' });
+  assert.equal(result.items.public_index.status, 'ok');
+  assert.equal(result.generation, current.generation);
+  assert.equal(result.retain_previous, false);
+});
