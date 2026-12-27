@@ -300,3 +300,59 @@ test('首次自检允许空历史和空周期，保留八项及未知时间', ()
     assert.equal(report.retain_previous, true);
   }
 });
+
+test('默认日更在画廊失败后续跑机械改动，混入非机械差异则保全', async t => {
+  const { run, copies: { writer }, sources, head } = await fixture(t);
+  const sha = 'd'.repeat(40);
+  const state = 'upstream/state.json';
+  const options = {
+    apiFetcher: () => ({ object: { sha } }),
+    syncBatch: async () => {
+      put(writer, state, { sources: Object.fromEntries(sources.map(s => [s.id, { sha }])) });
+      return { summary: sources.map(({ id }) => ({ id, sha, status: 'updated' })), errors: [] };
+    },
+  };
+  const first = await run({ ...options, galleryBuilder: async () => ({
+    failed: 1, failures: ['fixture'], failedBySource: { [sources[0].id]: 1 },
+    downloaded: 0, totalMediaCount: 0, totalMediaMB: 0,
+  }) });
+  assert.equal(first.report.maintenance.items.gallery.status, 'failed');
+  assert.equal(first.report.push.pushed, false);
+  const retained = readFileSync(join(writer, state));
+  assert.equal(JSON.parse(retained).sources[sources[0].id].pending_media_failures, 1);
+  assert.equal(git(writer, 'status', '--porcelain'), 'M upstream/state.json');
+  put(writer, 'local-note', 'preserve');
+  assert.equal((await run(options)).report.maintenance.items.writer_ready.status, 'pending');
+  assert.deepEqual(readFileSync(join(writer, state)), retained);
+  assert.equal(readFileSync(join(writer, 'local-note'), 'utf8'), 'preserve');
+  rmSync(join(writer, 'local-note'));
+  let calls = 0;
+  const second = await run({ ...options, galleryBuilder: opts => {
+    calls++;
+    return buildGallery(opts);
+  } });
+  assert.equal(calls, 1);
+  assert.equal(second.exitCode, 2, second.report.wake_reasons.join(','));
+  assert.ok(second.report.actions.includes('ff-only pull 正常'));
+  assert.equal(second.report.push.pushed, true);
+  assert.notEqual(second.report.cycle.remote, head);
+  assert.equal(second.report.cycle.remote, git(writer, 'rev-parse', 'HEAD'));
+  assert.equal(git(writer, 'status', '--porcelain'), '');
+});
+
+test('审核副本必须是独立的 Git 顶层目录，子目录和非仓库不能放行新代', async t => {
+  const { copies, cache, run, dir } = await fixture(t);
+  const { report: { cycle } } = await run();
+  const index = build({ root: copies.query, cache });
+  assert.equal(index.status, 'ok');
+  assert.equal(maintenance({ copies, cache, cycle }).generation, index.generation);
+  const plain = join(dir, 'plain');
+  mkdirSync(plain);
+  for (const review of [join(copies.writer, 'data'), plain]) {
+    const result = maintenance({ copies: { ...copies, review }, cache, cycle });
+    assert.equal(result.items.writer_ready.status, 'failed');
+    assert.notEqual(result.items.public_index.status, 'ok');
+    assert.equal(result.generation, null);
+    assert.equal(result.retain_previous, true);
+  }
+});

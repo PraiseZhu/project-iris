@@ -875,8 +875,8 @@ export async function runPrecheck({
   // 非写端只回报状态，不执行收件、清理、拉取或领取授权。
   const initial = runGit(['status', '--porcelain', '-z', '-uall'], { cwd: rootDir });
   const branch = runGit(['branch', '--show-current'], { cwd: rootDir });
-  // 显式跳过拉取时保留原有画廊断点恢复入口，其他本地修改仍须保全。
-  const resumeOnly = skipPull && parsePorcelainEntriesZ(initial.stdout, rootDir).every(({ path }) =>
+  // 默认日更也要续跑上轮留下的机械改动，混入其他本地修改则保全待审。
+  const resumeOnly = parsePorcelainEntriesZ(initial.stdout, rootDir).every(({ path }) =>
     isMechanicalAllowedPath(path) || isOwnManifestTmpFile(path) || isOwnPreviewQueueTmpFile(path)
       || MEDIA_MANIFEST_SHARD_RE.test(path) || PREVIEW_QUEUE_SHARD_RE.test(path));
   if (writerRole !== 'writer' || branch.status !== 0 || branch.stdout.trim() !== 'main' ||

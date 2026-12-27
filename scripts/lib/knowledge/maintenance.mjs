@@ -77,8 +77,9 @@ export function maintenance(input) {
   for (const role of roles) {
     try {
       const root = realpathSync(copies?.[role]);
-      roots.add(root);
       checked[role] = inspectCopy(root, cycle.remote);
+      // 只有通过 Git 顶层校验的副本才会返回提交号，子目录不能充当独立副本。
+      if (checked[role].head && checked[role].status !== 'failed') roots.add(root);
     } catch {
       checked[role] = { status: 'unavailable' };
     }
