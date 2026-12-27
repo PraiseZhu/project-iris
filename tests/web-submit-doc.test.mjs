@@ -119,6 +119,13 @@ test('五份说明均认可按片授权核对通过，且保留一次一单、�
   }
 });
 
+test('网页代点的按片授权仅限图片，网页视频仍须用户当次明确授权', () => {
+  const content = readFileSync(join(ROOT_DIR, 'AGENTS.md'), 'utf8');
+  const web = content.split(/\r?\n/).find((line) => line.includes('**网页代点**'));
+  assert.ok(web?.includes(ALLOW_PHRASE), '网页代点须保留图片按片授权');
+  assert.match(web, /按片授权仅适用于出图和网页图片编辑。网页生成视频（包括图生视频）仍须用户当次明确授权。/);
+});
+
 test('双通道总述均认可按片授权核对通过，不再限定 Mivo 仅认用户当次要求', () => {
   for (const rel of ['AGENTS.md', 'docs/guide/kits.md', 'docs/spec/00-overview.md']) {
     const content = readFileSync(join(ROOT_DIR, rel), 'utf8');
