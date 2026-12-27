@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  AI_PROMPT_CATEGORIES, AI_PROMPT_STATUSES,
   CARD_TYPES, MODEL_VERSIONS, ROOT_DIR, SPEC_OVERVIEW_PATH,
   extractMjRules, listJsonlFiles, readJsonl,
 } from './lib/common.mjs';
@@ -244,11 +245,28 @@ export function validateLexiconRecord(entry) {
   return errors;
 }
 
+export function validateAiPromptRecord(row) {
+  const errors = [];
+  if (!row || typeof row.id !== 'string' || !row.id.trim()) return ['缺少提示词 id'];
+  if (row.type !== 'ai_prompt') errors.push('type 须为 ai_prompt');
+  if (!AI_PROMPT_CATEGORIES.includes(row.category)) errors.push('无效 category');
+  if (!AI_PROMPT_STATUSES.includes(row.status)) errors.push('无效 status');
+  if (!Number.isFinite(row.benchmark?.delta)) errors.push('benchmark.delta 须为数字');
+  if (!/^https:\/\/github\.com\/MagicLizi\/x-ai-prompts\/blob\/[a-f0-9]{40}\/benchmarks\/reports\/[\w.-]+\.md$/.test(row.report_url)) {
+    errors.push('report_url 须指向上游固定提交的报告');
+  }
+  if (row.status === 'accepted' && !(typeof row.text === 'string' && row.text.trim()) && row.text_missing !== true) {
+    errors.push('收录条缺 text 或 text_missing');
+  }
+  return errors.map((error) => row.id + ': ' + error);
+}
+
 export function validateDataDir(rootDir = ROOT_DIR) {
   const errors = [];
   const seenCardIds = new Set();
   let cardCount = 0;
   let lexiconCount = 0;
+  let aiPromptCount = 0;
   const specPath = join(rootDir, 'docs/spec/00-overview.md');
   const rules = existsSync(specPath)
     ? extractMjRules(specPath)
@@ -295,18 +313,31 @@ export function validateDataDir(rootDir = ROOT_DIR) {
     }
   }
 
-  return { errors, cardCount, lexiconCount };
+  const promptIds = new Set();
+  for (const file of listJsonlFiles(join(rootDir, 'data/ai-prompts'))) {
+    try {
+      for (const row of readJsonl(file)) {
+        aiPromptCount++;
+        if (promptIds.has(row?.id)) errors.push(file + ': 重复提示词 id=' + row.id);
+        promptIds.add(row?.id);
+        for (const error of validateAiPromptRecord(row)) errors.push(file + ': ' + error);
+      }
+    } catch (e) {
+      errors.push(file + ': JSONL 解析失败 (' + e.message + ')');
+    }
+  }
+  return { errors, cardCount, lexiconCount, aiPromptCount };
 }
 
 function main() {
   const rootDir = process.argv[2] || ROOT_DIR;
-  const { errors, cardCount, lexiconCount } = validateDataDir(rootDir);
+  const { errors, cardCount, lexiconCount, aiPromptCount } = validateDataDir(rootDir);
   if (errors.length > 0) {
     console.error(`[validate-cards] 失败（展示前 ${errors.length} 处错误）：`);
     for (const err of errors) console.error(`  - ${err}`);
     process.exit(1);
   }
-  console.log(`[validate-cards] 通过：资源卡 ${cardCount} 张，词条 ${lexiconCount} 条（含 video_prompt 全量预检）`);
+  console.log(`[validate-cards] 通过：资源卡 ${cardCount} 张，词条 ${lexiconCount} 条，AI 提示词 ${aiPromptCount} 条（含 video_prompt 全量预检）`);
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {

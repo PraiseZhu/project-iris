@@ -3,10 +3,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  DEFAULT_MANIFEST_SHARD_LIMIT, ROOT_DIR, curlText, detectModelVersion, extractMjRules, extractParamsFromPrompt,
+  AI_PROMPT_CATEGORIES, AI_PROMPT_STATUSES, DEFAULT_MANIFEST_SHARD_LIMIT, ROOT_DIR, curlText, detectModelVersion, extractMjRules, extractParamsFromPrompt,
   fetchTextSafeAsync, ghApiJson, githubRawUrl, isAllowedAssetUrl,
   isBlockedMjHost, listJsonlFiles, loadManifest, loadPreviewQueue, loadState, readJsonl,
-  saveState, todayShanghai, writePreviewQueue, writeShardedJsonl,
+  saveState, todayShanghai, writePreviewQueue, writeJsonl, writeShardedJsonl,
 } from './lib/common.mjs';
 
 import { preflightPrompt } from './preflight.mjs';
@@ -1519,7 +1519,88 @@ async function parseSuperduperai(source, sha, verifiedAt, manifest) {
   return { cards, lexicon: [], mediaQueue: [] };
 }
 
+function indexPromptSections(md) {
+  const sections = new Map();
+  let blocks = [];
+  let report;
+  let fence;
+  let body;
+  function flush() {
+    if (report && blocks.length) sections.set(report, blocks.join('\n\n'));
+  }
+  for (const line of md.split(/\r?\n/)) {
+    if (fence) {
+      if (line.trim() === fence) {
+        if (body?.length) blocks.push(body.join('\n').trim());
+        fence = null;
+      } else body?.push(line);
+      continue;
+    }
+    const start = line.match(/^\s*(`{3,})(.*)$/);
+    if (start) {
+      fence = start[1];
+      body = start[2].trim() === 'text' ? [] : null;
+    } else if (/^##\s+\d+\.\s/.test(line)) {
+      flush();
+      blocks = [];
+      report = null;
+    } else {
+      report ??= line.match(/benchmarks\/reports\/([\w.-]+\.md)\)/)?.[1];
+    }
+  }
+  flush();
+  return sections;
+}
+
+export async function parseXAiPrompts(source, sha, verifiedAt, manifest, {
+  ghEnv = process.env,
+  read = (path) => {
+    const file = ghApiJson('repos/' + source.repo + '/contents/' + path + '?ref=' + sha, { env: ghEnv });
+    if (file.encoding !== 'base64' || !file.content) throw new Error('上游文件缺失或无法读取：' + path);
+    return Buffer.from(file.content, 'base64').toString('utf8');
+  },
+} = {}) {
+  const seen = JSON.parse(await read('state/seen.json'));
+  const entries = new Map();
+  for (const [key, status] of [['entries', null], ['rejectedEntries', 'rejected'], ['watchlistEntries', 'watchlist']]) {
+    if (!Array.isArray(seen?.[key])) throw new Error('seen.json 缺少列表 ' + key);
+    for (const item of seen[key]) {
+      if (typeof item?.slug !== 'string' || !item.slug.trim() || !AI_PROMPT_CATEGORIES.includes(item.category)) {
+        throw new Error('seen.json 条目缺少 slug 或分类无效');
+      }
+      const resolvedStatus = status ?? item.status;
+      if (!AI_PROMPT_STATUSES.includes(resolvedStatus)) throw new Error('seen.json 条目状态无效：' + item.slug);
+      const prev = entries.get(item.slug);
+      const benchmark = status ? item : item.benchmark;
+      const reportPath = benchmark?.reportPath;
+      if (!/^benchmarks\/reports\/[\w.-]+\.md$/.test(reportPath) || !Number.isFinite(benchmark.delta)) {
+        throw new Error('seen.json 实测数据无效：' + item.slug);
+      }
+      entries.set(item.slug, {
+        id: source.id + '-' + item.slug, type: 'ai_prompt', title: item.title, category: item.category,
+        status: resolvedStatus, text: null, benchmark: { delta: benchmark.delta },
+        short_summary: benchmark.shortSummary ?? prev?.short_summary ?? benchmark.reason ?? null,
+        source_url: item.sourceUrl ?? prev?.source_url ?? null,
+        report_url: 'https://github.com/' + source.repo + '/blob/' + sha + '/' + reportPath,
+      });
+    }
+  }
+  if (!entries.size) throw new Error('seen.json 合并后为空');
+  const aiPrompts = [...entries.values()];
+  for (const category of AI_PROMPT_CATEGORIES) {
+    const accepted = aiPrompts.filter((row) => row.category === category && row.status === 'accepted');
+    if (!accepted.length) continue;
+    const sections = indexPromptSections(await read('prompts/' + category + '.md'));
+    for (const row of accepted) {
+      row.text = sections.get(row.report_url.split('/').at(-1)) || null;
+      if (!row.text) row.text_missing = true;
+    }
+  }
+  return { cards: [], lexicon: [], mediaQueue: [], aiPrompts };
+}
+
 export const PARSERS = {
+  'x-ai-prompts': parseXAiPrompts,
   'nereo-v9-prompts': parseNereo,
   'jessemetcalfe-realism': parseJessemetcalfe,
   'mia-style-atlas': parseMia,
@@ -1582,7 +1663,10 @@ export async function syncUpstreams({
       const prev = state.sources?.[source.id];
       const hasCardFile = listJsonlFiles(join(rootDir, 'data/cards')).some((f) => f.includes(`/${source.id}`));
       const hasLexFile = listJsonlFiles(join(rootDir, 'data/lexicon')).some((f) => f.includes(`/${source.id}`));
-      const unchanged = !force && prev?.sha === sha && (hasCardFile || hasLexFile);
+      const hasOutput = source.kind === 'ai-prompt'
+        ? existsSync(join(rootDir, 'data/ai-prompts', source.id + '.jsonl'))
+        : hasCardFile || hasLexFile;
+      const unchanged = !force && prev?.sha === sha && hasOutput;
       if (unchanged) {
         console.log(`[sync] 跳过未变更源：${source.id} (${sha.slice(0, 7)})`);
         summary.push({ id: source.id, sha, status: 'unchanged' });
@@ -1590,14 +1674,19 @@ export async function syncUpstreams({
       }
 
       console.log(`[sync] 解析 ${source.id} (${source.repo}@${sha.slice(0, 7)})...`);
-      const { cards, lexicon, mediaQueue, rejected } = await parser(source, sha, verifiedAt, manifest, { ghEnv });
-      if (cards.length === 0 && lexicon.length === 0) {
+      const { cards, lexicon, mediaQueue, rejected, aiPrompts = [] } = await parser(source, sha, verifiedAt, manifest, { ghEnv });
+      if (cards.length === 0 && lexicon.length === 0 && aiPrompts.length === 0) {
         throw new Error('解析结果为空（上游结构可能已变更）');
       }
 
-      stagedUpdates.push({ source, sha, cards, lexicon, mediaQueue });
+      stagedUpdates.push({ source, sha, cards, lexicon, mediaQueue, aiPrompts });
+      const counts = aiPrompts.length ? {
+        ai_prompts: aiPrompts.length,
+        text_missing: aiPrompts.filter((row) => row.text_missing).length,
+      } : {};
+      if (aiPrompts.length) console.log('  AI 提示词 ' + counts.ai_prompts + ' 条，缺正文 ' + counts.text_missing + ' 条');
       console.log(`  ✓ ${source.id}: cards=${cards.length}, lexicon=${lexicon.length}, media=${mediaQueue.length}`);
-      summary.push({ id: source.id, sha, status: dryRun ? 'dry-run' : 'staged', cards: cards.length, lexicon: lexicon.length, media: mediaQueue.length, ...(rejected?.length ? { rejected } : {}) });
+      summary.push({ id: source.id, sha, status: dryRun ? 'dry-run' : 'staged', cards: cards.length, lexicon: lexicon.length, media: mediaQueue.length, ...counts, ...(rejected?.length ? { rejected } : {}) });
     } catch (e) {
       console.error(`  ✗ ${source.id}: ${e.message}`);
       errors.push(`${source.id}: ${e.message}`);
@@ -1610,7 +1699,7 @@ export async function syncUpstreams({
     const cardsDir = join(rootDir, 'data/cards');
     const lexDir = join(rootDir, 'data/lexicon');
     for (const upd of stagedUpdates) {
-      const { source, sha, cards, lexicon, mediaQueue } = upd;
+      const { source, sha, cards, lexicon, mediaQueue, aiPrompts } = upd;
       if (cards.length > 0) {
         const prevPreviews = new Map();
         const prevMultiPreviews = new Map();
@@ -1635,6 +1724,7 @@ export async function syncUpstreams({
       if (lexicon.length > 0) {
         writeShardedJsonl(lexDir, source.id, lexicon);
       }
+      if (aiPrompts.length) writeJsonl(join(rootDir, 'data/ai-prompts', source.id + '.jsonl'), aiPrompts);
       queueBySource.set(source.id, mediaQueue);
       state.sources[source.id] = {
         repo: source.repo,
@@ -1642,6 +1732,7 @@ export async function syncUpstreams({
         sha,
         cards: cards.length,
         lexicon: lexicon.length,
+        ...(aiPrompts.length ? { ai_prompts: aiPrompts.length } : {}),
         media_candidates: mediaQueue.length,
         synced_at: new Date().toISOString(),
       };
@@ -1651,7 +1742,9 @@ export async function syncUpstreams({
 
     // Write preview-queue first, then commit state.json last so an interrupted queue write never advances state SHA
     const mergedQueue = [...queueBySource.values()].flat();
-    writePreviewQueue(rootDir, mergedQueue, { updatedAt: new Date().toISOString(), shardLimit });
+    if (stagedUpdates.some(({ source }) => source.kind !== 'ai-prompt')) {
+      writePreviewQueue(rootDir, mergedQueue, { updatedAt: new Date().toISOString(), shardLimit });
+    }
     state.updated_at = new Date().toISOString();
     saveState(state, statePath);
   } else if (!dryRun && errors.length > 0) {

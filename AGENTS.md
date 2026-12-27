@@ -46,6 +46,20 @@ node scripts/query.mjs "写实 光影" --version v9 --has-preview --json
 - `--limit <数量>`（默认 10）
 - `--json`（输出机器可读 JSON）
 
+## 查 X 实战 AI 提示词
+
+Iris 每日从 [MagicLizi/x-ai-prompts](https://github.com/MagicLizi/x-ai-prompts) 同步到 `data/ai-prompts/`。显式指定 `--type ai_prompt` 才查这批记录。它们不参与默认 MJ 查询、预检、网页配方或风格套装。
+
+```sh
+node scripts/query.mjs "去 AI 味" --type ai_prompt --category writing --json
+node scripts/query.mjs --type ai_prompt --category coding --status watchlist
+node scripts/query.mjs --type ai_prompt --category gamedev --status rejected
+```
+
+`--category` 可选编程 `coding`、视觉 `visual`、游戏开发 `gamedev`、写作 `writing`，省略时查全部分类。`--status` 默认只查收录 `accepted`，也可查观望 `watchlist` 或淘汰 `rejected`。结果按盲测分差 `delta` 降序排列。用 `report_url` 查看对应版本的报告，`source_url` 为空表示上游未提供原帖链接。收录条标有 `text_missing` 时请回上游核对正文。
+
+上游未声明开源许可。仅自用，按各源许可。只收提示词正文、实测摘要和出处，不复制报告或配图，版权归原作者。
+
 ## 3. 为网页版准备图片配方
 
 在 Iris 根目录执行。下方每条命令都只返回 JSON。图片按本次用户提供的顺序从 1 编号，命令不读取上传文件。先核对实际图片和用途，不把文件名、URL、私有路径或 Cindy 媒体标识拼进提示词。

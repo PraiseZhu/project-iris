@@ -4,6 +4,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  AI_PROMPT_CATEGORIES, AI_PROMPT_STATUSES, loadAllAiPrompts,
   ROOT_DIR, SPEC_OVERVIEW_PATH, extractMjRules, loadAllCards, loadAllLexicon,
 } from './lib/common.mjs';
 import { queryKitRecipe } from './kits.mjs';
@@ -94,6 +95,8 @@ export function queryResources(
   queryText = '',
   {
     type = null,
+    category = null,
+    status = null,
     version = null,
     tag = null,
     hasPreview = false,
@@ -104,6 +107,21 @@ export function queryResources(
     rules = null,
   } = {},
 ) {
+  if (type === 'ai_prompt') {
+    if (category !== null && !AI_PROMPT_CATEGORIES.includes(category)) throw new Error('未知提示词分类');
+    if (status !== null && !AI_PROMPT_STATUSES.includes(status)) throw new Error('未知实测结论');
+    const keywords = queryText.toLowerCase().split(/\s+/).filter(Boolean);
+    const rows = loadAllAiPrompts(rootDir).filter((row) => {
+      if (row.status !== (status ?? 'accepted') || (category && row.category !== category)) return false;
+      const text = [row.title, row.text, row.short_summary, row.id].join(' ').toLowerCase();
+      return keywords.every((word) => text.includes(word));
+    }).sort((a, b) => b.benchmark.delta - a.benchmark.delta);
+    return {
+      total_matched: rows.length,
+      results: rows.slice(0, limit).map((row) => ({ ...row, delta: row.benchmark.delta })),
+    };
+  }
+  if (category !== null || status !== null) throw new Error('--category 和 --status 仅用于 --type ai_prompt');
   const isLexicon = type === 'lexicon';
   const items = isLexicon ? loadAllLexicon(rootDir) : loadAllCards(rootDir);
   const terms = String(queryText || '').trim().split(/\s+/).filter(Boolean);
@@ -223,7 +241,10 @@ function parseCli(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === '--type' && argv[i + 1]) opts.type = argv[++i];
-    else if (a === '--version' && argv[i + 1]) opts.version = argv[++i];
+    else if (a === '--category' || a === '--status') {
+      if (!argv[i + 1] || argv[i + 1].startsWith('--')) throw new Error(a + ' 缺少参数');
+      opts[a.slice(2)] = argv[++i];
+    } else if (a === '--version' && argv[i + 1]) opts.version = argv[++i];
     else if (a === '--tag' && argv[i + 1]) opts.tag = argv[++i];
     else if (a === '--limit' && argv[i + 1]) opts.limit = Number(argv[++i]) || 10;
     else if (a === '--target') {
@@ -299,6 +320,14 @@ function main() {
     }
     console.log(`命中 ${out.total_matched} 条，展示前 ${out.results.length} 条（查询="${q}"${opts.type ? ` type=${opts.type}` : ''}${opts.version ? ` version=${opts.version}` : ''}${opts.target ? ` target=${opts.target}` : ''}）：\n`);
     for (const [idx, r] of out.results.entries()) {
+      if (opts.type === 'ai_prompt') {
+        console.log(idx + 1 + '. [' + r.category + ' | ' + r.status + ' | Δ ' + r.delta + '] ' + r.title);
+        console.log(r.short_summary || '暂无摘要');
+        console.log(r.text || '暂无正文');
+        console.log('出处：' + (r.source_url || '上游未提供'));
+        console.log('实测报告：' + r.report_url);
+        continue;
+      }
       if (opts.type === 'lexicon') {
         console.log(`${idx + 1}. [${r.category || '词条'}] ${r.term_zh || ''} / ${r.term_en || ''} (${r.source?.repo})`);
         if (r.description) console.log(`   ${r.description.slice(0, 120)}`);

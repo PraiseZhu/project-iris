@@ -1,9 +1,9 @@
-# Project Iris — Midjourney 资源库
+# Project Iris — Midjourney 资源库与 X 实战 AI 提示词
 
-> **许可声明：仅自用，按各源许可。本仓自 2026-12-24 起公开。9 个开源/CC 许可原文与适用范围见 [docs/licenses/THIRD_PARTY_NOTICES.md](docs/licenses/THIRD_PARTY_NOTICES.md)。其余 10 个上游源未声明开源许可，相关内容的版权归原作者，本仓不授予这些内容任何使用许可。**
+> **许可声明：仅自用，按各源许可。本仓自 2026-12-24 起公开。9 个开源/CC 许可原文与适用范围见 [docs/licenses/THIRD_PARTY_NOTICES.md](docs/licenses/THIRD_PARTY_NOTICES.md)。其余 11 个上游源未声明开源许可，相关内容的版权归原作者，本仓不授予这些内容任何使用许可。**
 > **合规声明：本库与维护伙伴绝不自动化访问 `midjourney.com` / `cdn.midjourney.com` / Discord MJ；仅允许每日最多 1 次从 `docs.midjourney.com` 拉取纯文字官方规范快照。**
 
-当前基准：**Midjourney V9**（默认） · **Niji 8** · **Video V1** ｜ 资源卡 **11741** 张（V9 原生原文 **81** 张 · 规范与跨模型参考 **102** 张） · 词条 **11069** 条 · 本地缩略图 **2843** 张（145.58 MB） · 上游源 **19** 个（每日跟踪 10 / 一次性收录 9）
+当前基准：**Midjourney V9**（默认） · **Niji 8** · **Video V1** ｜ 资源卡 **11741** 张（V9 原生原文 **81** 张 · 规范与跨模型参考 **102** 张） · 词条 **11069** 条 · 本地缩略图 **2843** 张（145.58 MB） · 上游源 **20** 个（每日跟踪 11 / 一次性收录 9）
 
 ---
 
@@ -59,6 +59,7 @@
 
 | 需求场景 | 推荐查询命令 / 入口 |
 |---|---|
+| [查 X 实战 AI 提示词](AGENTS.md#查-x-实战-ai-提示词) | `node scripts/query.mjs "去 AI 味" --type ai_prompt --category writing` |
 | 找赛博朋克 / 人像风格码 | `node scripts/query.mjs "赛博朋克 人像" --type sref` |
 | 找 V9 原生写实/商业提示词 | `node scripts/query.mjs "写实 摄影" --version v9 --has-preview` |
 | 找首尾帧转场模板（`--end`） | `node scripts/query.mjs "转场" --type keyframe` |
@@ -69,6 +70,7 @@
 
 ## 5. 给 AI 的入口
 
+- [查 X 实战 AI 提示词](AGENTS.md#查-x-实战-ai-提示词)，按分类、盲测结论筛选并查看分差与出处。
 - **总入口**：[AGENTS.md](AGENTS.md)（查资源、校验 Prompt、写 inbox、MJ 条款红线）
 - **官方规范卡（7 张，含常用创作流程索引）**：[00-overview.md](docs/spec/00-overview.md)（含 `mj-rules` 机器可读规则块） · [01-image-params.md](docs/spec/01-image-params.md) · [02-style-reference.md](docs/spec/02-style-reference.md) · [03-video.md](docs/spec/03-video.md) · [04-niji.md](docs/spec/04-niji.md) · [05-editor.md](docs/spec/05-editor.md) · [06-removed-and-pitfalls.md](docs/spec/06-removed-and-pitfalls.md)
 - **选用建议（经验参考）**：[tips.md](docs/guide/tips.md)（含 `mj-tips` 机读块；预检只提示不拦截，实测统计 `node scripts/tips.mjs report`）

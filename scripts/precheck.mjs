@@ -26,6 +26,7 @@ const REMOTE_INBOX_REL = 'AI-Agent/Claude/projects/Project Iris/inbox';
 export const MECHANICAL_ALLOWED_PREFIXES = Object.freeze([
   'data/cards/',
   'data/lexicon/',
+  'data/ai-prompts/',
   'data/preview-queue.json',
   'media/styles/',
   'media/frames/',

@@ -281,6 +281,19 @@
       "image_hosts": [],
       "preview_quota": 0,
       "notes": "Video V1 提示词合集样例"
+    },
+    {
+      "id": "x-ai-prompts",
+      "repo": "MagicLizi/x-ai-prompts",
+      "default_branch": "main",
+      "include": ["state/seen.json", "prompts/*.md"],
+      "sync": "daily",
+      "license": null,
+      "private_only": true,
+      "kind": "ai-prompt",
+      "image_hosts": [],
+      "preview_quota": 0,
+      "notes": "编程、视觉、游戏开发、写作四类实战提示词，保留收录、观望、淘汰三态和实测报告链接。"
     }
   ]
 }

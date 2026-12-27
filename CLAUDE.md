@@ -10,6 +10,8 @@
 
 Midjourney 资源库：官方用法规范（`docs/spec/`）、官方文字快照（`docs/official/`）、上游资源卡与词条（`data/`）、风格墙与视频帧墙（`README.md` + `docs/gallery/` + `media/`），供 Cindy 各 agent 调用，由 M4 PRO 工作台同步管家每日 06:00 维护。
 
+另从上游每日同步 X 实战 AI 提示词到 `data/ai-prompts/`，仅通过 `--type ai_prompt` 查询。
+
 ## 校验与测试
 
 - 全套检查与测试：`npm test`
