@@ -36,3 +36,18 @@ test('真实 CLI 摘要和正文无媒体，拒绝跨代、改版和额外路径
   assert.equal(read({ refs: [{ ...refs[0], path: 'extra' }] }).status, 'unavailable');
   assert.equal(search({ ...query, budget: 1 }).status, 'budget_exceeded');
 });
+
+test('CLI 兼容预览、收录状态和普通卡混查，参数错误仍返回完整信封', () => {
+  const run = (...args) => JSON.parse(execFileSync(process.execPath, ['scripts/knowledge.mjs', 'search', '--json', ...args]));
+  const preview = run('--type', 'sref', '--has-preview', '冷色');
+  assert.ok(preview.total > 0 && preview.total < run('--type', 'sref', '冷色').total);
+  assert.deepEqual(run('--type', 'ai_prompt', '--status', 'accepted'), run('--type', 'ai_prompt'));
+  const mixed = run('--version', 'v9', '写实');
+  assert.ok(mixed.items.length);
+  assert.equal(read({ refs: [mixed.items[0].ref] }).status, 'ok');
+  assert.throws(() => run('--unknown'), err => {
+    const result = JSON.parse(err.stdout);
+    assert.deepEqual(Object.keys(result), Object.keys(mixed));
+    return err.status === 1 && result.status === 'unavailable';
+  });
+});

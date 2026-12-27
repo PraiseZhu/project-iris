@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { build, verify, read, search } from '../scripts/knowledge.mjs';
 import { location, stamp } from '../scripts/lib/knowledge/sources.mjs';
@@ -144,4 +144,26 @@ test('子进程在发布前直接退出，旧代可读且下一位写者可以�
   assert.equal(search(input, opts).items.length, 1);
   assert.equal(build(opts).status, 'ok');
   assert.equal(verify(opts).generation, first.generation);
+});
+
+test('缓存父目录可解析软链，缺源返回结构化失败，同源触碰时间不改变清单', t => {
+  const opts = fixture(t);
+  const alias = opts.cache + '-link';
+  mkdirSync(opts.cache);
+  symlinkSync(opts.cache, alias, 'dir');
+  assert.equal(build({ ...opts, root: join(opts.root, 'missing') }).status, 'unavailable');
+  assert.equal(build({ ...opts, cache: alias }).status, 'ok');
+  assert.equal(verify(opts).status, 'ok');
+  const pointer = join(location(opts).cache, 'current.json');
+  const digest = () => JSON.parse(readFileSync(pointer)).manifest;
+  const first = digest();
+  utimesSync(join(opts.root, methods), 100, 100);
+  assert.equal(search(input, { ...opts, probeIndex: true }).items.length, 1);
+  assert.equal(build(opts).status, 'ok');
+  assert.equal(digest(), first);
+  const copy = opts.root + '-copy';
+  cpSync(opts.root, copy, { recursive: true });
+  const clone = { ...opts, root: copy };
+  assert.equal(build(clone).status, 'ok');
+  assert.equal(JSON.parse(readFileSync(join(location(clone).cache, 'current.json'))).manifest, first);
 });

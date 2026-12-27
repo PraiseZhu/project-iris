@@ -41,3 +41,19 @@ test('单字、半词、全角、标点、多字节、空白、同名与零命�
   assert.deepEqual(rank(ai, { type: 'ai_prompt', query: 'rain blue' }).results.map(x => x.id), ['1', '0']);
   assert.equal(rank(ai, { type: 'ai_prompt', query: 'rain missing' }).results.length, 0);
 });
+
+test('连续中文和单轮同义词仅影响检索，不放宽事实或禁项', () => {
+  const tracking = { type: 'method', stage: 'board', query: '跟拍驶离车站的列车', facts: ['主体移动'] };
+  assert.equal(search(tracking).items[0].ref.id, 'tracking');
+  assert.equal(search({ ...tracking, facts: ['主体移动', '固定机位'] }).total, 0);
+  const design = { type: 'method', stage: 'design', query: '极简', facts: ['海报排字'] };
+  assert.equal(search(design).items[0].ref.id, 'negative-space');
+  assert.equal(search({ ...design, facts: [] }).status, 'pending');
+  assert.equal(search({ ...design, facts: ['海报排字', '满版图案'] }).total, 0);
+  const card = { id: 'a', stage: ['design'], goal: ['留白'], title: '留白', action: '画',
+    state: 'active', channels: [], models: [], requires: [], excludes: [] };
+  assert.equal(rank([card], { ...design, channel: 'mj-web', model: '9' }).results.length, 1);
+  // 赛博朋克 → neon → lighting，禁止第二轮扩展。
+  const second = { ...card, title: 'lighting', goal: ['lighting'] };
+  assert.equal(rank([second], { ...design, query: '赛博朋克' }).results.length, 0);
+});

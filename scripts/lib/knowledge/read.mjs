@@ -11,10 +11,11 @@ function indexed(ctx, opts, ref) {
   const rows = [];
   for (const [i, file] of manifest.files.entries()) {
     const trusted = source.files[i];
-    requireValid(file.name === trusted.name && file.blob === trusted.blob && file.stamp === trusted.stamp);
+    requireValid(file.name === trusted.name && file.blob === trusted.blob);
     const shard = file.shards[opts.type];
     if (!shard) continue;
     requireValid(file.name.startsWith(collection(opts.type) + '/'));
+    if ((manifest.stamps?.[i] ?? file.stamp) !== trusted.stamp) checkedBytes(root, trusted);
     const catalog = object(cache, shard.catalog);
     const indices = ref || !opts.query ? null : candidates(opts, decode(object(cache, shard.postings, true)));
     const path = join(root, trusted.name);
@@ -41,7 +42,7 @@ function indexed(ctx, opts, ref) {
 function scan({ source, root, rules }, type) {
   const rows = source.files.filter(f => f.name.startsWith(collection(type) + '/')).flatMap(file =>
     parseFile(checkedBytes(root, file), file.name, rules)
-      .filter(r => r.type === type).map(r => ({ ...r, revision: r.item.revision ?? file.blob })));
+      .filter(r => type === null || r.type === type).map(r => ({ ...r, revision: r.item.revision ?? file.blob })));
   return active(rows);
 }
 
@@ -94,19 +95,21 @@ export function lookup(opts, options) {
   requireValid(opts && typeof (opts.query ?? '') === 'string' && !opts.includeBlocked &&
     (!opts.status || (opts.type === 'ai_prompt' && opts.status === 'accepted')));
   const ctx = context(options);
-  const rows = select(ctx, opts);
-  const revisions = new Map(rows.map(r => [r.item.id, r.revision]));
+  const rows = opts.type === undefined
+    ? scan(ctx, null)
+    : select(ctx, opts);
+  const revisions = new Map(rows.map(r => [JSON.stringify([r.type ?? opts.type, r.item.id]), r.revision]));
   const { results, pending } = rank(rows.map(r => r.item), opts, ctx.rules);
   return { generation: ctx.source.generation, revisions, results, pending };
 }
 
-const empty = (status, generation = null) => ({ schema: 1, generation, status, total: 0, truncated: false, items: [] });
+export const empty = (status, generation = null) => ({ schema: 1, generation, status, total: 0, truncated: false, items: [] });
 
 export function search(opts, options) {
   try {
     const { generation, revisions, results, pending } = lookup(opts, options);
     const items = results.slice(0, 10).map(item => brief(item, {
-      type: opts.type, id: item.id, revision: revisions.get(item.id), generation,
+      type: opts.type ?? item.type, id: item.id, revision: revisions.get(JSON.stringify([opts.type ?? item.type, item.id])), generation,
     }));
     return fit(generation, items, opts, false, pending, results.length);
   } catch {

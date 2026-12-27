@@ -40,7 +40,15 @@ function put(cache, value) {
 export function current(cache) {
   const path = join(cache, 'current.json');
   stamp(path);
-  return object(cache, JSON.parse(load(path)).manifest);
+  const pointer = JSON.parse(load(path));
+  const manifest = object(cache, pointer.manifest);
+  if (pointer.local) {
+    const local = object(cache, pointer.local);
+    requireValid(local.manifest === pointer.manifest);
+    Object.defineProperty(manifest, 'stamps', { value: local.stamps });
+    manifest.fallback = local.fallback;
+  }
+  return manifest;
 }
 
 // 每个 Unicode 单字或二元组占两个整数，按码点查表。末尾存有序行号。
@@ -147,12 +155,13 @@ function publish(root, cache, { beforeSwitch, replace = renameSync, benchmark })
     ? (previous?.generation === source.generation ? previous.fallback ?? [] : [])
     : fallbackGroups(benchmark, source.generation,
       JSON.parse(load(new URL('../../../tests/fixtures/knowledge/queries.json', import.meta.url))));
-  const manifest = { ...source, files: [], counts: {}, fallback };
+  const { ruleStamp, files, ...version } = source;
+  const manifest = { ...version, files: [], counts: {} };
   let reused = 0;
   const methods = [];
-  for (const file of source.files) {
+  for (const file of files) {
     const bytes = checkedBytes(root, file);
-    const entry = { ...file, sha256: hash(bytes), shards: {} };
+    const entry = { name: file.name, blob: file.blob, sha256: hash(bytes), shards: {} };
     manifest.files.push(entry);
     const old = reuse && previous.files.find(f => f.name === file.name && f.sha256 === entry.sha256);
     if (file.name.startsWith('data/methods/')) {
@@ -187,7 +196,10 @@ function publish(root, cache, { beforeSwitch, replace = renameSync, benchmark })
   const digest = put(cache, manifest);
   validate(cache, object(cache, digest), source, root);
   const temp = join(cache, randomUUID());
-  persist(temp, JSON.stringify({ manifest: digest, buildMs: performance.now() - started }));
+  // 本机时间戳与性能策略不参与可复现的内容摘要。
+  const local = put(cache, { manifest: digest, stamps: files.map(f => f.stamp), fallback });
+  requireValid(object(cache, local).manifest === digest);
+  persist(temp, JSON.stringify({ manifest: digest, local, buildMs: performance.now() - started }));
   try {
     beforeSwitch?.();
     requireValid(JSON.stringify(inspect(root)) === JSON.stringify(source));
@@ -229,6 +241,14 @@ function competingWriter(cache, own) {
 }
 
 export function build(options = {}) {
+  try {
+    return buildLocked(options);
+  } catch (err) {
+    return { status: 'unavailable', reason: err.code ?? 'invalid_source' };
+  }
+}
+
+function buildLocked(options) {
   const { root, cache } = location(options);
   mkdirSync(cache, { recursive: true, mode: 0o700 });
   const own = 'build.' + process.pid + '.' + randomUUID() + '.lock';

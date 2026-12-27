@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -16,10 +17,17 @@ test('隔离公开源逐项比较五组输入及六类通道，个人卡只在�
   const rootDir = mkdtempSync(resolve('_tmp/baseline-'));
   t.after(() => rmSync(rootDir, { recursive: true, force: true }));
   for (const dir of ['cards', 'lexicon', 'ai-prompts']) cpSync('data/' + dir, join(rootDir, 'data', dir), { recursive: true });
-  const options = { cache: join(rootDir, 'cache') };
+  cpSync('data/methods/v1', join(rootDir, 'data/methods/v1'), { recursive: true });
+  cpSync('docs/spec/00-overview.md', join(rootDir, 'docs/spec/00-overview.md'));
+  const git = (...args) => execFileSync('git', args, { cwd: rootDir });
+  git('init', '-q');
+  git('add', 'data', 'docs');
+  git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false',
+    'commit', '-qm', 'public baseline');
+  const options = { root: rootDir, cache: join(rootDir, 'cache') };
   const built = build(options);
   assert.equal(built.status, 'ok');
-  const source = inspect(location().root);
+  const source = inspect(location(options).root);
   // 日更或规则更新后继续与同版旧入口逐行对照。方法卡修订不影响公开查询基线。
   const dataVersion = hash(JSON.stringify([source.rules, ...source.files
     .filter(f => !f.name.includes('/methods/')).map(f => [f.name, f.blob])]));
@@ -38,7 +46,10 @@ test('隔离公开源逐项比较五组输入及六类通道，个人卡只在�
   mkdirSync(join(rootDir, 'data/mine'));
   writeFileSync(join(rootDir, 'data/mine/example.jsonl'), JSON.stringify({ id: 'mine-test-only', type: 'prompt' }));
   assert.equal(queryResources('mine-test-only', { rootDir }).total_matched, 1);
-  assert.deepEqual(lookup({ type: 'prompt', query: 'mine-test-only' }, options).results, []);
+  assert.equal(build(options).status, 'ok');
+  for (const scan of [true, false]) {
+    assert.deepEqual(lookup({ type: 'prompt', query: 'mine-test-only' }, { ...options, scan }).results, []);
+  }
 });
 
 function timing(cold, warm) {

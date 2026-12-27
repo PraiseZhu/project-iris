@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { lstatSync, readFileSync, realpathSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { ROOT_DIR, extractMjRules } from '../common.mjs';
 import { validateCardRecord, validateLexiconRecord, validateAiPromptRecord } from '../../validate-cards.mjs';
@@ -23,7 +23,26 @@ export function requireValid(ok) {
 
 export function location({ root = ROOT_DIR, cache = join(homedir(), '.cache', 'iris-knowledge') } = {}) {
   root = realpathSync(root);
-  return { root, cache: join(resolve(cache), hash(root)) };
+  // 解析调用者给出的缓存父目录，分区和分片本身仍禁止软链。
+  const parts = [];
+  let parent = resolve(cache);
+  while (true) {
+    try {
+      parent = realpathSync(parent);
+      break;
+    } catch (err) {
+      if (err.code !== 'ENOENT' || parent === dirname(parent)) throw err;
+      parts.unshift(basename(parent));
+      parent = dirname(parent);
+    }
+  }
+  const partition = join(parent, ...parts, hash(root));
+  try {
+    requireValid(lstatSync(partition).isDirectory());
+  } catch (err) {
+    if (err.code !== 'ENOENT') throw err;
+  }
+  return { root, cache: partition };
 }
 
 export function stamp(path) {

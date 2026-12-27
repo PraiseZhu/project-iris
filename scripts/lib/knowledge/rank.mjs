@@ -37,25 +37,31 @@ export function candidates({ type, query = '' }, postings) {
   return new Set(groups.flatMap(g => [...g]));
 }
 
-function methods(rows, opts) {
+function methods(rows, opts, relaxed = false) {
   const { stage, facts = [], query = '', channel, model } = opts;
   requireValid(Array.isArray(facts) && facts.every(x => typeof x === 'string'));
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const raw = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = relaxed ? [...new Set(raw.flatMap(expandTerm))].filter(x => !raw.includes(x)) : raw;
   let pending = false;
   const scored = [];
   for (const item of rows) {
     if (item.excludes.some(x => facts.includes(x)) || (stage && !item.stage.includes(stage))) continue;
-    if ((channel && item.channels && !item.channels.includes(channel)) ||
-        (model && item.models && !item.models.includes(model))) continue;
+    if ((channel && item.channels?.length && !item.channels.includes(channel)) ||
+        (model && item.models?.length && !item.models.includes(model))) continue;
     const fields = [item.goal, item.stage, [item.action, item.title], item.aliases ?? []];
     const scores = fields.map(values => words.filter(word =>
-      values.some(x => x.toLowerCase().includes(word))).length);
-    if (words.length && !scores.some(Boolean)) continue;
+      values.some(x => x.toLowerCase().includes(word) ||
+        (/\p{Script=Han}/u.test(x) && x.length >= 2 && word.includes(x.toLowerCase())))).length);
+    if (raw.length && !scores.some(Boolean)) continue;
     if (!appliesTo(item, { stage, facts }) || (item.channels?.length && !channel) || (item.models?.length && !model)) {
       pending = true;
       continue;
     }
     scored.push({ item, scores });
+  }
+  // 仅直接检索无结果时扩展一轮。阶段、能力、事实和禁项不参与扩展。
+  if (!relaxed && !scored.length && !pending && words.some(word => expandTerm(word).length > 1)) {
+    return methods(rows, opts, true);
   }
   scored.sort((a, b) => {
     for (let i = 0; i < a.scores.length; i++) {
