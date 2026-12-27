@@ -1,0 +1,102 @@
+{
+  "entries": [
+    {
+      "slug": "coding",
+      "title": "去 AI 味 coding",
+      "category": "coding",
+      "status": "accepted",
+      "benchmark": {
+        "delta": 2,
+        "reportPath": "benchmarks/reports/coding.md",
+        "shortSummary": "盲测摘要"
+      }
+    },
+    {
+      "slug": "writing",
+      "title": "去 AI 味 writing",
+      "category": "writing",
+      "status": "accepted",
+      "benchmark": {
+        "delta": 3,
+        "reportPath": "benchmarks/reports/writing.md",
+        "shortSummary": "盲测摘要"
+      }
+    },
+    {
+      "slug": "visual",
+      "title": "去 AI 味 visual",
+      "category": "visual",
+      "status": "accepted",
+      "benchmark": {
+        "delta": 4,
+        "reportPath": "benchmarks/reports/visual.md",
+        "shortSummary": "盲测摘要"
+      }
+    },
+    {
+      "slug": "gamedev",
+      "title": "去 AI 味 gamedev",
+      "category": "gamedev",
+      "status": "accepted",
+      "benchmark": {
+        "delta": 5,
+        "reportPath": "benchmarks/reports/gamedev.md",
+        "shortSummary": "盲测摘要"
+      }
+    },
+    {
+      "slug": "missing",
+      "title": "去 AI 味 missing",
+      "category": "writing",
+      "status": "accepted",
+      "benchmark": {
+        "delta": 6,
+        "reportPath": "benchmarks/reports/missing.md",
+        "shortSummary": "盲测摘要"
+      }
+    },
+    {
+      "slug": "second",
+      "title": "去 AI 味 second",
+      "category": "writing",
+      "status": "accepted",
+      "benchmark": {
+        "delta": 7,
+        "reportPath": "benchmarks/reports/second.md",
+        "shortSummary": "盲测摘要"
+      }
+    },
+    {
+      "slug": "reject",
+      "category": "writing",
+      "title": "去 AI 味",
+      "status": "rejected",
+      "benchmark": {
+        "slug": "reject",
+        "category": "writing",
+        "title": "去 AI 味",
+        "delta": 0,
+        "reportPath": "benchmarks/reports/reject.md"
+      },
+      "sourceUrl": "https://example.org/post"
+    }
+  ],
+  "rejectedEntries": [
+    {
+      "slug": "reject",
+      "category": "writing",
+      "title": "去 AI 味",
+      "delta": 0,
+      "reportPath": "benchmarks/reports/reject.md"
+    }
+  ],
+  "watchlistEntries": [
+    {
+      "slug": "watch",
+      "category": "writing",
+      "title": "去 AI 味",
+      "delta": 1,
+      "reportPath": "benchmarks/reports/watch.md"
+    }
+  ]
+}

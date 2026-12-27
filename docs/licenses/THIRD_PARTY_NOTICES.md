@@ -1,6 +1,8 @@
 # Third-Party Licenses & Notices（第三方上游许可与版权声明）
 
-本仓库（`PraiseZhu/project-iris`）自 2026-12-24 起公开。以下列出所有已声明开源/知识共享许可的上游源及其导入范围、版权声明与原文副本。其余 10 个上游源未声明开源许可，均标记为 `license: null` / `private_only: true`。这些内容的版权归原作者，本仓不授予这些内容任何使用许可。
+本仓库（`PraiseZhu/project-iris`）自 2026-12-24 起公开。以下列出所有已声明开源/知识共享许可的上游源及其导入范围、版权声明与原文副本。其余 11 个上游源未声明开源许可，均标记为 `license: null` / `private_only: true`。这些内容的版权归原作者，本仓不授予这些内容任何使用许可。
+
+其中 `x-ai-prompts` 来自 [MagicLizi/x-ai-prompts](https://github.com/MagicLizi/x-ai-prompts)，仅收录提示词正文、实测摘要和出处。报告链接固定到同步时的提交。
 
 | Source ID | 上游仓库 | 许可 | 导入范围（适用范围） | 版权/归属摘要 | 许可原文 |
 |---|---|---|---|---|---|

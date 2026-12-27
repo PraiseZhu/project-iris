@@ -41,8 +41,10 @@ export const MODEL_VERSIONS = Object.freeze([
   'v9', 'v8', 'v7', 'niji8', 'video-v1', 'unknown',
 ]);
 export const SOURCE_KINDS = Object.freeze([
-  'prompt', 'sref', 'lexicon', 'video', 'spec-crosscheck',
+  'prompt', 'sref', 'lexicon', 'video', 'spec-crosscheck', 'ai-prompt',
 ]);
+export const AI_PROMPT_CATEGORIES = Object.freeze(['coding', 'visual', 'gamedev', 'writing']);
+export const AI_PROMPT_STATUSES = Object.freeze(['accepted', 'watchlist', 'rejected']);
 export const SYNC_MODES = Object.freeze(['daily', 'once']);
 
 export const MEDIA_MAX_FILE_BYTES = 150 * 1024;
@@ -743,6 +745,10 @@ export function loadAllCards(rootDir = ROOT_DIR) {
     }
   }
   return cards;
+}
+
+export function loadAllAiPrompts(rootDir = ROOT_DIR) {
+  return listJsonlFiles(join(rootDir, 'data/ai-prompts')).flatMap((file) => readJsonl(file));
 }
 
 export function loadAllLexicon(rootDir = ROOT_DIR) {

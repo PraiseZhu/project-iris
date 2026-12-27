@@ -171,7 +171,17 @@
       "lexicon": 0,
       "media_candidates": 0,
       "synced_at": "2026-12-14T06:12:36.920Z"
+    },
+    "x-ai-prompts": {
+      "repo": "MagicLizi/x-ai-prompts",
+      "sync": "daily",
+      "sha": "14890087eeaae4fdce986bf69c00559a01f1e225",
+      "cards": 0,
+      "lexicon": 0,
+      "ai_prompts": 83,
+      "media_candidates": 0,
+      "synced_at": "2026-12-27T01:14:13.134Z"
     }
   },
-  "updated_at": "2026-12-14T12:28:31.136Z"
+  "updated_at": "2026-12-27T01:14:13.134Z"
 }
