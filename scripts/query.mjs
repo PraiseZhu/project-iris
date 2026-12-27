@@ -34,7 +34,7 @@ const SYNONYM_GROUPS = [
   ['材质', '金属', '玻璃', '肌理', 'texture', 'chrome', 'metallic', 'glass'],
 ];
 
-function expandTerm(term) {
+export function expandTerm(term) {
   const lower = term.toLowerCase();
   const expanded = new Set([lower]);
   for (const group of SYNONYM_GROUPS) {
@@ -45,7 +45,7 @@ function expandTerm(term) {
   return [...expanded];
 }
 
-function buildHaystack(item, isLexicon) {
+export function buildHaystack(item, isLexicon) {
   if (isLexicon) {
     return [
       item.id,
@@ -105,13 +105,14 @@ export function queryResources(
     target = null,
     includeBlocked = false,
     rules = null,
+    publicRows = null,
   } = {},
 ) {
   if (type === 'ai_prompt') {
     if (category !== null && !AI_PROMPT_CATEGORIES.includes(category)) throw new Error('未知提示词分类');
     if (status !== null && !AI_PROMPT_STATUSES.includes(status)) throw new Error('未知实测结论');
     const keywords = queryText.toLowerCase().split(/\s+/).filter(Boolean);
-    const rows = loadAllAiPrompts(rootDir).filter((row) => {
+    const rows = (publicRows ?? loadAllAiPrompts(rootDir)).filter((row) => {
       if (row.status !== (status ?? 'accepted') || (category && row.category !== category)) return false;
       const text = [row.title, row.text, row.short_summary, row.id].join(' ').toLowerCase();
       return keywords.every((word) => text.includes(word));
@@ -123,7 +124,7 @@ export function queryResources(
   }
   if (category !== null || status !== null) throw new Error('--category 和 --status 仅用于 --type ai_prompt');
   const isLexicon = type === 'lexicon';
-  const items = isLexicon ? loadAllLexicon(rootDir) : loadAllCards(rootDir);
+  const items = publicRows ?? (isLexicon ? loadAllLexicon(rootDir) : loadAllCards(rootDir));
   const terms = String(queryText || '').trim().split(/\s+/).filter(Boolean);
   const expandedGroups = terms.map((t) => ({ raw: t.toLowerCase(), alts: expandTerm(t) }));
   const tagLower = tag ? String(tag).toLowerCase() : null;
