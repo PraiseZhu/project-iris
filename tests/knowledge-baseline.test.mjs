@@ -4,7 +4,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { join, resolve } from 'node:path';
 import { queryResources } from '../scripts/query.mjs';
 import { build } from '../scripts/knowledge.mjs';
-import { lookup } from '../scripts/lib/knowledge/read.mjs';
+import { lookup, useLegacy } from '../scripts/lib/knowledge/read.mjs';
 import { hash, inspect, location } from '../scripts/lib/knowledge/sources.mjs';
 
 const cases = JSON.parse(readFileSync('tests/fixtures/knowledge/queries.json'));
@@ -38,4 +38,9 @@ test('隔离公开源逐项比较五组输入及六类通道，个人卡只在�
   writeFileSync(join(rootDir, 'data/mine/example.jsonl'), JSON.stringify({ id: 'mine-test-only', type: 'prompt' }));
   assert.equal(queryResources('mine-test-only', { rootDir }).total_matched, 1);
   assert.deepEqual(lookup({ type: 'prompt', query: 'mine-test-only' }, options).results, []);
+});
+
+test('超过耗时阈值的两类输入保留摘要并使用旧召回', () => {
+  assert.deepEqual(cases.slice(0, 5).map(useLegacy), [true, false, false, false, true]);
+  assert.equal(useLegacy({ type: 'ai_prompt', query: 'writing' }), false);
 });
