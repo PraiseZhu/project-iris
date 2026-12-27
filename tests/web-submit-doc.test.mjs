@@ -191,9 +191,14 @@ test('AGENTS.md 第 3 节、07-web-references.md 第 4 节、05-editor.md 第 3 
     assert.ok(webRefSec4.includes(kw), `docs/spec/07-web-references.md 第 4 节缺少出图后核对关键词：${kw}`);
   }
 
+  assert.match(webRefSec4, /私密单应为零张.*获准公开的.*应全部出现/);
+  assert.match(webRefSec4, /发现非预期公开图立即改私密/);
+
   const editor = readFileSync(join(ROOT_DIR, 'docs/spec/05-editor.md'), 'utf8');
   const editorSec3 = extractSection(editor, '## 3. 可见性与合规提醒', /\n## 4\./);
   for (const kw of ['编辑器', 'Select', '--stealth', '实测结论', 'Stealth', 'On', '出图后逐张核对', '读回可见性', 'Organize', 'Published', '改回私密', '停止', '上报']) {
     assert.ok(editorSec3.includes(kw), `docs/spec/05-editor.md 第 3 节缺少实测结论或出图后核对关键词：${kw}`);
   }
+  assert.match(editorSec3, /`Select` 局部重绘输入框接受末尾带 `--stealth` 提交/);
+  assert.match(editorSec3, /实测仅在全局 `Stealth: On` 下验证/);
 });

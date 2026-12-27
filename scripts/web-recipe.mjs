@@ -117,11 +117,13 @@ function styleMix(items, codes) {
 
 function planReferences(options, params, web, rules, version, body) {
   const model = web.versions[version];
+  const isPublic = params.has('--public') && !params.has('--stealth');
+  const expected = isPublic ? '本单成图应全部出现' : '本单成图应为零张';
   const checks = [
     '核对本次模型、画幅、速度、Draft 和可见性，检查是否残留上次锁定的图片或风格',
-    '出图后逐张读回可见性，在 Organize 按 Published（网页筛选器 Visibility → Public）筛一次；发现公开图立即改私密、停止提交并上报',
+    `出图后逐张读回可见性，在 Organize 按 Published（网页筛选器 Visibility → Public）筛一次，${expected}。发现非预期公开图立即改私密、停止提交并上报`,
   ];
-  if (params.has('--public') && !params.has('--stealth')) {
+  if (isPublic) {
     checks.push('提示词已显式指定 --public，本单会公开；确认允许公开后再提交');
   }
   const refs = { ...options.refs };

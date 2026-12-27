@@ -262,7 +262,10 @@ test('SC3 输出核对项包含出图后逐张读回可见性与 Organize 按 Pu
     assert.ok(postCheck, '缺少出图后可见性核对项');
     assert.match(postCheck, /Organize/);
     assert.match(postCheck, /Published/);
-    assert.match(postCheck, /改私密/);
-    assert.match(postCheck, /停止提交/);
+    const isPublic = args[1].endsWith('--public');
+    assert.match(postCheck, isPublic ? /本单成图应全部出现/ : /本单成图应为零张/);
+    assert.doesNotMatch(postCheck, isPublic ? /应为零张/ : /应全部出现/);
+    assert.match(postCheck, /发现非预期公开图立即改私密、停止提交并上报/);
+    assert.doesNotMatch(postCheck, /发现公开图立即改私密/);
   }
 });
