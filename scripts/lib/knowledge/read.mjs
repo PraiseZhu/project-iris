@@ -45,17 +45,41 @@ function scan({ source, root, rules }, type) {
   return active(rows);
 }
 
+// sref 的宽泛同义词会命中大部分分片，冷启动 p95 超过回退线。
+// 用提交校验过的公开原文执行旧过滤；仍由索引按引用展开，不加载个人集合。
+export const legacyTypes = new Set(['sref']);
+function legacy(ctx, type) {
+  const { root, source, cache } = ctx;
+  const manifest = current(cache);
+  requireValid(manifest.generation === source.generation);
+  const rows = [];
+  for (const file of source.files) {
+    if (!file.name.startsWith(collection(type) + '/')) continue;
+    const data = checkedBytes(root, file);
+    for (const line of data.toString().split('\n')) {
+      if (!line.trim()) continue;
+      const item = JSON.parse(line);
+      if (item.type === type) rows.push({ item, revision: file.blob });
+    }
+  }
+  return rows;
+}
+
 function select(ctx, opts, ref) {
   requireValid(types.includes(opts.type));
   if (!ctx.scan) {
-    try { return indexed(ctx, opts, ref); } catch { /* 同一公开范围内复核原始文件 */ }
+    try {
+      if (!ref && legacyTypes.has(opts.type) && !ctx.probeIndex) return legacy(ctx, opts.type);
+      return indexed(ctx, opts, ref);
+    } catch { /* 同一公开范围内复核原始文件 */ }
   }
   return scan(ctx, opts.type);
 }
 
 function context(options) {
   const { root, cache } = location(options);
-  return { root, cache, source: inspect(root), rules: rulesFor(root), scan: options?.scan };
+  const source = inspect(root);
+  return { root, cache, source, rules: rulesFor(root, source), scan: options?.scan, probeIndex: options?.probeIndex };
 }
 
 export function lookup(opts, options) {

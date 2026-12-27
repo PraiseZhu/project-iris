@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { build, verify } from './lib/knowledge/build.mjs';
-import { search, read } from './lib/knowledge/read.mjs';
+import { search, read, legacyTypes } from './lib/knowledge/read.mjs';
 import { io, location, inspect, collection, requireValid, checkedBytes } from './lib/knowledge/sources.mjs';
 import { queryResources } from './query.mjs';
 
@@ -21,7 +21,7 @@ function sample(input, mode) {
       .flatMap(file => checkedBytes(root, file).toString().split('\n').filter(line => line.trim()).map(line => JSON.parse(line)));
     result = queryResources(input.query, { type: input.type, limit: 3, publicRows });
   } else {
-    result = search(input);
+    result = search(input, { probeIndex: true });
     requireValid(result.status === 'ok');
   }
   const bytes = Buffer.byteLength(JSON.stringify(result, null, mode === 'old' ? 2 : 0)) + 1;
@@ -72,9 +72,9 @@ function bench() {
       const a = group.old[key].p95, b = group.brief[key].p95;
       return b > a * 1.1 && b > a + 10;
     });
-    group.recall = group.regression ? 'legacy' : 'index';
-    if (group.regression) {
-      const fallback = search(input, { scan: true });
+    group.recall = legacyTypes.has(type) ? 'legacy' : 'index';
+    if (group.regression || group.recall === 'legacy') {
+      const fallback = search(input, { scan: group.recall !== 'legacy' });
       requireValid(fallback.status === 'ok' && fallback.total === times.old[0].total &&
         JSON.stringify(fallback.items.map(r => r.ref.id)) === JSON.stringify(times.old[0].ids));
     }
@@ -82,7 +82,7 @@ function bench() {
   }
   requireValid(inspect(root).generation === checked.generation);
   return { status: 'ok', generation: checked.generation, warmup: 3, runs: 30, buildMs, groups,
-    performance: groups.some(g => g.regression) ? '未达' : '达标',
+    performance: groups.some(g => g.regression || g.recall === 'legacy') ? '未达' : '达标',
     oldBytes, newBytes, reduction: 1 - newBytes / oldBytes };
 }
 

@@ -5,7 +5,7 @@ import { join, resolve } from 'node:path';
 import { queryResources } from '../scripts/query.mjs';
 import { build } from '../scripts/knowledge.mjs';
 import { lookup } from '../scripts/lib/knowledge/read.mjs';
-import { hash } from '../scripts/lib/knowledge/sources.mjs';
+import { hash, inspect, location } from '../scripts/lib/knowledge/sources.mjs';
 
 const cases = JSON.parse(readFileSync('tests/fixtures/knowledge/queries.json'));
 const signature = rows => hash(JSON.stringify(rows.map(row => [row.id, row.compat])));
@@ -18,12 +18,18 @@ test('隔离公开源逐项比较五组输入及六类通道，个人卡只在�
   const options = { cache: join(rootDir, 'cache') };
   const built = build(options);
   assert.equal(built.status, 'ok');
+  const source = inspect(location().root);
+  // 日更或规则更新后继续与同版旧入口逐行对照。方法卡修订不影响公开查询基线。
+  const dataVersion = hash(JSON.stringify([source.rules, ...source.files
+    .filter(f => !f.name.includes('/methods/')).map(f => [f.name, f.blob])]));
   for (const input of cases) {
     const old = queryResources(input.query, { ...input, limit: Infinity, rootDir });
     const now = lookup(input, options);
     assert.equal(now.results.length, old.total_matched);
+    const indexed = lookup(input, { ...options, probeIndex: true });
+    assert.equal(signature(indexed.results), signature(old.results));
     assert.equal(signature(now.results), signature(old.results));
-    if (built.generation === '70bb34e4501c78f3c99f37b9802574ae9c48d940d8e2ec1e70130f797082e2c1') {
+    if (dataVersion === '06dd0b0fdb91141488374728354e81fa7f07c7b186778761cf9f0f088df45ba0') {
       assert.equal(old.total_matched, input.total);
       assert.equal(signature(old.results), input.order);
     }

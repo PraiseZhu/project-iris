@@ -138,7 +138,7 @@ export function verify(options) {
 function publish(root, cache, { beforeSwitch, replace = renameSync }) {
   const started = performance.now();
   const source = inspect(root);
-  const rules = rulesFor(root);
+  const rules = rulesFor(root, source);
   let previous;
   try { previous = current(cache); } catch { /* 首建或修复 */ }
   const reuse = previous?.builder === source.builder && previous.rules === source.rules;

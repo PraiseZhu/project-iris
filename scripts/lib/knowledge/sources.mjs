@@ -58,7 +58,7 @@ export function inspect(root) {
   const rule = { name: spec, blob: entries.get(spec), stamp: stamp(join(root, spec)) };
   const rules = hash(checkedBytes(root, rule));
   const generation = hash(JSON.stringify([builder, rules, files.map(f => [f.name, f.blob])]));
-  return { schema: 1, builder, commit, rules, generation, files };
+  return { schema: 1, builder, commit, rules, ruleStamp: rule.stamp, generation, files };
 }
 
 export function checkedBytes(root, file) {
@@ -120,4 +120,11 @@ export function active(rows) {
   }
   return rows;
 }
-export const rulesFor = root => extractMjRules(join(root, spec));
+export function rulesFor(root, source) {
+  const path = join(root, spec);
+  requireValid(stamp(path) === source.ruleStamp);
+  const rules = extractMjRules(path);
+  requireValid(stamp(path) === source.ruleStamp);
+  io.bytes += Number(source.ruleStamp.split(':')[1]);
+  return rules;
+}
