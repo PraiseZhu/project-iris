@@ -117,7 +117,15 @@ function styleMix(items, codes) {
 
 function planReferences(options, params, web, rules, version, body) {
   const model = web.versions[version];
-  const checks = ['核对本次模型、画幅、速度、Draft 和可见性，检查是否残留上次锁定的图片或风格'];
+  const isPublic = params.has('--public') && !params.has('--stealth');
+  const expected = isPublic ? '本单成图应全部出现' : '本单成图应为零张';
+  const checks = [
+    '核对本次模型、画幅、速度、Draft 和可见性，检查是否残留上次锁定的图片或风格',
+    `出图后逐张读回可见性，在 Organize 按 Published（网页筛选器 Visibility → Public）筛一次，${expected}。发现非预期公开图立即改私密、停止提交并上报`,
+  ];
+  if (isPublic) {
+    checks.push('提示词已显式指定 --public，本单会公开；确认允许公开后再提交');
+  }
   const refs = { ...options.refs };
   refs.style = styleMix(refs.style, params.get('--sref') || []);
   const groups = [];
@@ -174,11 +182,15 @@ function planReferences(options, params, web, rules, version, body) {
 
 function renderPrompt(body, params, version, forWebsite) {
   const parts = [body];
+  const appendStealth = !params.has('--public')
+    && (!params.has('--stealth') || params.get('--stealth').length === 0);
   for (const [flag, values] of params) {
+    if (flag === '--stealth' && appendStealth) continue;
     const args = forWebsite && flag === '--sref' ? values.map((v) => v.split('::')[0]) : values;
     parts.push(flag, ...args);
   }
   parts.push(version.startsWith('niji') ? '--niji ' + version.slice(4) : '--v ' + version);
+  if (appendStealth) parts.push('--stealth');
   return parts.filter(Boolean).join(' ');
 }
 

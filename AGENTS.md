@@ -82,6 +82,7 @@ node scripts/web-recipe.mjs --inspiration 1 --inspiration 2
 - 只有退出码 0、`ok=true` 且 `preflight.ok=true` 才交付配方。命令复用 `preflightPrompt` 的单次提交检查，`preflight.submit=true` 表示已检查多单风险，命令没有发送生成请求。返回非零时读取 `errors` 并纠正，禁止换模型或去掉套装绕过错误。
 - 向用户交付可粘贴的 `prompt` 和 `references` 选图清单。按 `role`、`menu`、`control` 和 `items[].image` 选图。数字码已在提示词中。按 `share` 调左侧相对混合比例，`weight` 表示整组强度。不要把同一参数重复设置。保留 `card.compat`、`preflight.hints`、`settings` 和 `checks`。多图时提示词和网页选图设置需一同使用。
 - 提交前逐项核对网页当前模型、图片缩略图、用途、顺序、画幅、权重、个性化、速度、可见性、Draft 和预计张数。检查上次锁定的图。实机设置与配方不符时停止。仅在用户当次明确授权，或调用方出示按片授权核对通过时提交，每次提交一单。
+- 配方提示词默认在末尾补 `--stealth`（已显式写 `--public` 时保留原样并在 `checks` 提示本单会公开）。出图后须逐张读回可见性，并在 Organize 按 `Published`（当前网页筛选器中为 `Visibility → Public`）筛一次；发现非预期公开图立即改回私密、停止继续提交并上报。
 
 ### 3a. 单独校验文本草稿、视频与指定的 Mivo 请求
 
