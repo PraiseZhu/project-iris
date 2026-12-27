@@ -78,3 +78,15 @@ test('正文按数据原样往返，不求值、不访问链接', t => {
   assert.equal(result.available[0].action, action);
   assert.equal(fetch.mock.callCount(), 0);
 });
+
+test('跟拍适用于移动的列车，通用动作和验片问题不依赖样例道具', () => {
+  const tracking = rows.find(c => c.id === 'tracking');
+  const train = { query: '跟拍驶离车站的列车', stage: 'board', facts: ['主体移动'] };
+  assert.ok(appliesTo(tracking, train));
+  assert.ok(!appliesTo(tracking, { ...train, facts: ['主体移动', '固定机位'] }));
+  const props = /窗格|窗框|船坞|粉彩|帽檐|肩带|灯塔|鼻影|徽章|跑者|巷墙|箱底|绳结|钥匙|盘沿|托盘|门框|锤头|泥面|杯口|杯柄/;
+  for (const card of rows) {
+    assert.doesNotMatch(card.action, props, card.id);
+    assert.doesNotMatch(card.check, props, card.id);
+  }
+});
