@@ -50,7 +50,7 @@ test('三张新增卡在 board 与 video 原索引正反查询、版本展开、
       stage: 'board',
       wrongStage: 'video',
       query: '改变决定',
-      aliasQuery: '改变动作意图',
+      aliases: ['intent reversal', '改变动作意图', '动作转念'],
       facts: ['新刺激触发'],
       excludes: ['隐藏动机'],
     },
@@ -59,7 +59,7 @@ test('三张新增卡在 board 与 video 原索引正反查询、版本展开、
       stage: 'board',
       wrongStage: 'video',
       query: '呈现取舍',
-      aliasQuery: '同框对照',
+      aliases: ['shared frame', '同框对照', '保住选择'],
       facts: ['同框关系'],
       excludes: ['隐瞒关系'],
     },
@@ -68,7 +68,7 @@ test('三张新增卡在 board 与 video 原索引正反查询、版本展开、
       stage: 'video',
       wrongStage: 'board',
       query: '表现承重',
-      aliasQuery: '重心落定',
+      aliases: ['weight settle', '重心落定', '姿势承重'],
       facts: ['支撑接触'],
       excludes: ['失重', '刻意悬空'],
     },
@@ -81,8 +81,10 @@ test('三张新增卡在 board 与 video 原索引正反查询、版本展开、
     assert.deepEqual(res.items.map(r => r.ref.id), [item.id], item.id);
     assert.ok(Buffer.byteLength(JSON.stringify(res)) + 1 <= 2048, item.id);
 
-    const byAlias = search({ type: 'method', stage: item.stage, query: item.aliasQuery, facts: allFacts }, { cache, probeIndex: true });
-    assert.deepEqual(byAlias.items.map(r => r.ref.id), [item.id], item.id);
+    for (const aliasQuery of item.aliases) {
+      const byAlias = search({ type: 'method', stage: item.stage, query: aliasQuery, facts: allFacts }, { cache, probeIndex: true });
+      assert.deepEqual(byAlias.items.map(r => r.ref.id), [item.id], `${item.id}:${aliasQuery}`);
+    }
 
     const ref = res.items[0].ref;
     const expanded = read({ refs: [ref] }, { cache });
@@ -106,6 +108,23 @@ test('三张新增卡在 board 与 video 原索引正反查询、版本展开、
     assert.equal(search({
       type: 'method', stage: item.wrongStage, query: item.query, facts: item.facts,
     }, { cache, probeIndex: true }).total, 0, item.id);
+  }
+
+  // 两张 board 新卡双向混合事实回归：任一别名缺自身条件应 pending，命中自身禁项不得串出另一张。
+  for (const [self, other] of [[cases[0], cases[1]], [cases[1], cases[0]]]) {
+    for (const q of [self.query, ...self.aliases]) {
+      const missingSelf = search({
+        type: 'method', stage: 'board', query: q, facts: other.facts,
+      }, { cache, probeIndex: true });
+      assert.equal(missingSelf.status, 'pending', `${self.id}:missing:${q}`);
+      assert.equal(missingSelf.total, 0, `${self.id}:missing:${q}`);
+
+      const excludedWithOther = search({
+        type: 'method', stage: 'board', query: q, facts: [...self.facts, ...self.excludes, ...other.facts],
+      }, { cache, probeIndex: true });
+      assert.equal(excludedWithOther.status, 'ok', `${self.id}:excluded:${q}`);
+      assert.equal(excludedWithOther.total, 0, `${self.id}:excluded:${q}`);
+    }
   }
 
   // 与既有微表演、受力余波互不串召回。

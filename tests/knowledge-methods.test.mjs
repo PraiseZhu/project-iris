@@ -111,6 +111,13 @@ test('visual.jsonl 保留原十二种方法并追加三张原创方法，逐一�
       assert.ok(!added.requires.some(r => existing.requires.includes(r)), added.id);
     }
   }
+  const boardAliasTokens = new Map();
+  for (const card of available.filter(c => c.stage.includes('board'))) {
+    for (const token of (card.aliases ?? []).flatMap(a => a.toLowerCase().split(/\s+/).filter(Boolean))) {
+      assert.equal(boardAliasTokens.has(token), false, `duplicate board alias token: ${token}`);
+      boardAliasTokens.set(token, card.id);
+    }
+  }
 });
 
 test('正文按数据原样往返，不求值、不访问链接', t => {
