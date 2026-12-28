@@ -7,6 +7,7 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
@@ -852,6 +853,55 @@ export function assertSafeCurlArgs(args) {
   return args;
 }
 
+// raw 每次下载共享退避预算，跳转不重置计数。其他渠道沿用原策略。
+const isRaw = url => new URL(url).hostname === 'raw.githubusercontent.com';
+const RAW_RETRIES = 2;
+const RAW_BACKOFF_MS = 250;
+export const RAW_MAX_WAIT_MS = 750;
+const TRANSIENT_CODES = new Set([5, 6, 7, 18, 28, 52, 55, 56, 'ETIMEDOUT', 'ECONNRESET',
+  'ECONNREFUSED', 'EHOSTUNREACH', 'ENETUNREACH', 'EAI_AGAIN', 'EPIPE']);
+
+function rawRetryBudget() {
+  let retries = 0;
+  let waited = 0;
+  return (url, status, error) => {
+    const transient = error ? TRANSIENT_CODES.has(error.code) : status >= 500 && status < 600;
+    if (!transient || !isRaw(url)) {
+      if (error) throw error;
+      return 0;
+    }
+    const wait = RAW_BACKOFF_MS * 2 ** retries;
+    if (retries >= RAW_RETRIES || waited + wait > RAW_MAX_WAIT_MS) {
+      const message = error ? error.message : `HTTP ${status}: ${url}`;
+      throw new Error(`${message}（已重试 ${retries} 次）`, { cause: error });
+    }
+    waited += wait;
+    retries++;
+    console.warn(`raw 下载 ${error?.code ?? 'HTTP ' + status}，${wait}ms 后第 ${retries} 次重试`);
+    return wait;
+  };
+}
+
+function fetchHop(fetcher, args, budget) {
+  for (;;) {
+    let result, error;
+    try { result = fetcher(...args); } catch (e) { error = e; }
+    const wait = budget(args[0], result?.status, error);
+    if (!wait) return result;
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, wait);
+  }
+}
+
+async function fetchHopAsync(fetcher, args, budget) {
+  for (;;) {
+    let result, error;
+    try { result = await fetcher(...args); } catch (e) { error = e; }
+    const wait = budget(args[0], result?.status, error);
+    if (!wait) return result;
+    await delay(wait);
+  }
+}
+
 export function buildSafeCurlArgs(url, bodyPath, headerPath, timeoutSec) {
   const sec = Number(timeoutSec);
   if (!Number.isFinite(sec) || sec <= 0 || sec > 300) {
@@ -859,7 +909,7 @@ export function buildSafeCurlArgs(url, bodyPath, headerPath, timeoutSec) {
   }
   return assertSafeCurlArgs([
     '-sS',
-    '--retry', '2',
+    '--retry', isRaw(url) ? '0' : '2',
     '--max-time', String(Math.round(sec)),
     '-D', String(headerPath),
     '-o', String(bodyPath),
@@ -877,7 +927,9 @@ function curlSingleHopSync(url, bodyPath, headerPath, timeoutSec) {
     { encoding: 'utf8', timeout: (timeoutSec + 10) * 1000 },
   );
   if (r.error || r.status !== 0) {
-    throw new Error(`curl 请求失败 (${r.status}): ${url} ${(r.stderr || r.error?.message || '').trim().slice(0, 140)}`);
+    const error = new Error(`curl 请求失败 (${r.status}): ${url} ${(r.stderr || r.error?.message || '').trim().slice(0, 140)}`);
+    error.code = r.error?.code ?? r.status;
+    throw error;
   }
   const status = Number((r.stdout || '').trim());
   const rawHeaders = existsSync(headerPath) ? readFileSync(headerPath, 'utf8') : '';
@@ -933,12 +985,13 @@ export function curlText(
     hopFetcher = curlSingleHopSync,
   } = {},
 ) {
+  const budget = rawRetryBudget();
   let currentUrl = url;
   const { bodyPath, headerPath } = makeTempPair('iris-txt');
   try {
     for (let hop = 0; hop <= maxRedirects; hop++) {
       validateRequestUrl(currentUrl, { allowDocs, manifest, sourceId, allowedHosts });
-      const { status, location } = hopFetcher(currentUrl, bodyPath, headerPath, timeoutSec);
+      const { status, location } = fetchHop(hopFetcher, [currentUrl, bodyPath, headerPath, timeoutSec], budget);
       if (status >= 300 && status < 400) {
         if (!location) throw new Error(`重定向缺少 Location 头 (HTTP ${status}): ${currentUrl}`);
         if (hop === maxRedirects) throw new Error(`重定向次数超过上限 (${maxRedirects}): ${currentUrl}`);
@@ -969,12 +1022,13 @@ export function curlDownload(
     hopFetcher = curlSingleHopSync,
   } = {},
 ) {
+  const budget = rawRetryBudget();
   let currentUrl = url;
   const { bodyPath, headerPath } = makeTempPair('iris-dl');
   try {
     for (let hop = 0; hop <= maxRedirects; hop++) {
       validateRequestUrl(currentUrl, { allowDocs: false, manifest, sourceId, allowedHosts });
-      const { status, location } = hopFetcher(currentUrl, bodyPath, headerPath, timeoutSec);
+      const { status, location } = fetchHop(hopFetcher, [currentUrl, bodyPath, headerPath, timeoutSec], budget);
       if (status >= 300 && status < 400) {
         if (!location) throw new Error(`下载重定向缺少 Location 头 (HTTP ${status}): ${currentUrl}`);
         if (hop === maxRedirects) throw new Error(`下载重定向次数超过上限 (${maxRedirects}): ${currentUrl}`);
@@ -1006,12 +1060,13 @@ export async function fetchTextSafeAsync(
     hopFetcher = curlSingleHopAsync,
   } = {},
 ) {
+  const budget = rawRetryBudget();
   let currentUrl = url;
   const { bodyPath, headerPath } = makeTempPair('iris-atxt');
   try {
     for (let hop = 0; hop <= maxRedirects; hop++) {
       validateRequestUrl(currentUrl, { allowDocs, manifest, sourceId, allowedHosts });
-      const { status, location } = await hopFetcher(currentUrl, bodyPath, headerPath, timeoutSec);
+      const { status, location } = await fetchHopAsync(hopFetcher, [currentUrl, bodyPath, headerPath, timeoutSec], budget);
       if (status >= 300 && status < 400) {
         if (!location) throw new Error(`重定向缺少 Location 头 (HTTP ${status}): ${currentUrl}`);
         if (hop === maxRedirects) throw new Error(`重定向次数超过上限 (${maxRedirects}): ${currentUrl}`);
@@ -1042,12 +1097,13 @@ export async function downloadFileSafeAsync(
     hopFetcher = curlSingleHopAsync,
   } = {},
 ) {
+  const budget = rawRetryBudget();
   let currentUrl = url;
   const { bodyPath, headerPath } = makeTempPair('iris-adl');
   try {
     for (let hop = 0; hop <= maxRedirects; hop++) {
       validateRequestUrl(currentUrl, { allowDocs: false, manifest, sourceId, allowedHosts });
-      const { status, location } = await hopFetcher(currentUrl, bodyPath, headerPath, timeoutSec);
+      const { status, location } = await fetchHopAsync(hopFetcher, [currentUrl, bodyPath, headerPath, timeoutSec], budget);
       if (status >= 300 && status < 400) {
         if (!location) throw new Error(`下载重定向缺少 Location 头 (HTTP ${status}): ${currentUrl}`);
         if (hop === maxRedirects) throw new Error(`下载重定向次数超过上限 (${maxRedirects}): ${currentUrl}`);

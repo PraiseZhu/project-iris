@@ -841,6 +841,8 @@ export function pushWithAppToken(
 export async function runPrecheck({
   rootDir = ROOT_DIR,
   skipPull = false,
+  restartAfterPull,
+  restartAuth = null,
   skipRemoteInbox = false,
   skipPush = false,
   homeDir = homedir(),
@@ -862,7 +864,12 @@ export async function runPrecheck({
   const wakeReasons = [];
   const actions = [];
   const observations = {};
-  const cycle = { observations };
+  const readHead = () => {
+    const result = runGit(['rev-parse', '--verify', 'HEAD'], { cwd: rootDir });
+    const sha = result.stdout?.trim();
+    return result.status === 0 && /^[a-f0-9]{40}$/.test(sha) ? sha : null;
+  };
+  const cycle = { observations, code_commit: readHead() };
   // 0a. Run MJ compliance gate BEFORE any network fetch/download/sync (#22)
   // Allow pending queued media from an interrupted prior write to self-heal in Step 5; Step 6 re-runs strict check!
   let networkBlockedByCompliance = false;
@@ -891,10 +898,11 @@ export async function runPrecheck({
   observations.writer_ready = initial.stdout ? 'pending' : 'ok';
 
   // Mint PraiseBuild App token once in memory; if mint fails, STOP all GitHub operations immediately (#3)
-  let appToken = null;
+  // 快进后的 --skip-pull 只防止重复拉取，--skip-push 仍需沿用父进程的上游读取授权。
+  let appToken = skipPull && !networkBlockedByCompliance ? restartAuth : null;
   let githubDisabled = networkBlockedByCompliance;
   const needGithub = (!skipPull || !skipPush) && !networkBlockedByCompliance;
-  if (needGithub) {
+  if (needGithub && !appToken) {
     try {
       appToken = tokenProvider();
     } catch (e) {
@@ -923,6 +931,13 @@ export async function runPrecheck({
       githubDisabled = true;
       wakeReasons.push(`git pull --ff-only 失败：${(pull.stderr || '').trim().slice(0, 160)}`);
     } else {
+      const pulled = readHead();
+      if (!cycle.code_commit || !pulled) throw new Error('无法核对拉取前后的代码提交');
+      if (pulled !== cycle.code_commit) {
+        // 静态导入的解析器和校验器仍是旧版本，只有新进程能继续本轮。
+        if (!restartAfterPull) throw new Error('代码已更新，请重新启动预检');
+        return restartAfterPull(appToken);
+      }
       actions.push('ff-only pull 正常');
     }
   }
@@ -1150,7 +1165,18 @@ async function main() {
   const rpIdx = args.indexOf('--report');
   const reportPath = rpIdx >= 0 ? args[rpIdx + 1] : null;
 
+  const inherited = process.env.IRIS_PRECHECK_RESTART_AUTH;
+  delete process.env.IRIS_PRECHECK_RESTART_AUTH;
   const { exitCode, report } = await runPrecheck({
+    restartAuth: inherited,
+    restartAfterPull(appToken) {
+      const child = spawnSync(process.execPath, [process.argv[1], '--skip-pull', ...args], {
+        stdio: 'inherit',
+        env: { ...process.env, IRIS_PRECHECK_RESTART_AUTH: appToken },
+      });
+      if (child.error) throw child.error;
+      process.exit(child.status ?? 1);
+    },
     writerRole,
     skipPull,
     skipRemoteInbox,
