@@ -100,10 +100,25 @@ test('持锁并发、发布中断、替换失败均保留旧指针及完整分�
   opts.put(methods, rows.join('\n'));
   opts.commit();
   assert.equal(search(input, opts).total, 0);
-  assert.equal(build(opts).counts.method, 11);
+  assert.equal(build(opts).counts.method, 14);
   assert.equal(search(input, opts).total, 0);
   const shard = old.files.find(f => f.name === methods).shards.method;
-  assert.equal(object(cache, shard.catalog).length, 12);
+  const catalog = object(cache, shard.catalog);
+  assert.equal(catalog.length, 15);
+  const ids = catalog.map(entry => entry.id);
+  for (const expectedId of [
+    'negative-space', 'reference-roles', 'series-anchor', 'light-axis',
+    'micro-acting', 'tracking', 'aftershock', 'sound-cue',
+    'long-take', 'impact', 'prompt-density', 'local-repair',
+    'choice-reversal', 'shared-frame-choice', 'weight-settle',
+  ]) {
+    assert.ok(ids.includes(expectedId), expectedId);
+    assert.equal(catalog.find(entry => entry.id === expectedId).revision, 1, expectedId);
+  }
+  assert.equal(
+    search({ type: 'method', stage: 'video', facts: ['支撑接触'], query: '表现承重' }, { ...opts, probeIndex: true }).items[0].ref.id,
+    'weight-settle',
+  );
 });
 
 test('损坏回源并修复，缺源、越界、坏 JSON 均拒绝发布', t => {
