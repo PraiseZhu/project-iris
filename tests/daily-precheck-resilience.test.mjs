@@ -89,7 +89,10 @@ test('拉取新解析器后本轮只跑新版，未变与跳过拉取不重启',
     .replace('const args = process.argv.slice(2);', 'record("entry"); const args = process.argv.slice(2);')
     .replace('await runPrecheck({', `await runPrecheck({
       tokenProvider: () => 'fixture', localInboxDir: null,
-      apiFetcher: () => ({ object: { sha: 'a'.repeat(40) } }),
+      apiFetcher: (_, { env }) => {
+        if (process.env.CHECK_AUTH && env.GH_TOKEN !== 'fixture') throw Error('上游检查缺少授权');
+        return { object: { sha: 'a'.repeat(40) } };
+      },
       docsFetcher: () => '{"articles":[]}', testRunner: () => ({ status: 0 }),`)
     .replace('pushResult = pushWithAppToken(', 'record("push"); pushResult = pushWithAppToken(');
   writeFileSync(entry, `import { appendFileSync } from 'node:fs';
@@ -112,11 +115,14 @@ function record(value) { appendFileSync(process.env.TRACE, value + '\\n'); }
   put('scripts/build-gallery.mjs', 'export function findPendingGalleryItems(){return []} export function verifyGalleryConsistency(){return {ok:true}} export function buildGallery(){return {failed:0}}');
   commit();
   git(dir, 'clone', '-q', upstream, writer);
+  const readOnly = join(dir, 'skip-push');
+  git(dir, 'clone', '-q', upstream, readOnly);
   put('upstream/manifest.json', JSON.stringify({ sources: [{ id: 'new', kind: 'new', repo: 'o/r', sync: 'daily' }] }));
   put('scripts/validate-manifest.mjs', 'export function validateManifestObject(m){return m.sources[0].kind === "new" ? [] : ["kind 错误"]}');
   put('scripts/validate-cards.mjs', 'export function validateDataDir(){return {errors:[]}}');
   put('scripts/sync-upstream.mjs', `import { appendFileSync, writeFileSync } from 'node:fs';
-    export function syncUpstreams() {
+    export function syncUpstreams({ ghEnv }) {
+      if (process.env.CHECK_AUTH && ghEnv.GH_TOKEN !== 'fixture') throw Error('批量同步缺少授权');
       const sha = 'a'.repeat(40);
       const parse = { new: JSON.parse };
       const source = parse.new('{"id":"new"}');
@@ -126,18 +132,20 @@ function record(value) { appendFileSync(process.env.TRACE, value + '\\n'); }
     }`);
   const head = commit();
   git(upstream, 'switch', '-q', '--detach');
-  const run = (...args) => {
+  const run = (cwd, ...args) => {
     writeFileSync(trace, '');
     const result = spawnSync(process.execPath, ['scripts/precheck.mjs', '--skip-remote-inbox', '--report', report, ...args],
-      { cwd: writer, env: { ...process.env, HOME: dir, TRACE: trace, GIT_ALLOW_PROTOCOL: 'file' }, encoding: 'utf8' });
+      { cwd, env: { ...process.env, HOME: dir, TRACE: trace, CHECK_AUTH: cwd === readOnly ? '1' : '', GIT_ALLOW_PROTOCOL: 'file' }, encoding: 'utf8' });
     assert.equal(result.status, args.includes('query') ? 0 : 2, result.stdout + result.stderr);
     const data = JSON.parse(readFileSync(report));
-    assert.equal(data.cycle.code_commit, args.includes('writer') ? head : git(writer, 'rev-parse', 'HEAD'));
+    assert.equal(data.cycle.code_commit, args.includes('writer') ? head : git(cwd, 'rev-parse', 'HEAD'));
     return readFileSync(trace, 'utf8').trim().split('\n');
   };
-  assert.deepEqual(run('--role', 'writer'), ['entry', 'entry', 'new', 'push']);
+  assert.deepEqual(run(readOnly, '--skip-push'), ['entry', 'entry', 'new']);
+  assert.equal(git(upstream, 'rev-parse', 'main'), head);
+  assert.deepEqual(run(writer, '--role', 'writer'), ['entry', 'entry', 'new', 'push']);
   assert.equal(git(upstream, 'rev-parse', 'main^'), head);
-  assert.deepEqual(run('--skip-push'), ['entry']);
-  assert.deepEqual(run('--skip-pull', '--skip-push'), ['entry']);
-  assert.deepEqual(run('--role', 'query'), ['entry']);
+  assert.deepEqual(run(writer, '--skip-push'), ['entry']);
+  assert.deepEqual(run(writer, '--skip-pull', '--skip-push'), ['entry']);
+  assert.deepEqual(run(writer, '--role', 'query'), ['entry']);
 });

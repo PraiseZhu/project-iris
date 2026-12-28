@@ -842,6 +842,7 @@ export async function runPrecheck({
   rootDir = ROOT_DIR,
   skipPull = false,
   restartAfterPull,
+  restartAuth = null,
   skipRemoteInbox = false,
   skipPush = false,
   homeDir = homedir(),
@@ -897,10 +898,11 @@ export async function runPrecheck({
   observations.writer_ready = initial.stdout ? 'pending' : 'ok';
 
   // Mint PraiseBuild App token once in memory; if mint fails, STOP all GitHub operations immediately (#3)
-  let appToken = null;
+  // 快进后的 --skip-pull 只防止重复拉取，--skip-push 仍需沿用父进程的上游读取授权。
+  let appToken = skipPull && !networkBlockedByCompliance ? restartAuth : null;
   let githubDisabled = networkBlockedByCompliance;
   const needGithub = (!skipPull || !skipPush) && !networkBlockedByCompliance;
-  if (needGithub) {
+  if (needGithub && !appToken) {
     try {
       appToken = tokenProvider();
     } catch (e) {
@@ -1166,7 +1168,7 @@ async function main() {
   const inherited = process.env.IRIS_PRECHECK_RESTART_AUTH;
   delete process.env.IRIS_PRECHECK_RESTART_AUTH;
   const { exitCode, report } = await runPrecheck({
-    ...(skipPull && inherited ? { tokenProvider: () => inherited } : {}),
+    restartAuth: inherited,
     restartAfterPull(appToken) {
       const child = spawnSync(process.execPath, [process.argv[1], '--skip-pull', ...args], {
         stdio: 'inherit',
