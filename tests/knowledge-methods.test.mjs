@@ -51,16 +51,30 @@ test('按 id 交错修订，只有最新 active 可用，拒绝重复、倒序�
   assert.equal(validateMethods([first, next, { ...next, revision: 2, supersedes: 3 }]).reason, 'revision');
 });
 
-test('visual.jsonl 含十二种原创方法，逐一检查动作、验片问题与相反约束', () => {
+test('visual.jsonl 保留原十二种方法并追加三张原创方法，逐一检查动作、验片问题与相反约束', () => {
   const { available } = validateMethods(rows);
-  const titles = '构图留白 参考图分工 系列一致 光源连续 微表演 跟拍 受力余波 声音触发 连续长镜 动画重击 提示词密度 局部修复'.split(' ');
-  assert.deepEqual(available.map(c => c.title).sort(), titles.sort());
+  const legacyIds = [
+    'negative-space', 'reference-roles', 'series-anchor', 'light-axis',
+    'micro-acting', 'tracking', 'aftershock', 'sound-cue',
+    'long-take', 'impact', 'prompt-density', 'local-repair',
+  ];
+  const legacyTitles = '构图留白 参考图分工 系列一致 光源连续 微表演 跟拍 受力余波 声音触发 连续长镜 动画重击 提示词密度 局部修复'.split(' ');
+  const addedIds = ['choice-reversal', 'shared-frame-choice', 'weight-settle'];
+  const addedTitles = ['人物转念', '同框取舍', '动作承重'];
+  const allowedDomains = new Set(['design', 'image', 'video', 'animation']);
+
+  assert.deepEqual(rows.slice(0, 12).map(c => c.id), legacyIds);
+  assert.deepEqual(rows.slice(0, 12).map(c => c.title), legacyTitles);
+  assert.deepEqual(rows.slice(12).map(c => c.id), addedIds);
+  assert.deepEqual(available.map(c => c.title).sort(), [...legacyTitles, ...addedTitles].sort());
   assert.deepEqual(pairs.map(p => p.id).sort(), available.map(c => c.id).sort());
   for (const pair of pairs) {
     const card = available.find(c => c.id === pair.id);
+    assert.ok(allowedDomains.has(card.domain), card.id);
     assert.ok(card.goal.some(word => pair.positive.query.includes(word)));
     assert.ok(card.action.includes(pair.action), card.id);
     assert.ok(card.check.includes(pair.check) && card.check.endsWith('？'), card.id);
+    assert.ok(card.counterexample.trim().length > 0, card.id);
     assert.ok(appliesTo(card, pair.positive), card.id);
     assert.ok(!appliesTo(card, pair.negative), card.id);
     assert.ok(!appliesTo(card, { ...pair.positive, facts: [] }));
@@ -69,6 +83,34 @@ test('visual.jsonl 含十二种原创方法，逐一检查动作、验片问题�
   }
   assert.ok(available.find(c => c.title === '跟拍').excludes.includes('固定机位'));
   assert.ok(available.find(c => c.title === '声音触发').excludes.includes('刻意错位'));
+
+  const reversal = available.find(c => c.id === 'choice-reversal');
+  const sharedFrame = available.find(c => c.id === 'shared-frame-choice');
+  const weightSettle = available.find(c => c.id === 'weight-settle');
+  const microActing = available.find(c => c.id === 'micro-acting');
+  const aftershock = available.find(c => c.id === 'aftershock');
+
+  assert.deepEqual(reversal.stage, ['board']);
+  assert.ok(reversal.excludes.includes('隐藏动机'));
+  assert.deepEqual(sharedFrame.stage, ['board']);
+  assert.ok(sharedFrame.excludes.includes('隐瞒关系'));
+  assert.deepEqual(weightSettle.stage, ['video']);
+  assert.ok(weightSettle.excludes.includes('失重'));
+  assert.ok(weightSettle.excludes.includes('刻意悬空'));
+  assert.ok(!appliesTo(weightSettle, { stage: 'video', facts: [...weightSettle.requires, '失重'] }));
+  assert.ok(!appliesTo(weightSettle, { stage: 'video', facts: [...weightSettle.requires, '刻意悬空'] }));
+
+  for (const added of [reversal, sharedFrame, weightSettle]) {
+    assert.equal(added.schema, 1);
+    assert.equal(added.revision, 1);
+    assert.equal(added.source, 'iris-original');
+    assert.equal(added.license, 'iris-self-use');
+    assert.equal(added.state, 'active');
+    for (const existing of [microActing, aftershock]) {
+      assert.ok(!added.goal.some(g => existing.goal.includes(g)), added.id);
+      assert.ok(!added.requires.some(r => existing.requires.includes(r)), added.id);
+    }
+  }
 });
 
 test('正文按数据原样往返，不求值、不访问链接', t => {
@@ -84,7 +126,7 @@ test('跟拍适用于移动的列车，通用动作和验片问题不依赖样�
   const train = { query: '跟拍驶离车站的列车', stage: 'board', facts: ['主体移动'] };
   assert.ok(appliesTo(tracking, train));
   assert.ok(!appliesTo(tracking, { ...train, facts: ['主体移动', '固定机位'] }));
-  const props = /窗格|窗框|船坞|粉彩|帽檐|肩带|灯塔|鼻影|徽章|跑者|巷墙|箱底|绳结|钥匙|盘沿|托盘|门框|锤头|泥面|杯口|杯柄/;
+  const props = /窗格|窗框|船坞|粉彩|帽檐|肩带|灯塔|鼻影|徽章|跑者|巷墙|箱底|绳结|钥匙|盘沿|托盘|门框|锤头|泥面|杯口|杯柄|鞋带|鞋结|玄关|外套|孩子|父亲|裤子/;
   for (const card of rows) {
     assert.doesNotMatch(card.action, props, card.id);
     assert.doesNotMatch(card.check, props, card.id);

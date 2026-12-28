@@ -238,5 +238,65 @@
     },
     "action": "窄蒙版",
     "check": "蒙版外"
+  },
+  {
+    "id": "choice-reversal",
+    "positive": {
+      "query": "改变决定 伸手将要代劳时见到对方自己动手便放松改道",
+      "stage": "board",
+      "facts": [
+        "新刺激触发"
+      ]
+    },
+    "negative": {
+      "query": "改变决定 伸手将要代劳时见到对方自己动手便放松改道，约束为隐藏动机",
+      "stage": "board",
+      "facts": [
+        "新刺激触发",
+        "隐藏动机"
+      ]
+    },
+    "action": "于触碰前减速停住",
+    "check": "改向落点"
+  },
+  {
+    "id": "shared-frame-choice",
+    "positive": {
+      "query": "呈现取舍 双方动作与目标同框对照并检查手机端重叠",
+      "stage": "board",
+      "facts": [
+        "同框关系"
+      ]
+    },
+    "negative": {
+      "query": "呈现取舍 双方动作与目标同框对照并检查手机端重叠，约束为隐瞒关系",
+      "stage": "board",
+      "facts": [
+        "同框关系",
+        "隐瞒关系"
+      ]
+    },
+    "action": "一秒特写",
+    "check": "手机尺寸"
+  },
+  {
+    "id": "weight-settle",
+    "positive": {
+      "query": "表现承重 撤回的手掌根落膝后再把重量转到支撑侧并放松肩部",
+      "stage": "video",
+      "facts": [
+        "支撑接触"
+      ]
+    },
+    "negative": {
+      "query": "表现承重 撤回的手掌根落膝后再把重量转到支撑侧并放松肩部，约束为刻意悬空",
+      "stage": "video",
+      "facts": [
+        "支撑接触",
+        "刻意悬空"
+      ]
+    },
+    "action": "掌根落膝",
+    "check": "重量转移和肩部放松"
   }
 ]
