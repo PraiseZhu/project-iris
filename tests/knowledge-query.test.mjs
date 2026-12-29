@@ -1,21 +1,29 @@
-import test from 'node:test';
+import test, { after, before } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cpSync, readFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { cpSync, readFileSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { build, search, read } from '../scripts/knowledge.mjs';
 import { candidates, grams, rank } from '../scripts/lib/knowledge/rank.mjs';
+import { createCommittedCopy } from './helpers/committed-copy.mjs';
 
-test('十五组适用、禁项和能力待核，正文按引用展开', t => {
-  mkdirSync('_tmp', { recursive: true });
-  const cache = mkdtempSync(resolve('_tmp/queries-'));
-  t.after(() => rmSync(cache, { recursive: true, force: true }));
-  const built = build({ cache });
+let shared;
+before(() => {
+  shared = createCommittedCopy(null, { prefix: 'query-copy-' });
+});
+after(() => {
+  shared?.cleanup();
+});
+
+test('十五组适用、禁项和能力待核，正文按引用展开', () => {
+  const cache = mkdtempSync(join(shared.base, 'queries-'));
+  const options = { root: shared.root, cache };
+  const built = build(options);
   assert.equal(built.status, 'ok');
   const methods = JSON.parse(readFileSync('tests/fixtures/knowledge/methods.json'));
   assert.equal(methods.length, 15);
   for (const { id, positive, negative, action, check } of methods) {
-    const query = input => search({ type: 'method', ...input }, { cache, probeIndex: true });
+    const query = input => search({ type: 'method', ...input }, { ...options, probeIndex: true });
     const yes = query(positive);
     assert.equal(yes.status, 'ok', id);
     assert.ok(Buffer.byteLength(JSON.stringify(yes)) + 1 <= 2048, id);
@@ -23,7 +31,7 @@ test('十五组适用、禁项和能力待核，正文按引用展开', t => {
     assert.ok(hit, id);
     assert.equal(hit.ref.generation, built.generation, id);
     assert.equal(hit.ref.revision, 1, id);
-    const expanded = read({ refs: [hit.ref] }, { cache });
+    const expanded = read({ refs: [hit.ref] }, options);
     assert.equal(expanded.status, 'ok', id);
     assert.ok(Buffer.byteLength(JSON.stringify(expanded)) + 1 <= 8192, id);
     const { body } = expanded.items[0];
@@ -36,12 +44,11 @@ test('十五组适用、禁项和能力待核，正文按引用展开', t => {
   }
 });
 
-test('三张新增卡在 board 与 video 原索引正反查询、版本展开、跨卡隔离与暂停过滤', t => {
-  mkdirSync('_tmp', { recursive: true });
-  const base = mkdtempSync(resolve('_tmp/choice-query-'));
-  t.after(() => rmSync(base, { recursive: true, force: true }));
+test('三张新增卡在 board 与 video 原索引正反查询、版本展开、跨卡隔离与暂停过滤', () => {
+  const base = mkdtempSync(join(shared.base, 'choice-query-'));
   const cache = join(base, 'cache');
-  const built = build({ cache });
+  const options = { root: shared.root, cache };
+  const built = build(options);
   assert.equal(built.status, 'ok');
 
   const cases = [
@@ -76,38 +83,38 @@ test('三张新增卡在 board 与 video 原索引正反查询、版本展开、
 
   const allFacts = ['面部可见', '碰撞传力', '新刺激触发', '同框关系', '支撑接触'];
   for (const item of cases) {
-    const res = search({ type: 'method', stage: item.stage, query: item.query, facts: allFacts }, { cache, probeIndex: true });
+    const res = search({ type: 'method', stage: item.stage, query: item.query, facts: allFacts }, { ...options, probeIndex: true });
     assert.equal(res.status, 'ok', item.id);
     assert.deepEqual(res.items.map(r => r.ref.id), [item.id], item.id);
     assert.ok(Buffer.byteLength(JSON.stringify(res)) + 1 <= 2048, item.id);
 
     for (const aliasQuery of item.aliases) {
-      const byAlias = search({ type: 'method', stage: item.stage, query: aliasQuery, facts: allFacts }, { cache, probeIndex: true });
+      const byAlias = search({ type: 'method', stage: item.stage, query: aliasQuery, facts: allFacts }, { ...options, probeIndex: true });
       assert.deepEqual(byAlias.items.map(r => r.ref.id), [item.id], `${item.id}:${aliasQuery}`);
     }
 
     const ref = res.items[0].ref;
-    const expanded = read({ refs: [ref] }, { cache });
+    const expanded = read({ refs: [ref] }, options);
     assert.equal(expanded.status, 'ok', item.id);
     assert.equal(expanded.items[0].ref.revision, 1, item.id);
     assert.deepEqual(expanded.items[0].body.stage, [item.stage], item.id);
     assert.equal(expanded.items[0].body.license, 'iris-self-use', item.id);
-    assert.equal(read({ refs: [{ ...ref, revision: 2 }] }, { cache }).status, 'stale_ref', item.id);
-    assert.equal(read({ refs: [{ ...ref, generation: 'outdated' }] }, { cache }).status, 'stale_ref', item.id);
+    assert.equal(read({ refs: [{ ...ref, revision: 2 }] }, options).status, 'stale_ref', item.id);
+    assert.equal(read({ refs: [{ ...ref, generation: 'outdated' }] }, options).status, 'stale_ref', item.id);
 
     for (const excluded of item.excludes) {
       const blocked = search({
         type: 'method', stage: item.stage, query: item.query, facts: [...item.facts, excluded],
-      }, { cache, probeIndex: true });
+      }, { ...options, probeIndex: true });
       assert.equal(blocked.status, 'ok', `${item.id}:${excluded}`);
       assert.equal(blocked.total, 0, `${item.id}:${excluded}`);
     }
     assert.equal(search({
       type: 'method', stage: item.stage, query: item.query, facts: [],
-    }, { cache, probeIndex: true }).status, 'pending', item.id);
+    }, { ...options, probeIndex: true }).status, 'pending', item.id);
     assert.equal(search({
       type: 'method', stage: item.wrongStage, query: item.query, facts: item.facts,
-    }, { cache, probeIndex: true }).total, 0, item.id);
+    }, { ...options, probeIndex: true }).total, 0, item.id);
   }
 
   // 两张 board 新卡双向混合事实回归：任一别名缺自身条件应 pending，命中自身禁项不得串出另一张。
@@ -115,27 +122,27 @@ test('三张新增卡在 board 与 video 原索引正反查询、版本展开、
     for (const q of [self.query, ...self.aliases]) {
       const missingSelf = search({
         type: 'method', stage: 'board', query: q, facts: other.facts,
-      }, { cache, probeIndex: true });
+      }, { ...options, probeIndex: true });
       assert.equal(missingSelf.status, 'pending', `${self.id}:missing:${q}`);
       assert.equal(missingSelf.total, 0, `${self.id}:missing:${q}`);
 
       const excludedWithOther = search({
         type: 'method', stage: 'board', query: q, facts: [...self.facts, ...self.excludes, ...other.facts],
-      }, { cache, probeIndex: true });
+      }, { ...options, probeIndex: true });
       assert.equal(excludedWithOther.status, 'ok', `${self.id}:excluded:${q}`);
       assert.equal(excludedWithOther.total, 0, `${self.id}:excluded:${q}`);
     }
   }
 
   // 与既有微表演、受力余波互不串召回。
-  const micro = search({ type: 'method', stage: 'board', query: '传递迟疑', facts: allFacts }, { cache, probeIndex: true });
+  const micro = search({ type: 'method', stage: 'board', query: '传递迟疑', facts: allFacts }, { ...options, probeIndex: true });
   assert.deepEqual(micro.items.map(r => r.ref.id), ['micro-acting']);
-  const inertia = search({ type: 'method', stage: 'board', query: '表现惯性', facts: allFacts }, { cache, probeIndex: true });
+  const inertia = search({ type: 'method', stage: 'board', query: '表现惯性', facts: allFacts }, { ...options, probeIndex: true });
   assert.deepEqual(inertia.items.map(r => r.ref.id), ['aftershock']);
 
   // 暂停修订不命中，也不回退到旧版 active。
-  const root = join(base, 'repo');
-  const repoCache = join(base, 'repo-cache');
+  const root = join(base, 'paused-repo');
+  const repoCache = join(base, 'paused-cache');
   const put = (rel, bytes) => {
     const file = join(root, rel);
     mkdirSync(join(file, '..'), { recursive: true });
@@ -193,13 +200,15 @@ test('单字、半词、全角、标点、多字节、空白、同名与零命�
 });
 
 test('连续中文和单轮同义词仅影响检索，不放宽事实或禁项', () => {
+  const cache = mkdtempSync(join(shared.base, 'synonym-cache-'));
+  const options = { root: shared.root, cache };
   const tracking = { type: 'method', stage: 'board', query: '跟拍驶离车站的列车', facts: ['主体移动'] };
-  assert.equal(search(tracking).items[0].ref.id, 'tracking');
-  assert.equal(search({ ...tracking, facts: ['主体移动', '固定机位'] }).total, 0);
+  assert.equal(search(tracking, options).items[0].ref.id, 'tracking');
+  assert.equal(search({ ...tracking, facts: ['主体移动', '固定机位'] }, options).total, 0);
   const design = { type: 'method', stage: 'design', query: '极简', facts: ['海报排字'] };
-  assert.equal(search(design).items[0].ref.id, 'negative-space');
-  assert.equal(search({ ...design, facts: [] }).status, 'pending');
-  assert.equal(search({ ...design, facts: ['海报排字', '满版图案'] }).total, 0);
+  assert.equal(search(design, options).items[0].ref.id, 'negative-space');
+  assert.equal(search({ ...design, facts: [] }, options).status, 'pending');
+  assert.equal(search({ ...design, facts: ['海报排字', '满版图案'] }, options).total, 0);
   const card = { id: 'a', stage: ['design'], goal: ['留白'], title: '留白', action: '画',
     state: 'active', channels: [], models: [], requires: [], excludes: [] };
   assert.equal(rank([card], { ...design, channel: 'mj-web', model: '9' }).results.length, 1);
