@@ -604,6 +604,12 @@ test('#10 & #18 gallery: re-downloads on source_url/sha change, reports failedBy
     const c1 = updatedCards.find((x) => x.id === 'c1');
     assert.deepEqual(c1.previews, ['media/styles/c1.jpg', 'media/styles/c1-2.jpg']);
     assert.deepEqual(checkReadmeAndMedia(tmp).errors, []);
+
+    // #54 Only the exact pending image can be absent, and no page may link to it.
+    assert.equal(verifyGalleryConsistency(tmp).ok, true);
+    const page = join(tmp, 'docs/gallery/styles-v9.md');
+    writeFileSync(page, '\n![missing](../../media/styles/c2.jpg)\n', { flag: 'a' });
+    assert.ok(verifyGalleryConsistency(tmp).errors.some(e => e.includes('c2.jpg')));
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

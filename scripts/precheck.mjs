@@ -9,7 +9,7 @@ import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   MEDIA_MANIFEST_SHARD_RE, PREVIEW_QUEUE_SHARD_RE, ROOT_DIR, buildGhAuthEnv, buildGitAuthEnv,
-  isOwnManifestTmpFile, isOwnPreviewQueueTmpFile,
+  isDownloadRetry, isOwnManifestTmpFile, isOwnPreviewQueueTmpFile,
   cleanupShardGarbage, getIrisAppToken, ghApiJson, loadManifest, loadState, matchIncludeGlob,
   readPrimaryShardSet, saveState, sha256File, walkFiles,
 } from './lib/common.mjs';
@@ -838,6 +838,9 @@ export function pushWithAppToken(
   return { pushed: true, sha, fullSha: finalSafety.headSha, ahead: aheadAfter };
 }
 
+const GALLERY_RETRY_LIMIT = 3;
+const GALLERY_FAILURE_ALLOWANCE = 2;
+
 export async function runPrecheck({
   rootDir = ROOT_DIR,
   skipPull = false,
@@ -987,7 +990,6 @@ export async function runPrecheck({
   // 5. Sync upstream & rebuild gallery when daily upstream changed OR pending gallery media exists (#10)
   let galleryFailures = [];
   const statePath = join(rootDir, 'upstream/state.json');
-  const prevStateSnapshot = loadState(statePath);
   let syncSucceeded = false;
 
   let galleryStatus = 'unchanged';
@@ -1019,7 +1021,9 @@ export async function runPrecheck({
   }
 
   const pendingGallery = findPendingGalleryItems(rootDir);
-  if (!networkBlockedByCompliance && (syncSucceeded || pendingGallery.needsRebuild)) {
+  const mediaState = loadState(statePath);
+  const marked = Object.values(mediaState.sources || {}).filter(source => source.pending_media_failures);
+  if (!networkBlockedByCompliance && (syncSucceeded || pendingGallery.needsRebuild || marked.length)) {
     if (!syncSucceeded && pendingGallery.needsRebuild) {
       actions.push(
         `检测到 ${pendingGallery.pendingItems.length} 项待补/未同步媒体、${pendingGallery.pendingRetries.length} 项待重试、renderPending=${pendingGallery.renderPending}、同步差异 ${pendingGallery.syncErrors?.length || 0} 项，独立触发画廊重建`,
@@ -1029,24 +1033,27 @@ export async function runPrecheck({
       const galRes = await galleryBuilder({ rootDir });
       actions.push(`画廊刷新完成：新增下载 ${galRes.downloaded} 张，总计 ${galRes.totalMediaCount} 张（${galRes.totalMediaMB} MB）`);
       galleryStatus = galRes.failed > 0 ? 'failed' : 'ok';
+      if (!galRes.failed && marked.length) {
+        for (const source of marked) delete source.pending_media_failures;
+        saveState(mediaState, statePath);
+      }
       if (galRes.failed > 0) {
         galleryFailures = galRes.failures || [];
-        // Roll back state SHA for sources that had media failures so next run retries them (#10)
-        const curState = loadState(statePath);
-        const failedSources = Object.keys(galRes.failedBySource || {});
-        for (const sid of failedSources) {
-          if (prevStateSnapshot.sources?.[sid]) {
-            curState.sources[sid] = {
-              ...prevStateSnapshot.sources[sid],
-              pending_media_failures: galRes.failedBySource[sid],
-            };
-          } else if (curState.sources?.[sid]) {
-            curState.sources[sid].sha = null;
-            curState.sources[sid].pending_media_failures = galRes.failedBySource[sid];
+        const retries = galRes.pendingRetries || [];
+        if (retries.length !== galRes.failed || !retries.every(isDownloadRetry)) {
+          // Unclassified failures still block the batch. Preserve diagnostics without reverting the SHA.
+          const state = loadState(statePath);
+          for (const [id, count] of Object.entries(galRes.failedBySource || {})) {
+            if (state.sources[id]) state.sources[id].pending_media_failures = count;
           }
+          saveState(state, statePath);
+          wakeReasons.push(`画廊存在未登记或非下载失败：${galleryFailures.slice(0, 3).join('；')}`);
+        } else if (galRes.failed > GALLERY_FAILURE_ALLOWANCE || retries.some(x => x.attempts >= GALLERY_RETRY_LIMIT)) {
+          const detail = retries.map(x => `${x.card_id} (${x.rel}) 连续${x.attempts}轮`).join('；');
+          wakeReasons.push(`画廊下载失败达到告警条件：${detail}`);
+        } else {
+          galleryStatus = 'pending';
         }
-        saveState(curState, statePath);
-        wakeReasons.push(`画廊媒体有 ${galRes.failed} 项下载/压缩失败（已回退对应源版本并保留待重试）：${galleryFailures.slice(0, 3).join('；')}`);
       }
     } catch (e) {
       galleryStatus = 'failed';

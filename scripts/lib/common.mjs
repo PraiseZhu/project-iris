@@ -654,6 +654,11 @@ export function loadManifest(manifestPath = MANIFEST_PATH) {
   return JSON.parse(readFileSync(manifestPath, 'utf8'));
 }
 
+export function isDownloadRetry(row) {
+  return Number.isSafeInteger(row?.attempts) && row.attempts > 0
+    && /^(download_error|HTTP [1-5]\d{2})$/.test(row.reason);
+}
+
 export function loadState(statePath = STATE_PATH) {
   if (!existsSync(statePath)) return { schema_version: 1, sources: {} };
   return JSON.parse(readFileSync(statePath, 'utf8'));
