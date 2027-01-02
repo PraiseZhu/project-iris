@@ -7,6 +7,9 @@ import * as common from '../scripts/lib/common.mjs';
 
 import { syncUpstreams } from '../scripts/sync-upstream.mjs';
 
+import { runPrecheck } from '../scripts/precheck.mjs';
+import { buildGallery } from '../scripts/build-gallery.mjs';
+
 const raw = 'https://raw.githubusercontent.com/o/r/main/file';
 function fixture(t) {
   mkdirSync('_tmp', { recursive: true });
@@ -148,4 +151,97 @@ function record(value) { appendFileSync(process.env.TRACE, value + '\\n'); }
   assert.deepEqual(run(writer, '--skip-push'), ['entry']);
   assert.deepEqual(run(writer, '--skip-pull', '--skip-push'), ['entry']);
   assert.deepEqual(run(writer, '--role', 'query'), ['entry']);
+});
+
+async function galleryDaily(t) {
+  const dir = fixture(t);
+  const rootDir = join(dir, 'writer');
+  const git = (...args) => execFileSync('git', args, { cwd: rootDir, encoding: 'utf8' }).trim();
+  const put = (name, value) => {
+    const path = join(rootDir, name);
+    mkdirSync(join(path, '..'), { recursive: true });
+    writeFileSync(path, typeof value === 'string' ? value : JSON.stringify(value));
+  };
+  const source = JSON.parse(readFileSync('upstream/manifest.json')).sources.find(s => s.sync === 'daily');
+  const sha = 'b'.repeat(40);
+  put('.gitignore', '_tmp/\ninbox/\n');
+  put('upstream/manifest.json', { sources: [source] });
+  put('upstream/state.json', { sources: { [source.id]: { sha: 'a'.repeat(40) } } });
+  put('docs/official/snapshot.json', { fetched_at: new Date().toISOString(), articles: [] });
+  cpSync('docs/spec/00-overview.md', join(rootDir, 'docs/spec/00-overview.md'));
+  git('init', '-q', '-b', 'main');
+  git('add', '.');
+  git('-c', 'user.name=Fixture', '-c', 'user.email=test@example.invalid', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'seed');
+  const remote = join(dir, 'origin.git');
+  git('clone', '-q', '--bare', '.', remote);
+  git('remote', 'add', 'origin', remote);
+  git('fetch', '-q', 'origin');
+  const sample = JSON.parse(readFileSync('data/cards/bloginya-sref-p01.jsonl', 'utf8').split('\n')[0]);
+  const cards = Array.from({ length: 10 }, (_, i) => ({
+    ...sample, id: 'sample-' + i, preview: null, source: { ...sample.source, repo: source.repo, sha },
+  }));
+  const run = failed => runPrecheck({
+    rootDir, skipRemoteInbox: true, localInboxDir: null, privateCounts: { pending: 0, failed: 0 },
+    tokenProvider: () => 'fixture', apiFetcher: () => ({ object: { sha } }),
+    docsFetcher: () => '{"articles":[]}', testRunner: () => ({ status: 0 }),
+    syncBatch: async () => {
+      put('upstream/state.json', { sources: { [source.id]: { sha } } });
+      put('data/cards/' + source.id + '.jsonl', cards.map(c => JSON.stringify(c)).join('\n') + '\n');
+      put('data/preview-queue.json', { items: cards.map(({ id }) => ({
+        source_id: source.id, source_sha: sha, card_id: id, bucket: 'styles',
+        filename: id + '.jpg', source_url: raw + '/' + id,
+      })) });
+      return { summary: [{ id: source.id, sha, status: 'updated' }], errors: [] };
+    },
+    galleryBuilder: opts => buildGallery({ ...opts,
+      downloader: async (url, target) => {
+        if (Number(url.at(-1)) < failed) throw new Error('HTTP 503: ' + target);
+        writeFileSync(target, 'image');
+      },
+      compressor: async (input, output) => {
+        cpSync(input, output);
+        return { width: 512, height: 512, bytes: 5 };
+      },
+    }),
+  });
+  const show = path => git('--git-dir=' + remote, 'show', 'main:' + path);
+  return { run, show, source, sha, git, remote };
+}
+
+test('#54 单图失败仍推送同源文字和九张图，下轮无上游更新也能补齐', async t => {
+  const { run, show, source, sha, git, remote } = await galleryDaily(t);
+  const { report } = await run(1);
+  assert.equal(report.push.pushed, true, report.wake_reasons.join(','));
+  assert.equal(report.status, 'SILENT_OK');
+  assert.equal(JSON.parse(show('upstream/state.json')).sources[source.id].sha, sha);
+  const cards = () => show('data/cards/' + source.id + '.jsonl').split('\n').map(JSON.parse);
+  assert.equal(cards().length, 10);
+  assert.equal(cards()[0].preview, null);
+  const manifest = () => JSON.parse(show('media/manifest.json'));
+  const [retry] = manifest().pending_retries;
+  assert.equal(retry.attempts, 1);
+  assert.equal(retry.reason, 'HTTP 503');
+  assert.equal(retry.card_id, 'sample-0');
+  assert.equal(Object.keys(manifest().files).length, 9);
+  for (let i = 1; i < 10; i++) assert.equal(show('media/styles/sample-' + i + '.jpg'), 'image');
+  const gallery = () => git('--git-dir=' + remote, 'ls-tree', '-r', '--name-only', 'main', 'docs/gallery')
+    .split('\n').map(show).join('\n');
+  assert.doesNotMatch(gallery(), /sample-0\.jpg/);
+  assert.equal((await run(0)).report.push.pushed, true);
+  assert.deepEqual(manifest().pending_retries, []);
+  assert.match(gallery(), /sample-0\.jpg/);
+});
+
+test('#54 同图第三轮失败或单轮超过两张才唤醒', async t => {
+  const { run } = await galleryDaily(t);
+  for (let i = 0; i < 2; i++) assert.equal((await run(2)).report.status, 'SILENT_OK');
+  const check = (report, count, attempts) => {
+    assert.equal(report.status, 'WAKE');
+    assert.equal(report.push.pushed, false);
+    for (let i = 0; i < count; i++) {
+      assert.match(report.wake_reasons.join(','), new RegExp('sample-' + i + '.*连续' + attempts + '轮'));
+    }
+  };
+  check((await run(2)).report, 2, 3);
+  check((await (await galleryDaily(t)).run(3)).report, 3, 1);
 });

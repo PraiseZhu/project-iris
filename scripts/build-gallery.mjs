@@ -10,7 +10,7 @@ import { promisify } from 'node:util';
 import {
   DEFAULT_MANIFEST_SHARD_LIMIT, MEDIA_MAX_FILE_BYTES, MEDIA_MAX_TOTAL_BYTES, ROOT_DIR,
   cleanupMediaManifestGarbage, cleanupPreviewQueueGarbage, downloadFileSafeAsync, extractMjRules,
-  findUnexpectedShardEntries, hasMediaManifestFiles, listJsonlFiles, loadManifest,
+  findUnexpectedShardEntries, hasMediaManifestFiles, isDownloadRetry, listJsonlFiles, loadManifest,
   loadMediaManifest, loadPreviewQueue, loadState, readJsonl, sha256File, todayShanghai,
   walkFiles, writeJsonl, writeMediaManifest,
 } from './lib/common.mjs';
@@ -550,6 +550,19 @@ export async function buildGallery({
   const failedBySource = {};
   const pendingRetries = [];
 
+  const previous = new Map((mediaManifest.pending_retries || []).map(row => [row.rel, row]));
+  function recordFailure(item, rel, reason) {
+    const last = previous.get(rel);
+    const attempts = last && last.source_id === item.source_id && last.card_id === item.card_id
+      && last.source_url === item.source_url && Number.isSafeInteger(last.attempts) && last.attempts > 0
+      ? last.attempts + 1 : 1;
+    failed += 1;
+    failedBySource[item.source_id] = (failedBySource[item.source_id] || 0) + 1;
+    failures.push(`${item.card_id}: ${reason}`);
+    pendingRetries.push({ rel, card_id: item.card_id, source_id: item.source_id,
+      source_url: item.source_url, attempts, reason });
+  }
+
   if (!skipDownload && existsSync(queuePath)) {
     const queue = loadPreviewQueue(rootDir).items || [];
     const ordered = [...queue].sort((a, b) => (b.priority || 0) - (a.priority || 0));
@@ -587,19 +600,18 @@ export async function buildGallery({
 
       const prevBytes = existing?.bytes || 0;
       if (totalBytes - prevBytes > MEDIA_MAX_TOTAL_BYTES - 5 * 1024 * 1024) {
-        failed += 1;
-        failedBySource[item.source_id] = (failedBySource[item.source_id] || 0) + 1;
-        failures.push(`${item.card_id}: 接近 media/ 总量上限，保留待重试`);
-        pendingRetries.push({ card_id: item.card_id, source_id: item.source_id, source_url: item.source_url, reason: 'quota' });
+        recordFailure(item, rel, 'quota');
         return;
       }
       const rawTmp = join(tmpDir, `${item.filename}.raw`);
+      let downloading = true;
       try {
         await downloader(item.source_url, rawTmp, {
           manifest,
           sourceId: item.source_id,
           timeoutSec: item.kind === 'video-3frame' ? 90 : 30,
         });
+        downloading = false;
         const meta = item.kind === 'video-3frame'
           ? await videoExtractor(rawTmp, absOut, 512)
           : await compressor(rawTmp, absOut, 512);
@@ -624,18 +636,21 @@ export async function buildGallery({
           console.log(`[build-gallery] 已处理 ${downloaded} 张（跳过 ${skipped}，失败 ${failed}）...`);
         }
       } catch (e) {
-        failed += 1;
-        failedBySource[item.source_id] = (failedBySource[item.source_id] || 0) + 1;
-        const msg = String(e?.message || e).slice(0, 140);
-        failures.push(`${item.card_id}: ${msg}`);
-        pendingRetries.push({ card_id: item.card_id, source_id: item.source_id, source_url: item.source_url, reason: msg });
+        const http = String(e?.message).match(/\bHTTP [1-5]\d{2}\b/)?.[0];
+        const reason = downloading ? (http || 'download_error') : 'processing_error';
+        recordFailure(item, rel, reason);
+        // A stale version must not be reattached by buildCardMediaMap.
+        if (downloading && existing && !rel.startsWith('media/mine/')) {
+          if (existsSync(absOut)) unlinkSync(absOut);
+          delete mediaManifest.files[rel];
+        }
       } finally {
         try { unlinkSync(rawTmp); } catch { /* ignore */ }
       }
     });
 
     // Remove obsolete media files that are no longer referenced by queue (when full build ran without --limit)
-    if (!limit && failed === 0) {
+    if (!limit && pendingRetries.every(isDownloadRetry)) {
       const queuedRels = new Set(queue.map((it) => `media/${it.bucket}/${it.filename}`));
       for (const rel of Object.keys(mediaManifest.files)) {
         if (rel.startsWith('media/mine/')) continue;
@@ -649,7 +664,10 @@ export async function buildGallery({
       }
     }
 
-    mediaManifest.pending_retries = pendingRetries;
+    pendingRetries.sort((a, b) => a.rel.localeCompare(b.rel));
+    mediaManifest.pending_retries = limit
+      ? [...pendingRetries, ...[...previous.values()].filter(row => !items.some(it => row.rel === `media/${it.bucket}/${it.filename}`))]
+      : pendingRetries;
     mediaManifest.updated_at = new Date().toISOString();
     // Mark render_pending=true before patching cards/gallery/README; cleared ONLY after full sync verification (#10)
     mediaManifest.render_pending = true;
@@ -737,7 +755,7 @@ function extractMarkdownImagePaths(mdFile, rootDir) {
       let decoded = cleanRef;
       try { decoded = decodeURIComponent(cleanRef); } catch { /* keep raw */ }
       const absTarget = resolve(dirname(mdFile), decoded);
-      if (absTarget.startsWith(resolvedRoot) && existsSync(absTarget)) {
+      if (absTarget.startsWith(resolvedRoot)) {
         refs.add(relative(rootDir, absTarget).replace(/\\/g, '/'));
       }
     }
@@ -802,7 +820,7 @@ export function verifyCardsAndGallerySync(rootDir = ROOT_DIR, mediaManifest = nu
   }
 
   // 2. Forward check: README index & docs/gallery coverage
-  if (expectedGalleryImages.size > 0) {
+  if (expectedGalleryImages.size > 0 || existsSync(join(rootDir, 'docs/gallery'))) {
     const readmePath = join(rootDir, 'README.md');
     if (!existsSync(readmePath)) {
       errors.push('缺少首页索引 README.md，画廊构建未完成');
@@ -823,6 +841,9 @@ export function verifyCardsAndGallerySync(rootDir = ROOT_DIR, mediaManifest = nu
     } else {
       for (const mdFile of walkFiles(galleryDir).filter((f) => f.endsWith('.md'))) {
         for (const relImg of extractMarkdownImagePaths(mdFile, rootDir)) {
+          if (relImg.startsWith('media/') && !existsSync(join(rootDir, relImg)) && errors.length < 20) {
+            errors.push(`画廊引用不存在的图片：${relImg}`);
+          }
           galleryReferenced.add(relImg);
         }
       }
@@ -950,6 +971,7 @@ export function findPendingGalleryItems(rootDir = ROOT_DIR) {
     if (missingFile || missingMeta || urlMismatch || shaMismatch) {
       pendingItems.push({
         rel,
+        source_url: item.source_url,
         card_id: item.card_id,
         source_id: item.source_id,
         reason: missingFile
@@ -980,12 +1002,20 @@ export function verifyGalleryConsistency(rootDir = ROOT_DIR, { checkHashes = tru
   if (pending.renderPending) {
     errors.push('media/manifest.json 带有未完成标记 render_pending=true（卡片、画廊与索引尚未完成核对）');
   }
-  if (pending.pendingRetries.length > 0) {
-    errors.push(`media/manifest.json 仍有 ${pending.pendingRetries.length} 项 pending_retries 待补图`);
+  const retries = new Map(pending.pendingRetries.map(row => [row?.rel, row]));
+  const unexpected = pending.pendingItems.filter(item => {
+    const row = retries.get(item.rel);
+    if (!isDownloadRetry(row) || row.card_id !== item.card_id || row.source_id !== item.source_id
+      || row.source_url !== item.source_url || item.reason !== 'missing_file') return true;
+    retries.delete(item.rel);
+    return false;
+  });
+  if (retries.size || pending.pendingRetries.length !== pending.pendingItems.length - unexpected.length) {
+    errors.push('media/manifest.json 的 pending_retries 与待补图不一致');
   }
-  if (pending.pendingItems.length > 0) {
-    const sample = pending.pendingItems.slice(0, 5).map((x) => `${x.card_id}(${x.reason})`).join(', ');
-    errors.push(`preview-queue 有 ${pending.pendingItems.length} 项待补/未更新媒体：${sample}`);
+  if (unexpected.length) {
+    const sample = unexpected.slice(0, 5).map(x => `${x.card_id}(${x.reason})`).join(', ');
+    errors.push(`preview-queue 有 ${unexpected.length} 项待补/未更新媒体：${sample}`);
   }
   for (const se of pending.syncErrors || []) {
     errors.push(se);
